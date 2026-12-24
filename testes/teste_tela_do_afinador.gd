@@ -300,6 +300,22 @@ func _abrir(raiz: Window) -> Tela:
 	return tela
 
 
+## O som chega em blocos de 0,4 s, com todas as leituras de uma vez.
+func na_arvore_som_em_blocos_grandes(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	tela.regras.escolher_corda(2)
+	for bloco in 4:
+		for i in 34:
+			_hora += 0.0116
+			tela.microfone.leitura = {"hora": _hora, "hz": _hz(2, -50.0), "duas": false}
+			tela.microfone.leu.emit(tela.microfone.leitura)
+		tela._process(0.4)
+	c.certo(tela.regras.soando, "ouve")
+	c.perto(tela.regras.hz, _hz(2, -50.0), 0.5, "mostra os Hz")
+	c.igual(tela.regras.girar, Tela.Afinador.Girar.SUBIR, "e manda girar")
+	tela.free()
+
+
 func _soltar_a_trava(tela: Tela) -> void:
 	for filho in tela.get_children():
 		if filho is Trava:
