@@ -38,7 +38,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Pausar logo depois de tocar não estraga mais a nota: o som que ainda estava a caminho conta, no segundo em que foi tocado.
 - Som do microfone que falha por instantes, como num fone sem fio, não atrasa mais o julgamento das notas seguintes.
 - Tela de tocar: a bola da nota e o que a cerca ficam 26% menores, e o número ou nome 14%. A partitura e a velocidade são as mesmas.
-- Afinador novo: abre perguntando a corda, mostra sempre a frequência ouvida ao lado da certa, diz quanto falta e se gira a cravelha ou o microafinador. Não manda girar quando o som pode ser de outra corda ou de duas juntas. O botão Pular saiu.
+- Afinador novo: abre perguntando a corda, mostra sempre a frequência ouvida ao lado da certa, diz quanto falta e se gira a cravelha ou o microafinador. Não manda girar quando o som pode ser de outra corda ou de duas juntas, nem quando o número para de andar. O botão Pular saiu.
 - Sem microfone, a música espera e avisa. Quando ele volta, conta 3, 2, 1 e recomeça da nota interrompida, sem nada virar erro.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.

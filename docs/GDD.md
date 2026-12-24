@@ -98,7 +98,7 @@ A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das not
 
 **Sugestão**
 
-- O jogo não manda girar quando o som bate com outra corda, quando duas cordas soam juntas, quando não há som ou quando o número parou de mudar. A mais de 6 semitons ele pergunta se é mesmo a corda, e Enter confirma. Corda apertada demais arrebenta.
+- O jogo não manda girar quando o som bate com outra corda, quando duas cordas soam juntas, quando não há som ou quando o número não anda 10 centésimos de semitom em 6 s mandando girar. A mais de 6 semitons ele pergunta se é mesmo a corda, e Enter confirma. De 9 a 13 semitons abaixo, pode ser a corda já certa lida uma oitava abaixo: nem Enter libera, e ele pede uma corda só. Corda apertada demais arrebenta.
 - Aberto pelo menu, o afinador volta ao menu. Aberto antes de uma música, segue para ela.
 
 **Em aberto:** a margem que conta como afinado, e a posição das cravelhas, que falta comparar com um violino de verdade.
