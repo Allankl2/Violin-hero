@@ -64,7 +64,10 @@ var opcoes := Opcoes.new()
 ## Leitura mais recente, para mostrar na tela: nota, hz, cents, volume_db, certeza,
 ## tocando e hora. nota = -1 quando nao ha som de violino. entrada_db e o volume que chega
 ## do aparelho, seja que som for.
-var leitura := {"nota": -1, "hz": 0.0, "cents": 0.0, "volume_db": -120.0, "certeza": 0.0, "tocando": false, "hora": 0.0, "entrada_db": -120.0}
+var leitura := {"nota": -1, "hz": 0.0, "cents": 0.0, "volume_db": -120.0, "certeza": 0.0, "tocando": false, "duas": false, "hora": 0.0, "entrada_db": -120.0}
+
+## Ouve cordas bem mais frouxas e percebe duas juntas. So o afinador, antes de ligar.
+var para_afinar := false
 
 var _lista := PackedStringArray()
 var _em_uso := PADRAO
@@ -504,7 +507,7 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	var agora := {
 		"nota": r.nota, "hz": r.hz if r.nota >= 0 else 0.0, "cents": r.desvio_cents if r.nota >= 0 else 0.0,
 		"volume_db": r.volume_db, "certeza": r.certeza, "tocando": r.tocando, "hora": _relogio.hora(r.tempo),
-		"entrada_db": _entrada_db,
+		"entrada_db": _entrada_db, "duas": r.duas,
 	}
 	_trava.lock()
 	if _guardado.size() < _guardar_ate:
@@ -522,7 +525,7 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 
 ## Roda na linha de execucao do som. O reconhecimento recomeca do zero.
 func _som_cortado() -> void:
-	_reconhecedor = Reconhecedor.new(_taxa)
+	_reconhecedor = Reconhecedor.new(_taxa, para_afinar)
 	_relogio = Relogio.new(_taxa)
 	_trava.lock()
 	_guardado = PackedFloat32Array()

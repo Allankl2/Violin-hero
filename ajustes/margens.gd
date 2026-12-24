@@ -7,6 +7,8 @@ extends RefCounted
 # --- Notas que o jogo aceita ouvir ---
 ## Mais grave que o Sol solto (196 Hz), para achar corda muito frouxa.
 const FREQ_MINIMA_HZ := 155.0
+## O mesmo no afinador, onde a corda pode estar muito mais frouxa: uma oitava abaixo do Sol.
+const AFINADOR_FREQ_MINIMA_HZ := 95.0
 ## Bem acima do Si mais agudo (988 Hz). Som alem disso nao e do violino do jogo.
 const FREQ_MAXIMA_HZ := 1100.0
 ## Afinacao de referencia: La = 440 Hz.
