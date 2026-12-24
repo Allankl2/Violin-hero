@@ -8,6 +8,7 @@ extends Control
 const Menu := preload("res://menu/menu.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
+const Opcoes := preload("res://jogo/opcoes.gd")
 
 const QUADRO := Vector2(1920, 1080)
 ## Para testar outra musica: o nome da pasta dela depois de "--", como em
@@ -43,6 +44,7 @@ func _abrir(qual: String) -> void:
 		tela.terminou.connect(abrir_menu.bind("jogar"))
 	elif qual == "jogar":
 		var tela := TelaDeTocar.instantiate()
+		tela.placar.susto = Opcoes.new().susto()
 		for a in OS.get_cmdline_user_args():
 			var pasta := "res://musicas/" + a.trim_prefix(TROCA_A_MUSICA)
 			if a.begins_with(TROCA_A_MUSICA) and ResourceLoader.exists("%s/%s.json" % [pasta, pasta.get_file()]):

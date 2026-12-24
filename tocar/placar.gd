@@ -2,8 +2,14 @@ extends RefCounted
 ## Pontos, sequencia e barra da plateia, pela tabela "Acerto e pontos" do GDD.
 
 const Estado := preload("res://tocar/juiz.gd").Estado
+const Susto := preload("res://jogo/opcoes.gd").Susto
 
 enum Plateia { LONGE, PERTO, QUASE }
+## Como a musica acaba.
+enum Fim { MUSICA_COMPLETA, BOTE, CORTINA }
+
+## Ate onde a plateia chega em cada nivel de susto.
+const MAIS_PERTO := {Susto.COMPLETO: Plateia.QUASE, Susto.LEVE: Plateia.PERTO, Susto.SEM: Plateia.LONGE}
 
 const PONTOS_DA_NOTA := 50
 const SOBE := 4
@@ -18,6 +24,7 @@ var julgadas := 0
 var plateia := 70
 ## Uma vez por musica, o erro que zeraria a barra deixa ela onde esta.
 var usou_a_chance := false
+var susto := Susto.COMPLETO
 
 
 func contar(estado: Estado) -> void:
@@ -45,14 +52,27 @@ func vezes() -> int:
 	return clampi(seguidas / 10 + 1, 1, 4)
 
 
-func perto() -> Plateia:
+## O perigo, igual em qualquer nivel de susto.
+func perigo() -> Plateia:
 	return Plateia.LONGE if plateia >= 60 else (Plateia.PERTO if plateia >= 30 else Plateia.QUASE)
+
+
+## Onde a plateia aparece: o susto escolhido segura as cabecas mais longe.
+func perto() -> Plateia:
+	return mini(perigo(), MAIS_PERTO[susto]) as Plateia
 
 
 func perdeu() -> bool:
 	return plateia <= 0
 
 
-## De 0 a 100, sobre o total de notas da musica.
+func fim() -> Fim:
+	if not perdeu():
+		return Fim.MUSICA_COMPLETA
+	return Fim.BOTE if susto == Susto.COMPLETO else Fim.CORTINA
+
+
+## De 0 a 100, sobre o total de notas da musica, tambem quando a pessoa perde no meio.
+## So da 100 com todas certas.
 func porcentagem(total: int) -> int:
-	return roundi(100.0 * certas / total)
+	return 100 if certas == total else mini(99, roundi(100.0 * certas / total))
