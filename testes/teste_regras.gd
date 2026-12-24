@@ -44,7 +44,21 @@ func teste_porcentagem_no_fim(c: Conferidor) -> void:
 	var p := Placar.new()
 	for estado in [Estado.ACERTOU, Estado.AGUDO, Estado.GRAVE, Estado.SOLTOU_CEDO, Estado.ERROU]:
 		p.contar(estado)
-	c.igual(p.porcentagem(5), 20, "so a certa conta")
+	c.igual(p.porcentagem(5), 50, "uma certa e tres meias, de cinco")
+	for estado in [Estado.AGUDO, Estado.GRAVE, Estado.SOLTOU_CEDO]:
+		p = Placar.new()
+		for i in 42:
+			p.contar(estado)
+		c.igual([p.porcentagem(42), p.porcentagem(84)], [50, 25], "todas %s" % Estado.keys()[estado])
+	p = Placar.new()
+	for i in 299:
+		p.contar(Estado.ACERTOU)
+	var antes := p.guardar()
+	p.contar(Estado.GRAVE)
+	c.igual(p.porcentagem(300), 99, "uma so desafinada nao deixa dar 100")
+	p.voltar_ao_guardado(antes)
+	p.contar(Estado.ACERTOU)
+	c.igual(p.porcentagem(300), 100, "a nota desfeita nao fica contada")
 
 
 ## A barra e a mesma nos tres niveis. Muda ate onde a plateia chega e como acaba.
