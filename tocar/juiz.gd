@@ -76,12 +76,16 @@ func avancar(tempo: float) -> void:
 				_desafinou()
 			else:
 				_terminar(Estado.ERROU)
-		elif tempo - _certo_em > Margens.NOTA_SOLTA_S and _certo_em < _solta[atual] - Margens.NOTA_SOLTA_FOLGA_S:
+		elif _segurou_pouco() and (tempo - _certo_em > Margens.NOTA_SOLTA_S or tempo >= _solta[atual]):
 			_terminar(Estado.SOLTOU_CEDO)
 		elif tempo >= _solta[atual]:
 			_terminar(Estado.ACERTOU)
 		else:
 			return
+
+
+func _segurou_pouco() -> bool:
+	return _certo_em < lerpf(_comeca[atual], _solta[atual], Margens.NOTA_SEGURA_PARTE)
 
 
 ## Em nota curta a margem encolhe, para nao entrar na nota vizinha.

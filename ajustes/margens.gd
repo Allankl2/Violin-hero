@@ -70,10 +70,11 @@ const NOTA_CONFIRMA_S := 0.06
 ## Tempo ouvindo a nota desafinada para dizer que saiu aguda ou grave. Mais longo, para
 ## a pessoa ajustar o dedo.
 const NOTA_DESAFINADA_S := 0.22
-## Silencio no meio da nota que conta como soltar. A troca do arco e mais curta.
-const NOTA_SOLTA_S := 0.2
-## Soltar so este pouco antes da trava ainda e acerto.
-const NOTA_SOLTA_FOLGA_S := 0.12
+## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
+## musica tambem esconde a nota por instantes.
+const NOTA_SOLTA_S := 0.3
+## Parte da nota que a pessoa precisa segurar, ate a trava. Baixa, pelo mesmo motivo.
+const NOTA_SEGURA_PARTE := 0.6
 ## Volume da musica enquanto a pessoa toca. Alta, ela entra no microfone.
 const MUSICA_DB := -12.0
 ## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.
