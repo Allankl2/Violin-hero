@@ -56,3 +56,25 @@ const AFINADO_SEGURA_S := 1.0
 ## Mais longe que isto da corda pedida, o jogo nao manda girar nada: pode ser outra
 ## corda, e apertar demais arrebenta.
 const AFINADOR_LONGE_CENTS := 350.0
+
+# --- Tocar a musica ---
+## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.
+const NOTA_CERTA_CENTS := 35.0
+## Dai ate aqui e a nota certa, saindo aguda ou grave. Mais que isto e outra nota.
+const NOTA_VIZINHA_CENTS := 80.0
+## Quanto antes e depois da linha a nota ainda vale.
+const NOTA_ANTES_S := 0.2
+const NOTA_DEPOIS_S := 0.35
+## Tempo ouvindo a nota afinada para valer como certa.
+const NOTA_CONFIRMA_S := 0.06
+## Tempo ouvindo a nota desafinada para dizer que saiu aguda ou grave. Mais longo, para
+## a pessoa ajustar o dedo.
+const NOTA_DESAFINADA_S := 0.22
+## Silencio no meio da nota que conta como soltar. A troca do arco e mais curta.
+const NOTA_SOLTA_S := 0.2
+## Soltar so este pouco antes da trava ainda e acerto.
+const NOTA_SOLTA_FOLGA_S := 0.12
+## Volume da musica enquanto a pessoa toca. Alta, ela entra no microfone.
+const MUSICA_DB := -12.0
+## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.
+const ATRASO_SEM_MEDIR_S := 0.03
