@@ -111,7 +111,7 @@ func atualizar() -> void:
 	if agora == _mostrado:
 		return
 	_mostrado = agora
-	var ver := PackedStringArray(["fundo", "nevoa", "botao_menu"])
+	var ver := PackedStringArray(["fundo", "nevoa"])
 	ver.append_array(_do_fim() if pronto else _da_corda())
 	for peca in _pecas:
 		_pecas[peca].visible = peca in ver
@@ -122,7 +122,7 @@ func atualizar() -> void:
 func _da_corda() -> PackedStringArray:
 	var r := regras
 	var c := NOMES[r.corda]
-	var ver := PackedStringArray(["placa_" + c, "violino_" + c, "mostrador", "botao_pular"])
+	var ver := PackedStringArray(["placa_" + c, "violino_" + c, "mostrador", "botao_menu", "botao_pular"])
 	for i in 4:
 		var como := "feita" if r.prontas[i] else "pendente"
 		if i == r.corda:
