@@ -367,6 +367,7 @@ func _continuar_da_pausa() -> void:
 
 
 func _voltar_a_ouvir() -> void:
+	_parou_na_nota = false
 	if _antes_da_primeira():
 		# Nenhuma nota ainda: comeca do zero, com a contagem da propria musica.
 		_som.stream_paused = false

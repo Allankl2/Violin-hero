@@ -65,6 +65,16 @@ func teste_lembra_da_escolha(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## Alguem mexeu no arquivo: vale como se nada estivesse guardado, sem erro.
+func teste_guardado_que_nao_e_nome(c: Conferidor) -> void:
+	for lixo in [7, 3.5, ["USB"], {"a": 1}, null, true]:
+		var m := _novo("lixo")
+		m.opcoes._dados.set_value("microfone", "nome", lixo)
+		m.opcoes._dados.set_value("atraso", "x", [lixo])
+		c.igual([m.opcoes.microfone(), m.opcoes.atraso("x"), m.escolhido()], ["", -1.0, Microfone.PADRAO], "guardado %s" % [lixo])
+		_acabar(m)
+
+
 func teste_troca_com_o_microfone_ligado(c: Conferidor) -> void:
 	var m := _novo("troca")
 	m.ligar()
