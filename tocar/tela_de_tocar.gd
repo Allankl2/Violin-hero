@@ -91,6 +91,7 @@ func _ready() -> void:
 	for c in CABECAS:
 		var no := Pecas.criar(PASTA, "mascara_" + c[0])
 		no.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		no._tempo = _cabecas.size() * 0.7  # cada cabeca balanca num tempo
 		add_child(no)
 		_cabecas.append(no)
 	for p in ["trono_ouvindo", "trono_gostou", "trono_nao_gostou", "trono_quase", "trono_placa"]:
