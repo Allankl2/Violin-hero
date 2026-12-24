@@ -144,3 +144,23 @@ func teste_som_com_chiado(c: Conferidor) -> void:
 
 func teste_som_com_musica_baixa(c: Conferidor) -> void:
 	_pelo_som(c, 0.001, 0.15)
+
+
+## Nota que balanca em volta da margem: a tela nao pode ficar piscando.
+func teste_muda_no_maximo_tres_vezes_por_segundo(c: Conferidor) -> void:
+	var a := Afinador.new()
+	var antes := a.estado
+	var mudou_em := -10.0
+	var mudancas := 0
+	for i in 900:
+		var t := i * 0.0116
+		a.ler(t, Notas.nota_para_hz(55.0 + (8.0 + 20.0 * sin(t * TAU * 1.1)) / 100.0))
+		if a.corda != 0:
+			break
+		if a.estado != antes:
+			if antes != Afinador.Estado.OUVINDO:
+				c.certo(t - mudou_em >= 1.0 / 3.0, "mudou depois de so %.2f s" % (t - mudou_em))
+			antes = a.estado
+			mudou_em = t
+			mudancas += 1
+	c.certo(mudancas > 4, "o teste precisa de mudancas, teve %d" % mudancas)

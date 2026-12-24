@@ -22,6 +22,9 @@ const MINIMO_DE_LEITURAS := 5
 const ESQUECE_S := 0.5
 ## Ao trocar de corda, a anterior ainda soa um pouco. Isso nao e engano da pessoa.
 const CORDA_ANTERIOR_S := 1.5
+## Entre grave, agudo e certo, a tela so muda de novo depois disto. Nada no jogo pode
+## mudar mais de 3 vezes por segundo.
+const TROCA_S := 0.34
 
 var estado := Estado.OUVINDO
 var girar := Girar.NADA
@@ -36,6 +39,7 @@ var prontas: Array[bool] = [false, false, false, false]
 var _leituras: Array[Vector2] = []  # (tempo, cents)
 var _certo_desde := -1.0
 var _trocou_em := -10.0
+var _mudou_em := -10.0
 
 
 func nome_da_corda() -> String:
@@ -99,26 +103,39 @@ func _decidir(tempo: float) -> void:
 				parece_a_corda = i
 		return
 	var margem := Margens.DEIXA_DE_ESTAR_AFINADO_CENTS if estado == Estado.CERTO else Margens.AFINADO_CENTS
-	if absf(cents) <= margem:
-		if estado != Estado.CERTO:
+	var novo := Estado.CERTO
+	if absf(cents) > margem:
+		novo = Estado.GRAVE if cents < 0.0 else Estado.AGUDO
+	if novo != estado:
+		if estado in [Estado.GRAVE, Estado.AGUDO, Estado.CERTO] and tempo - _mudou_em < TROCA_S:
+			novo = estado
+		else:
+			_mudou_em = tempo
 			_certo_desde = tempo
-		estado = Estado.CERTO
-		if tempo - _certo_desde >= Margens.AFINADO_SEGURA_S:
+	estado = novo
+	if estado == Estado.CERTO:
+		if absf(cents) <= margem and tempo - _certo_desde >= Margens.AFINADO_SEGURA_S:
 			_corda_pronta()
 			_trocou_em = tempo
 		return
-	_certo_desde = -1.0
-	estado = Estado.GRAVE if cents < 0.0 else Estado.AGUDO
-	girar = Girar.SUBIR if cents < 0.0 else Girar.DESCER
+	girar = Girar.SUBIR if estado == Estado.GRAVE else Girar.DESCER
+
+
+## Corda que vem depois desta, ou -1 se esta for a ultima que falta.
+func proxima() -> int:
+	for passo in range(1, 4):
+		var i := (corda + passo) % 4
+		if not prontas[i]:
+			return i
+	return -1
 
 
 func _corda_pronta() -> void:
 	prontas[corda] = true
-	for passo in range(1, 5):
-		var i := (corda + passo) % 4
-		if not prontas[i]:
-			escolher_corda(i)
-			return
+	var i := proxima()
+	if i >= 0:
+		escolher_corda(i)
+		return
 	_leituras.clear()
 	estado = Estado.TUDO_AFINADO
 	girar = Girar.NADA

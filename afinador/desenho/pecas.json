@@ -274,9 +274,34 @@
  ],
  "violino_la": [
   {
-   "imagem": "violino_la",
+   "imagem": "violino_la_0",
    "x": 633,
    "y": 147
+  },
+  {
+   "imagem": "violino_la_1",
+   "x": 900,
+   "y": 402,
+   "anima": [
+    {
+     "dura": 0.36,
+     "espera": 0.0,
+     "curva": "linear",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.57062, 0, 0, 2.57062, 919.05213, 50.04739],
+     "origem": [0, 0],
+     "opacidades": [
+      [0.0, 0.55],
+      [1.0, 1.0]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violino_la_2",
+   "x": 810,
+   "y": 414
   }
  ],
  "violino_mi": [
@@ -628,6 +653,13 @@
  "ouvida": [
   {
    "imagem": "ouvida",
+   "x": 1080,
+   "y": 672
+  }
+ ],
+ "ouvida_certo": [
+  {
+   "imagem": "ouvida_certo",
    "x": 1080,
    "y": 672
   }

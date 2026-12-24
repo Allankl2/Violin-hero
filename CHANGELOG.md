@@ -8,3 +8,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - O jogo passa a ser um programa de computador em Godot, e não mais uma página no navegador.
 - Projeto Godot que abre numa tela vazia, com testes que rodam com um comando.
 - Menu com as peças do design aprovado, com mouse, setas e Enter.
+- Afinador das quatro cordas com o desenho aprovado, aberto pelo menu e ouvindo o microfone.

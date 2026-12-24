@@ -31,6 +31,8 @@ const PADRAO := "Default"
 const CONFERIR_LISTA_S := 2.0
 ## Tempo sem chegar som para dizer que o microfone sumiu.
 const PAROU_S := 1.0
+## Ao ligar, alguns microfones demoram mais para mandar o primeiro som.
+const LIGA_S := 3.0
 ## Silencio perfeito por este tempo e bloqueio ou botao de mudo, nao sala quieta.
 const MUDO_S := 2.0
 ## Som guardado que passa disso e sobra de quando o microfone foi trocado.
@@ -175,7 +177,8 @@ func _vigiar() -> void:
 	var vivo := _ultimo_som_vivo_us
 	_trava.unlock()
 	var agora: int = entrada.agora_us()
-	if agora - chegou > PAROU_S * 1e6:
+	var espera := LIGA_S if chegou <= _ligou_us else PAROU_S
+	if agora - chegou > espera * 1e6:
 		_mudar(Estado.DESCONECTADO)
 	elif agora - vivo > MUDO_S * 1e6:
 		_mudar(Estado.MUDO)
