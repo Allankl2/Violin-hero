@@ -60,7 +60,7 @@ func na_arvore_do_menu_ate_o_fim_da_musica(c: Conferidor, raiz: Window) -> void:
 	Teclado.tecla(raiz, KEY_ENTER)
 	var tocar: Tocar = jogo._tela
 	c.igual(tocar.pasta_da_musica, "res://musicas/ode_a_alegria", "toca a escolhida")
-	c.certo(tocar._comecou, "ja com a introducao")
+	c.certo(tocar._comecou or tocar._espera_abrir, "comeca, ou espera o microfone")
 	c.certo(not tocar.com_nome and tocar.placar.susto == Opcoes.Susto.COMPLETO, "como nas Opcoes")
 	# O que se guarda em Opcoes ja vale, e nenhuma musica desfaz.
 	jogo._opcoes.guardar_nota(Opcoes.Nota.NOME)

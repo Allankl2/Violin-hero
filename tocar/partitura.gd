@@ -174,6 +174,13 @@ func atualizar() -> void:
 		no.queue_redraw()
 
 
+## A musica volta ao comeco desta nota: sem fogo e sem aviso.
+func voltar_a(qual: int) -> void:
+	_contadas = mini(_contadas, qual)
+	_ouvida = mini(_ouvida, qual - 1)
+	rapida.limpar()
+
+
 func _curta(i: int) -> bool:
 	return musica.notas[i].dura < 1.0
 

@@ -54,6 +54,12 @@ func continuar(agora: float) -> void:
 		_zero = agora - _parou_em
 
 
+## Parado, muda o ponto de onde a musica volta. O que ja foi tocado segue valendo no segundo
+## em que foi tocado.
+func voltar_de(segundo_: float) -> void:
+	_parou_em = segundo_
+
+
 ## Falso para o som que saiu do violino com o jogo parado.
 func vale(hora: float) -> bool:
 	for p in _pausas:

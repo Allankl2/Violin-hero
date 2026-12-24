@@ -35,6 +35,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - O aviso da nota rápida não some mais antes da hora quando o relógio do som oscila.
 - A palavra da falha fica 0,45 s. Se a nota curta seguinte ainda não tem resultado, a faixa espera vazia, sem um "Acertou" relâmpago.
 - Pausar logo depois de tocar não estraga mais a nota: o som que ainda estava a caminho conta, no segundo em que foi tocado.
+- Sem microfone, a música espera e avisa. Quando ele volta, conta 3, 2, 1 e recomeça da nota interrompida, sem nada virar erro.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.

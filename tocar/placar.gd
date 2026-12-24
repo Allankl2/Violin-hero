@@ -47,6 +47,20 @@ func contar(estado: Estado) -> void:
 				plateia = maxi(0, plateia - DESCE)
 
 
+## Tudo que uma nota pode mudar, para ela poder ser desfeita.
+func guardar() -> Array:
+	return [pontos, seguidas, certas, julgadas, plateia, usou_a_chance]
+
+
+func voltar_ao_guardado(antes: Array) -> void:
+	pontos = antes[0]
+	seguidas = antes[1]
+	certas = antes[2]
+	julgadas = antes[3]
+	plateia = antes[4]
+	usou_a_chance = antes[5]
+
+
 ## O multiplicador.
 func vezes() -> int:
 	return clampi(seguidas / 10 + 1, 1, 4)
