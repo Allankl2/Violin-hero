@@ -1,14 +1,21 @@
 extends Control
 ## Troca entre as telas do jogo.
+##
+## As telas sao desenhadas em 1920 x 1080. Em outra proporcao, a cena fica inteira e no
+## centro: numa tela mais larga o cenario passa para os lados, e numa mais alta sobra a
+## cor do fundo em cima e embaixo.
 
 const Menu := preload("res://menu/menu.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 
+const QUADRO := Vector2(1920, 1080)
+
 var _tela: Control
 
 
 func _ready() -> void:
+	get_viewport().size_changed.connect(_centralizar)
 	abrir_menu("jogar")
 
 
@@ -40,3 +47,10 @@ func _trocar(nova: Control) -> void:
 		_tela.queue_free()
 	_tela = nova
 	add_child(nova)
+	_centralizar()
+
+
+func _centralizar() -> void:
+	_tela.set_anchors_preset(PRESET_TOP_LEFT)
+	_tela.size = QUADRO
+	_tela.position = (get_viewport_rect().size - QUADRO) / 2.0
