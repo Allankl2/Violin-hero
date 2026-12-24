@@ -33,5 +33,33 @@
    "x": 682,
    "y": 905
   }
+ ],
+ "pausa": [
+  {
+   "imagem": "pausa",
+   "x": 386,
+   "y": 45
+  }
+ ],
+ "anel_continuar": [
+  {
+   "imagem": "anel_continuar",
+   "x": 428,
+   "y": 328
+  }
+ ],
+ "faixa_curta": [
+  {
+   "imagem": "faixa_curta",
+   "x": 477,
+   "y": 914
+  }
+ ],
+ "anel_baixo": [
+  {
+   "imagem": "anel_baixo",
+   "x": 428,
+   "y": 560
+  }
  ]
 }

@@ -207,14 +207,6 @@ func na_arvore_a_tela_mostra_o_que_aconteceu(c: Conferidor, raiz: Window) -> voi
 	c.certo(tela._pecas.trono_nao_gostou.visible, "o erro interrompe o sorriso")
 	tela._reagir("trono_gostou")
 	c.igual(tela._cara, "trono_nao_gostou", "nao sorri logo depois do erro")
-	var saidas := [0]
-	tela.saiu.connect(func(): saidas[0] += 1)
-	var e := InputEventKey.new()
-	e.keycode = KEY_ESCAPE
-	e.physical_keycode = KEY_ESCAPE
-	e.pressed = true
-	raiz.push_input(e)
-	c.igual(saidas[0], 1, "Esc sai")
 	tela.microfone.free()
 	tela.free()
 

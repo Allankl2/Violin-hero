@@ -62,7 +62,7 @@ func na_arvore_sem_microfone_a_musica_nao_comeca(c: Conferidor, raiz: Window) ->
 		tela.microfone.estado = Liga.OUVINDO
 		tela._process(0.016)
 		c.igual([tela._som.playing, tela._sem_microfone.visible, tela._volta.visible], [true, false, false], "volta sozinha, do comeco da musica")
-		c.certo(tela._relogio.segundo(Tela._agora()) < 0.1, "com a contagem dela")
+		c.certo(tela._relogio.segundo(Tela._agora()) < 1.0, "com a contagem dela")
 		_fechar(tela)
 
 

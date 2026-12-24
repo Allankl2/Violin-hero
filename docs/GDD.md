@@ -37,7 +37,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 **Decidido:** ninguém precisa mexer no computador durante a música, e tudo se lê de longe. Cada nota mostra o número do dedo ou o nome da nota, à escolha da pessoa.
 
-**Decidido:** a tecla Esc pausa, e a pessoa escolhe continuar, começar de novo ou ir ao menu. Ao continuar, o jogo conta 3, 2, 1 e volta no começo da nota interrompida.
+**Decidido:** a tecla Esc pausa, e a pessoa escolhe continuar, começar de novo ou ir ao menu. Ao continuar, o jogo conta 3, 2, 1 e volta no começo da nota interrompida, que vale outra vez. O microfone que cai durante a pausa só é avisado depois de Continuar.
 
 **Decidido:** nota rápida errada fica cinza à esquerda da linha, com o símbolo do erro, longe da próxima nota.
 
