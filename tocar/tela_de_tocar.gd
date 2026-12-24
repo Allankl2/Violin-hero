@@ -85,6 +85,11 @@ var _vezes := _letra(378, 370, 52)
 var _pontos := _letra(466, 346, 25)
 var _seguidas := _letra(466, 373, 21)
 var _som := AudioStreamPlayer.new()
+## O som do resultado de uma nota. Aguda, grave e solta cedo nao tem som.
+var _sons := {
+	Estado.ACERTOU: _som_da_nota(preload("res://tocar/som/acerto.wav")),
+	Estado.ERROU: _som_da_nota(preload("res://tocar/som/erro.wav")),
+}
 var _nivel := 0.0
 var _sobe := Vector2.ZERO
 var _relogio := RelogioDaMusica.new()
@@ -100,6 +105,15 @@ var _na_tela := -INF
 var _bote: Bote
 var _cortina: Cortina
 var _perdeu_ha := 0.0
+
+
+## Feito para soar junto com a musica no volume dela: mais alto, entraria no microfone.
+static func _som_da_nota(som: AudioStream) -> AudioStreamPlayer:
+	var no := AudioStreamPlayer.new()
+	no.stream = som
+	no.volume_db = Margens.MUSICA_DB
+	no.max_polyphony = 2
+	return no
 
 
 static func _letra(x: float, y: float, tamanho: float) -> Node2D:
@@ -143,6 +157,8 @@ func _ready() -> void:
 	_som.stream = musica.som
 	_som.volume_db = Margens.MUSICA_DB
 	add_child(_som)
+	for estado in _sons:
+		add_child(_sons[estado])
 	if microfone == null:
 		microfone = Microfone.new()
 		add_child(microfone)
@@ -233,6 +249,8 @@ func _atraso() -> float:
 func _julgou(qual: int, estado: Estado) -> void:
 	if estado == Estado.TOCANDO or _fim:
 		return
+	if estado in _sons:
+		_sons[estado].play()
 	placar.contar(estado)
 	var longa: bool = musica.notas[qual].dura >= 2.0
 	_erros_seguidos = _erros_seguidos + 1 if estado == Estado.ERROU else 0
@@ -258,6 +276,7 @@ func _preparar_o_fim() -> void:
 	add_child(_frente)
 	var cena: Node2D = _bote if _bote else _cortina
 	add_child(cena)
+	cena.aquecer()
 	cena.fim.saiu.connect(saiu.emit)
 	cena.fim.de_novo.connect(de_novo.emit)
 

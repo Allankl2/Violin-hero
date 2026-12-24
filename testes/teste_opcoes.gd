@@ -191,6 +191,7 @@ func na_arvore_clique_duplo_usa_o_microfone(c: Conferidor, raiz: Window) -> void
 	var onde: Vector2 = jogo._tela.position + Vector2(500, 870)
 	Teclado.clique(raiz, onde, true)
 	c.certo(jogo._tela is TelaDoMicrofone and m._experimentado.is_empty(), "o que sobrou da outra tela nao escolhe")
+	jogo._tela._trava.aberta_ha = 1.0
 	Teclado.clique(raiz, onde)
 	c.igual([m._experimentado, jogo._tela._itens[jogo._tela._primeiro() + 4]], [nomes[3], nomes[5]], "testa, e a lista anda")
 	Teclado.clique(raiz, onde, true)
@@ -219,24 +220,32 @@ func na_arvore_clique_duplo_em_opcoes_no_menu(c: Conferidor, raiz: Window) -> vo
 	DirAccess.remove_absolute(ARQUIVO)
 
 
-## Tres cliques no mesmo microfone: o terceiro ja cai em Opcoes, em cima de um susto.
+## Tres cliques no mesmo microfone: o terceiro ja cai em Opcoes, em cima de um susto. Quatro no
+## botao Microfone: o terceiro ja cai na lista.
 func na_arvore_clique_que_sobrou_nao_marca(c: Conferidor, raiz: Window) -> void:
 	DirAccess.remove_absolute(ARQUIVO)
-	var tela := _abrir_opcoes(raiz, _microfone([REALTEK]))
-	tela.opcoes.guardar_susto(Opcoes.Susto.SEM)
-	tela._marcar()
-	tela._aberta_ha = 0.0
-	Teclado.clique(raiz, Vector2(600, 600), true)
-	# Um quadro que travou nao gasta o tempo.
-	tela._process(2.0)
-	Teclado.clique(raiz, Vector2(600, 600))
-	c.igual(_marcados(tela), [Botao.NUMERO, Botao.SEM_SUSTO], "nada mudou")
-	for i in 20:
-		tela._process(1.0 / 60.0)
-	Teclado.clique(raiz, Vector2(600, 600))
-	c.igual(_marcados(tela), [Botao.NUMERO, Botao.COMPLETO], "depois de 0,3 s, marca")
-	_fechar(tela)
+	var opcoes := _abrir_opcoes(raiz, _microfone([REALTEK]))
+	opcoes.opcoes.guardar_susto(Opcoes.Susto.SEM)
+	opcoes._marcar()
+	_so_depois(c, raiz, opcoes, Vector2(600, 600), func(): return _marcados(opcoes), [[Botao.NUMERO, Botao.SEM_SUSTO], [Botao.NUMERO, Botao.COMPLETO]])
+	_fechar(opcoes)
+	var lista := _abrir_microfone(raiz, _microfone([REALTEK, USB]))
+	_so_depois(c, raiz, lista, Vector2(550, 570), func(): return lista._testando, [Microfone.PADRAO, USB])
+	_fechar(lista)
 	DirAccess.remove_absolute(ARQUIVO)
+
+
+func _so_depois(c: Conferidor, raiz: Window, tela: Control, onde: Vector2, como_esta: Callable, esperado: Array) -> void:
+	tela._trava.aberta_ha = 0.0
+	Teclado.clique(raiz, onde, true)
+	# Um quadro que travou nao gasta o tempo.
+	tela._trava._process(2.0)
+	Teclado.clique(raiz, onde)
+	c.igual(como_esta.call(), esperado[0], "nada mudou")
+	for i in 20:
+		tela._trava._process(1.0 / 60.0)
+	Teclado.clique(raiz, onde)
+	c.igual(como_esta.call(), esperado[1], "depois de 0,3 s, vale")
 
 
 ## O nome inteiro nao encosta em nenhuma linha do painel.
@@ -411,7 +420,7 @@ func _abrir_opcoes(raiz: Window, m: Microfone) -> TelaDeOpcoes:
 	tela.microfone = m
 	raiz.add_child(tela)
 	tela.set_process(false)
-	tela._aberta_ha = 1.0
+	tela._trava.aberta_ha = 1.0
 	return tela
 
 
@@ -420,6 +429,7 @@ func _abrir_microfone(raiz: Window, m: Microfone) -> TelaDoMicrofone:
 	tela.microfone = m
 	raiz.add_child(tela)
 	tela.set_process(false)
+	tela._trava.aberta_ha = 1.0
 	return tela
 
 

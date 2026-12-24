@@ -46,5 +46,17 @@ func na_arvore_setas_enter_e_mouse(c: Conferidor, raiz: Window) -> void:
 	menu.free()
 
 
+## O clique segue tocando depois de a tela dele fechar, e o tocador some no fim.
+func na_arvore_clique_sobrevive_a_tela(c: Conferidor, raiz: Window) -> void:
+	var menu: Menu = load("res://menu/menu.tscn").instantiate()
+	raiz.add_child(menu)
+	menu.escolheu.connect(func(_q): menu.queue_free())
+	Teclado.tecla(raiz, KEY_ENTER)
+	var cliques := raiz.get_children().filter(func(no): return no is AudioStreamPlayer and no.playing)
+	c.igual(cliques.size(), 1, "um clique, fora da tela")
+	cliques[0].finished.emit()
+	c.certo(cliques[0].is_queued_for_deletion(), "some no fim")
+
+
 func _anel(menu: Menu) -> int:
 	return menu._escolhas.escolhido()

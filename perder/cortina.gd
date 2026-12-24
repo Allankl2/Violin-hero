@@ -17,10 +17,12 @@ var _panos: Array[Node2D] = []
 func _init() -> void:
 	super("cortina")
 	vazio.hide()
+	som.stream = preload("res://perder/som/cortina.wav")
 	fim = FimDaCena.new("Tentar de novo", false)
 
 
 func _ready() -> void:
+	add_child(som)
 	for i in 2:
 		_panos.append(Pecas.criar(PASTA, "pano"))
 		# Numa tela larga o pano acabaria antes do palco. Repete duas dobras dele do lado de fora,
@@ -38,8 +40,8 @@ func _ready() -> void:
 
 ## nevoa: a do palco, para a do palco vazio seguir no mesmo ponto.
 func mostrar(t: float, nevoa: Node2D) -> void:
-	if not visible:
-		show()
+	if not _comecou:
+		_surgir()
 		vazio.add_child(Pecas.criar(PASTA_DO_PALCO, "fundo"))
 		var outra := Pecas.criar(PASTA_DO_PALCO, "nevoa")
 		outra._tempo = nevoa._tempo

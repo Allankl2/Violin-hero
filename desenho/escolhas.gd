@@ -3,6 +3,8 @@ extends Control
 
 signal apertou(qual: int)
 
+const CLIQUE := preload("res://desenho/som/clique.wav")
+
 ## Botoes lado a lado: escolhe com as setas para os lados, e nao para cima e para baixo.
 var deitado := false
 var areas: Array[Button] = []
@@ -74,11 +76,21 @@ static func botao(nome: String, onde: Rect2, troca_de_tela := true) -> Button:
 	b.size = onde.size
 	b.accessibility_name = nome
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(_clicar.bind(b))
 	if troca_de_tela:
 		b.gui_input.connect(func(e: InputEvent):
 			if e is InputEventMouseButton and e.double_click:
 				b.accept_event())
 	return b
+
+
+## Fora da tela, porque o botao pode fechar a dele.
+static func _clicar(b: Button) -> void:
+	var som := AudioStreamPlayer.new()
+	som.stream = CLIQUE
+	som.finished.connect(som.queue_free)
+	b.get_tree().root.add_child(som)
+	som.play()
 
 
 func _mostrar_anel(qual: int) -> void:

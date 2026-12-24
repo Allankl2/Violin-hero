@@ -108,21 +108,40 @@ func na_arvore_a_partitura_para_no_ultimo_erro(c: Conferidor, raiz: Window) -> v
 			_fechar(tela)
 
 
-## Sem arquivo de som, nada toca. Com um, toca uma vez, na hora marcada.
-func na_arvore_o_bote_toca_um_som_na_hora_marcada(c: Conferidor, raiz: Window) -> void:
-	for com_som in [false, true]:
-		var bote := Bote.new("jane")
-		raiz.add_child(bote)
-		if com_som:
-			bote.som.stream = AudioStreamGenerator.new()
-		var tocando := []
-		for t in [0.0, Bote.SOM_S - 0.01, Bote.SOM_S + 0.01]:
-			bote.mostrar(t)
-			tocando.append(bote.som.playing)
-		bote.som.stop()
-		bote.mostrar(2.0)
-		c.igual([tocando, bote.som.playing], [[false, false, com_som], false], "com som: %s" % com_som)
-		bote.free()
+## O som da cena comeca no primeiro quadro dela, uma vez so. O tempo dele ja conta da perda.
+func na_arvore_a_cena_comeca_com_o_som(c: Conferidor, raiz: Window) -> void:
+	for susto in [Susto.COMPLETO, Susto.LEVE]:
+		var tela := _abrir(raiz, susto)
+		var cena := _cena(tela)
+		c.certo(not cena.som.playing, "calado antes")
+		_errar_ate_perder(tela)
+		c.certo(cena.som.playing, "comeca na perda")
+		c.igual(cena.som.volume_db, 0.0, "no volume do arquivo")
+		cena.som.stop()
+		tela._process(1.0)
+		c.certo(not cena.som.playing, "uma vez so")
+		_fechar(tela)
+
+
+## Ao abrir a musica a cena e desenhada uma vez, escondida, e some. Quem perde antes disso
+## tambem ve a cena certa.
+func na_arvore_a_cena_e_desenhada_antes(c: Conferidor, raiz: Window) -> void:
+	for susto in [Susto.COMPLETO, Susto.LEVE]:
+		var tela := _abrir(raiz, susto)
+		var cena := _cena(tela)
+		c.certo(cena.visible and cena.z_index < -50 and cena.modulate.a < 0.02 and not cena.som.playing, "atras do cenario, e calada")
+		_errar_ate_perder(tela)
+		c.igual([cena.visible, cena.z_index, cena.modulate.a, cena.fim.visible], [true, 0, 1.0, false], "perdeu logo")
+		raiz.get_tree().process_frame.emit()
+		raiz.get_tree().process_frame.emit()
+		raiz.get_tree().process_frame.emit()
+		c.certo(cena.visible, "e a cena segue")
+		_fechar(tela)
+		tela = _abrir(raiz, susto)
+		for i in 3:
+			raiz.get_tree().process_frame.emit()
+		c.igual([_cena(tela).visible, _cena(tela).z_index, _cena(tela).modulate.a, _cena(tela).fim.visible], [false, 0, 1.0, false], "some sozinha")
+		_fechar(tela)
 
 
 ## Dura ate os botoes aparecerem inteiros. Antes, nenhuma tecla nem clique vale.
@@ -210,7 +229,7 @@ func na_arvore_tentar_de_novo_comeca_do_zero(c: Conferidor, raiz: Window) -> voi
 			c.igual([tela.pasta_da_musica, tela.placar.susto], ["res://musicas/ode_a_alegria", susto], "a mesma musica e o mesmo susto")
 			c.igual([tela.placar.plateia, tela.placar.pontos, tela.placar.usou_a_chance, tela.ja_perdeu], [70, 0, false, false], "do zero")
 			c.igual([tela._som.playing, tela._som.volume_db, tela._frente.position.y], [true, Margens.MUSICA_DB, 0.0], "com som, e a partitura no lugar")
-			c.certo(not _cena(tela).visible, "sem nada do fim na tela")
+			c.certo(not _cena(tela)._comecou, "sem nada do fim na tela")
 		_errar_ate_perder(jogo._tela, false)
 		jogo._tela._process(5.0)
 		Teclado.tecla(raiz, KEY_DOWN)

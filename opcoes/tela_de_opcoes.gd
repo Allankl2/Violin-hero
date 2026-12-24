@@ -8,6 +8,7 @@ signal abriu_o_microfone
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
 const Escolhas := preload("res://desenho/escolhas.gd")
+const TravaDeClique := preload("res://desenho/trava_de_clique.gd")
 const Barra := preload("res://opcoes/barra_de_som.gd")
 const Opcoes := preload("res://jogo/opcoes.gd")
 const Microfone := preload("res://microfone/microfone.gd")
@@ -40,8 +41,6 @@ const ATRASO := Rect2(1264.8, 828.1, 618.8, 154.7)
 const BOTAO_MENU := Rect2(31, 54, 334, 120)
 ## Do comeco do nome ate um pouco antes da barrinha.
 const NOME_DO_MICROFONE := 440.0
-## Um clique que sobrou da tela anterior nao marca nada nesta, nem muda o anel de lugar.
-const SEM_CLIQUE_S := 0.3
 
 var opcoes: Opcoes
 var microfone: Microfone
@@ -54,7 +53,7 @@ var _nome_do_microfone: Letra
 var _atraso: Letra
 ## De cada botao de marcar: o cartao normal, o marcado e as letras.
 var _cartoes: Array[Dictionary] = []
-var _aberta_ha := 0.0
+var _trava := TravaDeClique.new()
 
 
 func _ready() -> void:
@@ -103,11 +102,10 @@ func _ready() -> void:
 		microfone.ligar()
 	_marcar()
 	_escolhas.escolher(comeca_em)
+	add_child(_trava)
 
 
 func _process(delta: float) -> void:
-	# Num quadro travado, os cliques dele so chegam depois.
-	_aberta_ha += minf(delta, 0.05)
 	_barra.mostrar(microfone.nivel(), delta)
 	_escrever_o_som()
 
@@ -173,11 +171,6 @@ func _escrever(frase: String, x: float, y: float, tamanho: float, cor := CLARA, 
 	l.cor_do_contorno = ESCURA
 	add_child(l)
 	return l
-
-
-func _input(evento: InputEvent) -> void:
-	if evento is InputEventMouse and _aberta_ha < SEM_CLIQUE_S:
-		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
