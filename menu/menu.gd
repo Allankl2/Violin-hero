@@ -4,7 +4,9 @@ extends Control
 signal escolheu(qual: String)
 
 const Pecas := preload("res://desenho/pecas.gd")
+const Violinista := preload("res://violinista/violinista.gd")
 const PASTA := "res://menu/desenho"
+const PE_DO_VIOLINISTA := Vector2(462.5, 974.8)
 ## Cada botao: peca, area em que o mouse conta (1920 x 1080) e o anel de escolhido.
 const BOTOES: Array[Dictionary] = [
 	{"nome": "jogar", "texto": "Jogar", "area": Rect2(1000, 77, 856, 355), "anel": "anel_grande"},
@@ -17,7 +19,9 @@ var _areas: Array[Button] = []
 
 
 func _ready() -> void:
-	for peca in ["fundo", "violinista", "nevoa", "letreiro", "botao_jogar", "botao_afinador", "botao_opcoes", "teclas"]:
+	add_child(Pecas.criar(PASTA, "fundo"))
+	add_child(Violinista.criar(PE_DO_VIOLINISTA))
+	for peca in ["nevoa", "letreiro", "botao_jogar", "botao_afinador", "botao_opcoes", "teclas"]:
 		add_child(Pecas.criar(PASTA, peca))
 	for i in BOTOES.size():
 		var b := BOTOES[i]
