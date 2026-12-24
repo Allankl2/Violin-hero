@@ -45,8 +45,35 @@ func teste_cada_caso_da_tabela(c: Conferidor) -> void:
 
 ## A pessoa acerta o dedo depois de comecar desafinada.
 func teste_ajustar_o_dedo_vale(c: Conferidor) -> void:
-	var j := _tocar([[69, 50.0, 0.0, 0.15], [69, 0.0, 0.15, 1.0]], 1)
+	var j := _tocar([[69, 50.0, 0.0, 0.15], [69, 0.0, 0.15, 1.0]])
 	c.igual(j.estados[0], Estado.ACERTOU, "estado")
+
+
+## O que sobra da nota anterior nao conta para a seguinte.
+func teste_nota_desafinada_nao_estraga_a_seguinte(c: Conferidor) -> void:
+	for desvio in [45.0, -45.0]:
+		var j := _tocar([[69, desvio, 0.0, 1.0], [69, 0.0, 1.0, 2.0]], [69, 69])
+		c.igual(j.estados[0], Estado.AGUDO if desvio > 0.0 else Estado.GRAVE, "a desafinada")
+		c.igual(j.estados[1], Estado.ACERTOU, "a seguinte, certa")
+	# Re 25 cents grave ainda e certo, e fica a 75 cents do Do sustenido que vem depois.
+	var j := _tocar([[74, -25.0, 0.0, 1.05], [73, 0.0, 1.05, 2.0]], [74, 73])
+	c.igual(j.estados, [Estado.ACERTOU, Estado.ACERTOU] as Array[Estado], "Re baixo e Do sustenido")
+	j = _tocar([[69, 0.0, 0.0, 1.0], [69, 45.0, 1.0, 2.0]], [69, 69])
+	c.igual(j.estados, [Estado.ACERTOU, Estado.AGUDO] as Array[Estado], "so a segunda desafinada")
+
+
+## A corda ressoa depois do arco parar. queda = dB por segundo.
+func teste_nota_repetida_precisa_ser_tocada(c: Conferidor) -> void:
+	for queda in [400.0, 60.0, 30.0]:
+		var j := _tocar([[69, 0.0, 0.0, 0.95]], [69, 69], queda)
+		c.igual(j.estados[0], Estado.ACERTOU, "a primeira")
+		c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou, com queda de %d dB por segundo" % queda)
+	var j := _tocar([[69, 0.0, 0.0, 2.0]], [69, 69])
+	c.igual(j.estados[1], Estado.ACERTOU, "uma arcada so para as duas")
+	j = _tocar([[69, 0.0, 0.0, 0.8], [69, 0.0, 1.1, 2.0]], [69, 69], 30.0)
+	c.igual(j.estados[1], Estado.ACERTOU, "parou e tocou de novo")
+	j = _tocar([[69, 0.0, 0.0, 0.95], [66, 0.0, 1.0, 2.0]], [69, 69])
+	c.igual(j.estados[1], Estado.ERROU, "a segunda com outra nota")
 
 
 func teste_pontos_e_sequencia(c: Conferidor) -> void:
@@ -117,6 +144,15 @@ func na_arvore_a_tela_mostra_o_que_aconteceu(c: Conferidor, raiz: Window) -> voi
 	c.certo(tela._pecas.aviso_errou.visible and tela._pecas.trono_nao_gostou.visible, "nota perdida e cara feia")
 	c.certo(tela._pecas.seta_mi.visible, "seta da troca de corda")
 	c.igual(Tela._com_ponto(1012400), "1.012.400", "numero com ponto")
+	# O erro tira o sorriso na hora; o sorriso novo espera o descanso.
+	tela._reagir("trono_gostou")
+	tela._cara_desde -= 10.0
+	tela._reagir("trono_gostou")
+	tela._reagir("trono_nao_gostou")
+	tela._mostrar_trono()
+	c.certo(tela._pecas.trono_nao_gostou.visible, "o erro interrompe o sorriso")
+	tela._reagir("trono_gostou")
+	c.igual(tela._cara, "trono_nao_gostou", "nao sorri logo depois do erro")
 	var saidas := [0]
 	tela.saiu.connect(func(): saidas[0] += 1)
 	var e := InputEventKey.new()
@@ -129,20 +165,33 @@ func na_arvore_a_tela_mostra_o_que_aconteceu(c: Conferidor, raiz: Window) -> voi
 	tela.free()
 
 
-## Toca trechos [midi, cents, de, ate] sobre uma musica de La repetido. Tempos em
-## batidas.
-func _tocar(trechos: Array, quantas := 1) -> Juiz:
+## Toca trechos [midi, cents, de, ate] sobre uma musica com estas notas de 1 batida.
+## Tempos em batidas. Com queda, a corda segue soando depois de cada trecho, cada vez
+## mais fraca, e o jogo e avisado de cada toque, como faz o reconhecimento.
+func _tocar(trechos: Array, notas: Array = [69], queda := 0.0) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0
-	for i in quantas:
-		m.notas.append(Musica.nota(i, 1.0, "A4", 69, 2, 0))
+	for i in notas.size():
+		m.notas.append(Musica.nota(i, 1.0, "A4", notas[i], 2, 0))
 	var j := Juiz.new(m)
 	var t := -1.0
-	while t < quantas + 1.0:
-		var hz := 0.0
-		for x in trechos:
-			if t >= x[2] and t < x[3]:
-				hz = Notas.nota_para_hz(x[0] + x[1] / 100.0)
-		j.ler(t * m.batida_s(), hz)
+	var hz := 0.0
+	var volume := -100.0
+	var tocando := -1
+	while t < notas.size() + 1.0:
+		var trecho := -1
+		for i in trechos.size():
+			if t >= trechos[i][2] and t < trechos[i][3]:
+				trecho = i
+		if trecho >= 0:
+			hz = Notas.nota_para_hz(trechos[trecho][0] + trechos[trecho][1] / 100.0)
+			volume = -20.0
+			if trecho != tocando and queda > 0.0:
+				j.ouviu_tocar(t * m.batida_s(), trechos[trecho][0])
+		else:
+			volume -= queda * LEITURA_S if queda > 0.0 else 100.0
+			hz = hz if volume > -55.0 else 0.0
+		tocando = trecho
+		j.ler(t * m.batida_s(), hz, volume, volume > -34.0)
 		t += LEITURA_S / m.batida_s()
 	return j

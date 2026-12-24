@@ -42,7 +42,9 @@ var batida := -4.0
 var _imagens := {}
 var _fogo: Node2D
 var _luz_do_erro: Node2D
+var _surgindo: CanvasGroup
 var _discos := {}
+var _desenhos: Array[Node2D] = []
 
 
 func _ready() -> void:
@@ -64,6 +66,9 @@ func _ready() -> void:
 	_luz_do_erro = _peca("erro_luz")
 	_desenho(_nota_da_vez)
 	_desenho(_notas)
+	_surgindo = CanvasGroup.new()
+	add_child(_surgindo)
+	_desenho(_nota_surgindo, _surgindo)
 	for d in ["certo", "errou", "agudo", "grave", "soltou"]:
 		_discos[d] = _peca("disco_" + d)
 
@@ -74,12 +79,13 @@ func _peca(nome: String) -> Node2D:
 	return no
 
 
-func _desenho(como: Callable) -> void:
+func _desenho(como: Callable, dentro_de: Node2D = self) -> void:
 	var no := Node2D.new()
 	no.scale = Vector2.ONE * K
 	no.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	no.draw.connect(como.bind(no))
-	add_child(no)
+	dentro_de.add_child(no)
+	_desenhos.append(no)
 
 
 func atualizar() -> void:
@@ -93,9 +99,8 @@ func atualizar() -> void:
 		_discos[d].visible = d == disco
 	for no in [_fogo, _luz_do_erro] + _discos.values():
 		no.position = (Vector2(LINHA, y) - ORIGEM) * K
-	for no in get_children():
-		if no.get_child_count() == 0:
-			no.queue_redraw()
+	for no in _desenhos:
+		no.queue_redraw()
 
 
 ## A nota que esta na linha: fica nela ate a proxima chegar. -1 antes da primeira.
@@ -207,7 +212,8 @@ func _rastros(no: Node2D) -> void:
 			continue
 		var de := maxf(LINHA, lugar(n.tempo))
 		var trava := lugar(musica.solta_em(i))
-		if de >= ROLO or trava < LINHA - 6.0:
+		# Enquanto a nota surge, o rastro ainda esta todo atras dela.
+		if de > ROLO - APARECE or trava < LINHA - 6.0:
 			continue
 		var cor := FUNDAS[n.corda]
 		if i == vez:
@@ -247,7 +253,18 @@ func _haste(i: int) -> String:
 func _notas(no: Node2D) -> void:
 	for i in _que_vem():
 		var x := lugar(musica.notas[i].tempo)
-		_cabeca(no, i, ponto(x, altura(i)), escala(x), forca(x))
+		if forca(x) >= 1.0:
+			_cabeca(no, i, ponto(x, altura(i)), escala(x), 1.0)
+
+
+## Nota e numero surgem juntos, como um desenho so. Nunca ha duas notas surgindo.
+func _nota_surgindo(no: Node2D) -> void:
+	for i in _que_vem():
+		var x := lugar(musica.notas[i].tempo)
+		if forca(x) < 1.0:
+			_surgindo.self_modulate.a = forca(x)
+			_cabeca(no, i, ponto(x, altura(i)), escala(x), 1.0)
+			return
 
 
 func _nota_da_vez(no: Node2D) -> void:

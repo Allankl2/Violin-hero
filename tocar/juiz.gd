@@ -57,6 +57,8 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 	if acabou() or tempo < _comeca[atual] - _antes_da_linha():
 		return
 	var cents := Notas.cents(hz, Notas.nota_para_hz(_midi[atual])) if hz > 0.0 else INF
+	if estados[atual] == Estado.TOCANDO or (_so_o_resto() and estados[atual - 1] == Estado.ACERTOU):
+		cents = _sem_a_musica(cents)
 	if absf(cents) > Margens.NOTA_VIZINHA_CENTS:
 		return
 	if estados[atual] == Estado.TOCANDO:
@@ -104,6 +106,15 @@ func avancar(tempo: float) -> void:
 			_terminar(Estado.ACERTOU)
 		else:
 			return
+
+
+## Com a musica alta junto, uma nota que ja estava certa passa a ser lida bem abaixo, na
+## altura em que as duas se repetem: a metade, um terco ou um quarto dela.
+func _sem_a_musica(cents: float) -> float:
+	for abaixo in [1200.0, 1901.96, 2400.0]:
+		if absf(cents + abaixo) <= Margens.NOTA_CERTA_CENTS:
+			return cents + abaixo
+	return cents
 
 
 func _segurou_pouco() -> bool:

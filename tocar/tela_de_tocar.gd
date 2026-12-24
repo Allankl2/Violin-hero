@@ -45,7 +45,8 @@ const LUZ_A := [0.10, 0.42, 0.66]
 const LUZ_B := [0.0, 0.40, 1.0]
 const VELAS := [3, 2, 0]
 const TROCA_DE_NIVEL_S := 0.6
-## Quem esta no trono reage por este tempo, e so de novo depois do descanso.
+## Quem esta no trono reage por este tempo. Para gostar de novo precisa do descanso; o
+## erro nao espera, e tira o sorriso na hora.
 const REACAO_S := 1.5
 const ENTRE_REACOES_S := 3.0
 const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
@@ -190,7 +191,7 @@ func _julgou(qual: int, estado: Estado) -> void:
 
 func _reagir(cara: String) -> void:
 	var agora := _partitura.batida * musica.batida_s()
-	if agora - _cara_desde < ENTRE_REACOES_S:
+	if cara == "trono_gostou" and agora - _cara_desde < ENTRE_REACOES_S:
 		return
 	_cara = cara
 	_cara_desde = agora

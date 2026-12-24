@@ -86,7 +86,7 @@ const NOTA_CONFIRMA_S := 0.06
 const NOTA_DESAFINADA_S := 0.22
 ## Nota repetida sem toque novo: o som precisa seguir este tempo depois da linha, sem
 ## enfraquecer isto. A corda que so ressoa enfraquece antes.
-const NOTA_SEGUE_S := 0.25
+const NOTA_SEGUE_S := 0.12
 const NOTA_ENFRAQUECE_DB := 5.0
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
 ## musica tambem esconde a nota por instantes.
