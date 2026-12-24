@@ -1085,6 +1085,13 @@
    "y": 45
   }
  ],
+ "pronto_sombra": [
+  {
+   "imagem": "pronto_sombra",
+   "x": -80,
+   "y": 718
+  }
+ ],
  "pronto_sol": [
   {
    "imagem": "pronto_sol_0",
