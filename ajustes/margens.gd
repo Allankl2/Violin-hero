@@ -25,15 +25,27 @@ const ACIMA_DO_BARULHO_DB := 9.0
 const BARULHO_MAXIMO_DB := -34.0
 ## Leituras seguidas da mesma nota para ela valer (uma leitura a cada 12 ms).
 const LEITURAS_PARA_VALER := 3
+## O mesmo, para trocar de nota sem silencio: na virada do arco o violino cai, e por
+## um instante a musica aparece mais que ele.
+const LEITURAS_PARA_TROCAR := 6
 ## Quanto a nota pode escorregar sem virar a nota vizinha (100 = meio tom).
 const SEGURA_A_NOTA_CENTS := 65.0
 
 # --- Perceber um novo toque do arco na mesma nota ---
-## Quanto a onda precisa se desmanchar para contar como arco novo. Menor = percebe
-## mais arcos, e tambem mais alarmes falsos.
-const ARCO_NOVO_PONTOS := 2.5
-## Peso da queda de volume na conta acima, por dB.
+## Quanto a nota precisa mudar para contar como arco novo. Menor = percebe mais arcos,
+## e tambem mais alarmes falsos.
+const ARCO_NOVO_PONTOS := 2.0
+## Peso da queda dos harmonicos da nota, por dB.
+const ARCO_NOVO_PESO_DA_QUEDA := 0.1
+## Peso da onda desmanchada, que ouve tudo junto, musica tambem.
+const ARCO_NOVO_PESO_DA_ONDA := 0.25
+## Peso do volume dentro da onda desmanchada, por dB.
 const ARCO_NOVO_PESO_DO_VOLUME := 0.15
+## Mudanca minima nos harmonicos da nota atual para acreditar que veio outra nota. Abaixo
+## disto ela segue soando igual, e a altura nova e da musica.
+const NOTA_MEXEU := 0.5
+## Se mesmo assim a outra nota durar tudo isto, ela vale.
+const OUTRA_NOTA_CONFIRMA_S := 1.0
 ## Menor tempo entre dois toques. A nota mais curta das musicas de hoje dura 0,33 s.
 const ENTRE_TOQUES_S := 0.12
 ## Espera antes de avisar do arco novo, para ficar com o ponto mais forte e desistir se
@@ -65,11 +77,17 @@ const NOTA_VIZINHA_CENTS := 80.0
 ## Quanto antes e depois da linha a nota ainda vale.
 const NOTA_ANTES_S := 0.2
 const NOTA_DEPOIS_S := 0.35
+## Som desafinado ate aqui, depois da linha, ainda pode ser o resto da nota anterior.
+const NOTA_RESTO_S := 0.1
 ## Tempo ouvindo a nota afinada para valer como certa.
 const NOTA_CONFIRMA_S := 0.06
 ## Tempo ouvindo a nota desafinada para dizer que saiu aguda ou grave. Mais longo, para
 ## a pessoa ajustar o dedo.
 const NOTA_DESAFINADA_S := 0.22
+## Nota repetida sem toque novo: o som precisa seguir este tempo depois da linha, sem
+## enfraquecer isto. A corda que so ressoa enfraquece antes.
+const NOTA_SEGUE_S := 0.12
+const NOTA_ENFRAQUECE_DB := 5.0
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
 ## musica tambem esconde a nota por instantes.
 const NOTA_SOLTA_S := 0.3

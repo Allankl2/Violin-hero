@@ -146,21 +146,84 @@ func teste_som_com_musica_baixa(c: Conferidor) -> void:
 	_pelo_som(c, 0.001, 0.15)
 
 
-## Nota que balanca em volta da margem: a tela nao pode ficar piscando.
+## Quantas vezes a tela muda, no pior segundo. OUVINDO e LONGE tem o mesmo desenho.
+class Trocas:
+	var quando: Array[float] = []
+	var _antes := Estado.OUVINDO
+
+	func olhar(tempo: float, estado: int) -> void:
+		var visto := Estado.OUVINDO if estado == Estado.LONGE else estado
+		if visto != _antes:
+			quando.append(tempo)
+			_antes = visto
+
+	func no_pior_segundo() -> int:
+		var pior := 0
+		for t in quando:
+			pior = maxi(pior, quando.filter(func(q): return q >= t and q < t + 1.0).size())
+		return pior
+
+
+## Cada som troca de um jeito: em volta da margem, com outra nota no meio e com falhas.
 func teste_muda_no_maximo_tres_vezes_por_segundo(c: Conferidor) -> void:
-	var a := Afinador.new()
-	var antes := a.estado
-	var mudou_em := -10.0
-	var mudancas := 0
-	for i in 900:
-		var t := i * 0.0116
-		a.ler(t, Notas.nota_para_hz(55.0 + (8.0 + 20.0 * sin(t * TAU * 1.1)) / 100.0))
-		if a.corda != 0:
-			break
-		if a.estado != antes:
-			if antes != Afinador.Estado.OUVINDO:
-				c.certo(t - mudou_em >= 1.0 / 3.0, "mudou depois de so %.2f s" % (t - mudou_em))
-			antes = a.estado
-			mudou_em = t
-			mudancas += 1
-	c.certo(mudancas > 4, "o teste precisa de mudancas, teve %d" % mudancas)
+	var sons := {
+		"balanca na margem": func(t): return 55.0 + (8.0 + 20.0 * sin(t * TAU * 1.1)) / 100.0,
+		"balanca depressa": func(t): return 55.0 + 0.25 * sin(t * TAU * 1.7),
+		"outra nota no meio": func(t): return 54.7 if fmod(t, 0.7) < 0.45 else 36.0,
+		"some e volta": func(t): return 54.7 if fmod(t, 1.3) < 0.5 else 0.0,
+	}
+	for som in sons:
+		var a := Afinador.new()
+		var trocas := Trocas.new()
+		for i in 900:
+			var nota: float = sons[som].call(i * 0.0116)
+			a.ler(i * 0.0116, Notas.nota_para_hz(nota) if nota > 0.0 else 0.0)
+			if a.corda != 0:
+				break
+			trocas.olhar(i * 0.0116, a.estado)
+		c.certo(trocas.no_pior_segundo() <= 3, "%s: mudou %d vezes em 1 s" % [som, trocas.no_pior_segundo()])
+		c.certo(trocas.quando.size() > 0, som + ": o teste precisa de mudancas")
+
+
+func teste_musica_alta_nao_faz_piscar(c: Conferidor) -> void:
+	for forca in [0.5, 0.7]:
+		for corda in 4:
+			var a := Afinador.new()
+			a.escolher_corda(corda)
+			var v := Violino.new(44100.0, 5.0, corda + 1)
+			v.nota(0.1, 4.8, a.hz_certo())
+			v.musica(forca)
+			var trocas := Trocas.new()
+			_ouvir(a, v, trocas)
+			var texto := "%s, musica a %.1f" % [Afinador.CORDAS[corda].nome, forca]
+			c.certo(trocas.no_pior_segundo() <= 3, "%s: mudou %d vezes em 1 s" % [texto, trocas.no_pior_segundo()])
+			if forca <= 0.5:
+				c.certo(a.prontas[corda], texto + ": a corda certa devia passar")
+
+
+## A voz tem altura, mas passeia. Uma corda fica parada.
+func teste_fala_nao_e_corda(c: Conferidor) -> void:
+	for corda in 2:
+		var a := Afinador.new()
+		a.escolher_corda(corda)
+		var indicou := 0
+		for i in 1000:
+			var t := i * 0.0116
+			var fala := 3.0 * sin(t * 5.0) + 1.5 * sin(t * 12.7)
+			a.ler(t, Notas.nota_para_hz(Afinador.CORDAS[corda].nota + fala) if fmod(t, 0.9) < 0.7 else 0.0)
+			if a.estado in [Estado.GRAVE, Estado.AGUDO, Estado.CERTO]:
+				indicou += 1
+		c.certo(indicou < 50, "%s: a fala contou como corda por %.1f s" % [Afinador.CORDAS[corda].nome, indicou * 0.0116])
+
+
+func _ouvir(a: Afinador, v: Violino, trocas: Trocas) -> void:
+	var r := Reconhecedor.new(v.taxa)
+	var corda := a.corda
+	var k := 0
+	while k < v.som.size():
+		r.ouvir(v.som.slice(k, k + 512))
+		k += 512
+		a.ler(r.tempo, r.hz if r.nota >= 0 else 0.0)
+		if a.corda != corda or a.estado == Estado.TUDO_AFINADO:
+			return
+		trocas.olhar(r.tempo, a.estado)

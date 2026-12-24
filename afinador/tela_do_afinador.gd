@@ -115,6 +115,10 @@ func atualizar() -> void:
 	ver.append_array(_do_fim() if pronto else _da_corda())
 	for peca in _pecas:
 		_pecas[peca].visible = peca in ver
+	# Na corda certa, a sombra da corda vibrando some.
+	for no in _pecas["violino_" + NOMES[r.corda]].get_children():
+		if no.get_index() == 1:
+			no.visible = r.estado != Estado.CERTO
 	_hz.visible = "ouvida" in ver or "ouvida_certo" in ver
 	_numero.visible = pronto
 
