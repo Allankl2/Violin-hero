@@ -250,6 +250,14 @@ func abrir_permissoes_do_sistema() -> void:
 		OS.shell_open("ms-settings:privacy-microphone")
 
 
+## A pessoa pode ter ido ao Windows liberar a permissao ou ligar o microfone. O mudo
+## tambem reabre: o Windows pode seguir mandando silencio a quem abriu antes de liberar.
+func _notification(qual: int) -> void:
+	if qual == NOTIFICATION_APPLICATION_FOCUS_IN and estado in [Estado.NEGADO, Estado.DESCONECTADO, Estado.MUDO]:
+		_fechar()
+		_abrir()
+
+
 func _process(delta: float) -> void:
 	_desde_a_lista += delta
 	if _desde_a_lista >= CONFERIR_LISTA_S:

@@ -231,6 +231,28 @@ func teste_tenta_abrir_de_novo(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## Voltar do Windows com a permissao liberada: nao precisa esperar nem sair da tela.
+func teste_volta_a_ouvir_quando_a_janela_volta(c: Conferidor) -> void:
+	var m := _novo("janela")
+	m.entrada.deixa_ligar = false
+	m.ligar()
+	m.entrada.deixa_ligar = true
+	m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	c.igual([m.estado, m.entrada.vezes_que_ligou], [Estado.LIGANDO, 2], "permissao liberada")
+	var zeros := PackedFloat32Array()
+	zeros.resize(44100 * 3)
+	m.entrada.passar(2.3, zeros)
+	m._process(0.016)
+	m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	c.igual([m.estado, m.entrada.vezes_que_ligou], [Estado.MUDO, 3], "mudo: reabre sem piscar o aviso")
+	m.entrada.passar(0.1, _barulho(0.1))
+	m._process(0.016)
+	c.igual(m.estado, Estado.OUVINDO, "ouve")
+	m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	c.igual(m.entrada.vezes_que_ligou, 3, "ouvindo, nao mexe")
+	_acabar(m)
+
+
 func teste_barrinha_de_entrada(c: Conferidor) -> void:
 	var m := _novo("nivel")
 	c.igual(m.nivel(), 0.0, "desligado")
