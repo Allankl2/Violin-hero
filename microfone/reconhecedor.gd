@@ -45,6 +45,9 @@ var _lidas := 0
 var _vez := 0
 var _volumes := PackedFloat32Array()  # um por passo, ate PASSADO_S
 var _nota_atual := -1
+var _hz_da_nota := 0.0  # altura da nota atual, sem as leituras de outro som
+var _mexeu_de := -10.0  # de quando ate quando os harmonicos da nota atual mudaram
+var _mexeu_ate := -10.0
 var _candidata := -1
 var _repeticoes := 0
 var _comeco_da_candidata := 0.0
@@ -125,10 +128,16 @@ func _tem_som() -> bool:
 
 
 func _seguir_arco() -> void:
-	if not tocando or hz <= 0.0:
+	if not tocando or _hz_da_nota <= 0.0:
 		return
-	var periodo := _taxa / hz
-	if _arco.olhar(_x, periodo, volume_db):
+	var periodo := _taxa / _hz_da_nota
+	var desmanchou := _arco.olhar(_x, periodo, volume_db, _passo)
+	if _arco.mexeu > Margens.NOTA_MEXEU:
+		var quando := tempo - _arco.atraso(periodo) / _taxa
+		if quando - _mexeu_ate > 0.05:
+			_mexeu_de = quando
+		_mexeu_ate = quando
+	if desmanchou:
 		if _arco.pontos > _pico_pontos:
 			_pico_pontos = _arco.pontos
 			_pico_tempo = tempo - _arco.atraso(periodo) / _taxa
@@ -152,6 +161,8 @@ func _ler_altura(saida: Array[Dictionary]) -> void:
 		perto = _candidata
 	nota = perto
 	desvio_cents = (valor - perto) * 100.0
+	if perto == _nota_atual:
+		_hz_da_nota = hz
 	if perto == _candidata:
 		_repeticoes += 1
 	else:
@@ -163,18 +174,27 @@ func _ler_altura(saida: Array[Dictionary]) -> void:
 	if not tocando:
 		if volume_db > _vale_db + 6.0 or perto != _nota_atual:
 			_tocou(saida, perto, _comeco_do_volume(), "silencio")
-	elif perto != _nota_atual:
+	elif perto != _nota_atual and _repeticoes < Margens.LEITURAS_PARA_TROCAR:
+		return
+	elif perto != _nota_atual and not _e_da_musica():
 		var quando := _comeco_da_candidata
-		if _pico_tempo > 0.0 and absf(_pico_tempo - quando) < 0.08:
-			quando = _pico_tempo
+		if absf(_mexeu_de - quando) < 0.1:
+			quando = _mexeu_de  # a hora em que a nota anterior se desmanchou
 		_tocou(saida, perto, quando, "outra_nota")
 	elif _pico_tempo > 0.0 and tempo - _pico_tempo > Margens.ARCO_CONFIRMA_S:
 		if _pico_tempo - _ultimo_toque > Margens.ENTRE_TOQUES_S:
-			_tocou(saida, perto, _pico_tempo, "arco")
+			_tocou(saida, _nota_atual, _pico_tempo, "arco")
 		_pico_tempo = -1.0
 		_pico_pontos = 0.0
-	if tocando and tempo - _ultimo_toque > 0.06:
+	if tocando and nota == _nota_atual and tempo - _ultimo_toque > 0.06:
 		_cents.append(desvio_cents)
+
+
+## A altura mudou, mas os harmonicos da nota atual nao mudaram na mesma hora: ela segue
+## soando igual, e a altura nova e de outro som. Se durar demais, vale assim mesmo.
+func _e_da_musica() -> bool:
+	var mexeu_junto := _mexeu_de < _comeco_da_candidata + 0.1 and _mexeu_ate > _comeco_da_candidata - 0.1
+	return not mexeu_junto and tempo - _comeco_da_candidata < Margens.OUTRA_NOTA_CONFIRMA_S
 
 
 func _tocou(saida: Array[Dictionary], qual: int, quando: float, motivo: String) -> void:
@@ -182,6 +202,7 @@ func _tocou(saida: Array[Dictionary], qual: int, quando: float, motivo: String) 
 		_arco.zerar()
 	tocando = true
 	_nota_atual = qual
+	_hz_da_nota = hz
 	_ultimo_toque = quando
 	_forte_db = volume_db
 	_caiu_em = -1.0
