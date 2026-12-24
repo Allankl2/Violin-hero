@@ -24,3 +24,11 @@ Agora ele mede seis harmônicos da nota e olha o do meio. O arco mexe em todos a
 Num violino gravado de banco de sons isso ainda falha: o jogo percebe menos da metade das repetições e inventa toques. Por isso, na tela de tocar, a nota repetida também vale quando o som segue na mesma força, sem toque novo percebido.
 
 A conta usa cerca de 0,2 de um núcleo num processador de servidor, contra 0,13 antes, fora da linha do desenho.
+
+## Medir o atraso do som com a pessoa tocando junto
+
+A pessoa ouve quatro batidas no fone e toca uma nota em cada uma das oito seguintes, na corda Lá solta. O jogo mede quanto cada nota chega depois da batida. Só existe a conta, em `microfone/medidor_tocando_junto.gd`: a tela espera o desenho aprovado.
+
+O aviso de nota nova não serve aqui. Na corda solta, que segue ressoando, ele chegou a perceber menos de um terço das notas. A conta usa a subida do volume perto de cada batida.
+
+Em som gerado, a conta erra 14 ms no típico e até 30 ms. O resto do erro é da pessoa, e o jogo não consegue separar: quem toca sempre 0,2 s tarde sai como se o computador fosse 0,2 s mais lento. O jeito dos assobios, com o fone no microfone, não depende da pessoa e erra menos de 1 ms em som gerado.

@@ -10,6 +10,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Menu com as peças do design aprovado, com mouse, setas e Enter.
 - Afinador das quatro cordas com o desenho aprovado, aberto pelo menu e ouvindo o microfone.
 - Tela de tocar com a Estrelinha: partitura, notas julgadas pelo microfone, pontos, plateia e quem está no trono.
+- Atraso do som: conta que mede com a pessoa tocando junto com as batidas. Ainda sem tela.
 - Afinador: não pisca mais com música alta, e fala perto do microfone quase nunca conta como corda.
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
