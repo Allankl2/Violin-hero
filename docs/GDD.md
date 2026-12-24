@@ -1,0 +1,202 @@
+# Violin Hero: GDD
+
+Cópia do GDD oficial, de 24/12/2026.
+
+Violin Hero é um jogo de computador em que a pessoa toca um violino de verdade e acerta as notas que correm na partitura. Se erra demais, a plateia pega.
+
+## O que falta decidir
+
+1. **Susto na primeira vez:** falta dizer em que nível o jogo começa. Sugestão: perguntar uma vez, antes da primeira música.
+
+O teste com o violino, no Chrome do computador, destrava a tela de tocar. O resto já pode ser programado, e tela nova só vira código depois de aprovada.
+
+Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugestão** é proposta da equipe e pode mudar. **Em aberto** ainda não tem resposta.
+
+## A ideia
+
+**Decidido**
+
+- É um jogo de ritmo tocado com um violino de verdade perto do microfone.
+- É focado em computador e roda no navegador, sem instalar nada.
+- Serve para todos os níveis e começa pelo iniciante. Vai ter música fácil e música difícil.
+- Tem clima de terror: quem toca mal é pego.
+
+**Em aberto:** a idade mínima do público.
+
+## Como se joga
+
+1. A pessoa afina as quatro cordas no afinador do jogo.
+2. Escolhe a música.
+3. A partitura corre até uma linha fixa. Quando a nota chega na linha, é hora de tocar.
+4. O rastro da nota mostra até quando segurar o som.
+5. O jogo ouve e avisa na hora: acertou, agudo, grave, soltou cedo ou errou.
+6. Quem criou a música assiste de um trono e reage. A plateia chega mais perto a cada erro.
+7. No fim aparecem a porcentagem e os botões para tocar de novo ou voltar ao menu.
+
+**Decidido:** ninguém precisa mexer no computador durante a música, e tudo se lê de longe. Cada nota mostra o número do dedo ou o nome da nota, à escolha da pessoa.
+
+**Sugestão:** a tecla Esc pausa.
+
+## Acerto e pontos
+
+| O que aconteceu | Pontos da nota | Sequência | Barra da plateia | Situação |
+| --- | --- | --- | --- | --- |
+| Acertou | Inteiros | Sobe | +4 | Decidido |
+| Saiu agudo ou grave | Metade | Continua | Não muda | Decidido |
+| Soltou cedo | Metade | Continua | Não muda | Decidido |
+| Errou | Zero | Volta a zero | -6 | Decidido |
+| Tocou na pausa | Só avisa | Não muda | Não muda | Decidido |
+| Soltou tarde | Inteiros | Sobe | +4 | Sugestão |
+| Não tocou a nota | Zero | Volta a zero | -6 | Sugestão |
+
+**Sugestão**
+
+- Cada nota certa vale 50 pontos.
+- O multiplicador é x2 com 10 certas seguidas, x3 com 20 e x4 com 30.
+- A porcentagem final é o número de notas certas dividido pelo total da música.
+
+**Em aberto**
+
+- **Margem de afinação:** quanto a pessoa pode desafinar e ainda acertar. O teste com o violino responde.
+- **Margem de tempo:** quanto antes ou depois da linha a nota ainda vale.
+- **Porcentagem:** se agudo, grave e soltar cedo contam como meia nota.
+
+## Perder e susto
+
+**Decidido**
+
+- A barra da plateia vai de 0 a 100 e começa em 70.
+- As 4 primeiras notas não descontam.
+- Há uma última chance por música: na primeira vez que chegaria a zero, a barra para em 10.
+- Em zero, a pessoa perde. O que acontece depende do nível de susto escolhido em Opções.
+
+| Nível de susto | Plateia | Quando perde |
+| --- | --- | --- |
+| Completo | Chega até bem perto | Quem está no trono engole a pessoa. A tela fica preta, com mancha de sangue e a porcentagem |
+| Leve | Chega perto, sem encostar | O palco esvazia, a cortina fecha e aparece a porcentagem |
+| Sem susto | Fica sempre longe | Igual ao leve |
+
+A regra só foi testada em simulação, com erros ao acaso. Quem acerta metade das notas perde em 7% das vezes na Estrelinha, 27% na Ode à Alegria e 1% no Frère Jacques.
+
+## Afinador
+
+**Decidido**
+
+- Entra na primeira versão.
+- Afina uma corda por vez e diz se o som está grave, agudo ou certo, com o lado para girar.
+- Mostra o nome da corda grande e a frequência certa pequena embaixo: Sol 196,0 Hz, Ré 293,7 Hz, Lá 440,0 Hz e Mi 659,3 Hz.
+- O fantasminha reage ao som. Com as quatro cordas certas, o violinista toca.
+
+**Sugestão**
+
+- A ordem é Sol, Ré, Lá e Mi, com botão para pular.
+- O jogo nunca manda apertar se o som estiver longe demais da corda pedida, para não arrebentar a corda.
+- Aberto pelo menu, o afinador volta ao menu. Aberto antes de uma música, segue para ela.
+
+**Em aberto:** a margem que conta como afinado, e a posição das cravelhas, que falta comparar com um violino de verdade.
+
+## Músicas e som
+
+A primeira versão tem três músicas de iniciante, já escolhidas.
+
+| Música | Quem ouve do trono | Batidas por minuto | Notas | Cordas | Som |
+| --- | --- | --- | --- | --- | --- |
+| Brilha, Brilha, Estrelinha | Jane Taylor, autora da letra | 70 | 42 | Lá e Mi | Aprovado |
+| Ode à Alegria | Beethoven | 90 | 62 | Sol, Ré e Lá | Pronto |
+| Frère Jacques | Frei Jacques, da letra | 80 | 32 | Sol, Ré e Lá | Pronto |
+
+**Decidido:** piano e violino juntos, com um toque leve de terror. A melodia continua fácil de reconhecer.
+
+**Sugestão**
+
+- O violino da melodia fica numa faixa separada, desligada enquanto a pessoa toca. Senão o jogo ouviria a si mesmo.
+- A dificuldade vem da música e da margem de acerto, sem mudar o jeito de ler a partitura.
+- Depois destas, viriam Na Gruta do Rei da Montanha, de Grieg (média), e a Primavera, de Vivaldi (difícil).
+
+**Em aberto:** os efeitos sonoros do bote, da cortina, do acerto e do erro ainda não existem. Os que tocam durante a música não podem confundir o microfone.
+
+As melodias estão em domínio público no Brasil. O acompanhamento foi feito para o jogo, com sons de licença livre que pede crédito.
+
+## Telas
+
+As 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computador. O desenho, as cores e as regras continuam valendo. O ajuste para computador já foi liberado e começa pelo menu, pela tela de tocar e pelo afinador.
+
+```mermaid
+flowchart LR
+  M[Menu] --> E[Escolher música] --> N[Número ou nome, só na primeira vez] --> T[Tocar]
+  M --> A[Afinador]
+  M --> O[Opções]
+  T --> C[Música completa]
+  T --> K[A cortina fecha: susto leve ou sem susto]
+  T --> B[O trono engole: susto completo]
+```
+
+Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
+
+![Principais telas aprovadas](imagens/telas.png)
+
+| O que muda | Nas telas de hoje | No computador |
+| --- | --- | --- |
+| Formato | 844 x 390, bem largo | 16:9. Numa tela de 1920 x 1080, sobram 193 pontos de altura, usados para aumentar a partitura e a plateia |
+| Controle | Toque | Mouse e teclado, com o botão escolhido em destaque |
+| Microfone | O do celular | A pessoa escolhe qual usar |
+| Fone | Opcional | Recomendado, porque a música não vaza para o microfone |
+| Animação | Pensada para celular simples | Medir num computador comum |
+
+**Faltam desenhar**
+
+- Permitir e escolher o microfone, com volume e aviso de fone.
+- Contagem 1, 2, 3, 4 antes da melodia. O áudio já tem os cliques.
+- Pausa, com continuar, recomeçar e sair.
+- Ouvir a música antes de tocar.
+- Dois avisos do afinador: som longe demais e cravelha errada.
+
+## Personagens e visual
+
+**Decidido**
+
+- **Violinista:** rosto branco, cartola e sobretudo. Aparece no menu e no fim do afinador.
+- **Fantasminha:** é o mascote. Aparece no afinador e na música completa, nunca no menu.
+- **No trono:** Jane Taylor, Beethoven ou o frei Jacques, com três caras: ouvindo, gostou e não gostou.
+- **Plateia:** só cabeças de máscara, sem mãos.
+- **Cores:** preto, cinza e marfim. Só têm cor as cordas, o vermelho do perigo e detalhes do violinista.
+- **Cordas:** cada uma tem cor e forma própria. Sol é quadrado, Ré é hexágono, Lá é círculo e Mi é losango.
+
+## O que o computador precisa ouvir
+
+O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simulado.
+
+- **A nota certa:** uma por vez. As três músicas vão do Lá grave (220 Hz) ao Fá sustenido agudo (740 Hz), e o afinador desce até 196 Hz.
+- **A mesma nota repetida:** a Estrelinha repete quase tudo em pares. O jogo precisa perceber cada novo toque do arco.
+- **O violino, e não a música:** com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
+- **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
+
+**Sugestão:** o som é analisado no próprio computador, sem gravar nem enviar nada.
+
+**Em aberto:** o quarto dedo soa igual à próxima corda solta, então só pelo som o jogo não sabe a corda usada. As três músicas de agora não usam esse dedo.
+
+## O que fica fora da primeira versão
+
+**Decidido**
+
+- Carreira com história.
+- Versão para celular.
+
+**Sugestão**
+
+- Músicas médias e difíceis.
+- Treino com a música mais devagar.
+- Conta de usuário, ranking e jogo entre pessoas.
+- Venda em loja.
+
+## Riscos
+
+| Risco | O que se sabe | O que fazer |
+| --- | --- | --- |
+| O computador não ouvir bem com a música tocando | Só há teste simulado, e o volume pesa muito | Testar com violino antes de programar a tela de tocar |
+| Terror num jogo que pode atrair crianças | O [guia de classificação de 2025](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/classind-audio-visual-2025-vs-10-nova-faixa.pdf) trata presença de sangue na faixa de 12 anos e medo leve na de 10. A [lei de proteção de crianças na internet](https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm) também alcança jogos que elas provavelmente acessem | Definir a idade do público e fazer a classificação antes de publicar. A mancha de sangue pode sair, se for preciso |
+| Luzes que piscam | A regra das telas é nada piscar, com no máximo 3 trocas por segundo | Conferir em cada animação |
+| Pouco tempo para ler a nota | A pessoa vê 3,3 segundos à frente na Estrelinha, 2,0 no Frère Jacques e 1,7 na Ode | Testar com iniciante |
+| Animação pesada | O desenho original tem peças demais para rodar direto | Usar imagens prontas e dar prioridade ao som |
+
+Sobre a lei, isto é um alerta, não uma conclusão jurídica. Fontes consultadas em 24/12/2026.

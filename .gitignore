@@ -1,0 +1,21 @@
+# Segredos
+.env
+.env.*
+*.pem
+*.key
+
+# Dependências e arquivos gerados
+node_modules/
+dist/
+build/
+builds/
+.godot/
+
+# Python
+__pycache__/
+*.pyc
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

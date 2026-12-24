@@ -1,0 +1,7 @@
+# Histórico de versões
+
+Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A correção sobe em ajustes dentro da etapa.
+
+## [Sem versão ainda]
+
+- GDD, tarefas da primeira versão e regras de trabalho.
