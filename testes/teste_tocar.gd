@@ -266,6 +266,166 @@ func na_arvore_ode_e_frere_jacques(c: Conferidor, raiz: Window) -> void:
 ## Tempos em batidas. Com queda, a corda segue soando depois de cada trecho, cada vez
 ## mais fraca, e o jogo e avisado de cada toque, como faz o reconhecimento. O trecho pode
 ## dizer tambem o volume e se o toque foi percebido. falso = hora de um toque que nao houve.
+## Nota de meio tempo que falha: nada acende na linha, e o aviso cinza dura 0,45 s.
+func na_arvore_nota_rapida_que_falha_sai_em_cinza(c: Conferidor, raiz: Window) -> void:
+	for nome in [false, true]:
+		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+		tela.pasta_da_musica = "res://musicas/frere_jacques"
+		tela.com_nome = nome
+		tela.microfone = Microfone.new()
+		raiz.add_child(tela)
+		tela.set_process(false)
+		var partitura := tela._partitura
+		var rapida := partitura.rapida
+		var acende := func(): return partitura._luz_do_erro.visible or partitura._discos.values().any(func(d): return d.visible)
+		for i in 14:
+			tela.juiz.estados[i] = Estado.ACERTOU
+		var agora: float = tela.musica.comeco_s + 16.4 * tela.musica.batida_s()
+		tela.mostrar(agora)
+		# Quatro seguidas: um disco so, que nao apaga e muda de altura.
+		for i in range(14, 18):
+			tela.juiz.estados[i] = Estado.ERROU
+			tela.mostrar(agora)
+			c.igual(rapida._simbolos.size(), 1, "um disco so")
+			c.igual(rapida._notas[-1].texto, (["Lá", "Si", "Lá", "Sol"] if nome else ["0", "1", "0", "3"])[i - 14], "o que vai escrito")
+			for passo in 5:
+				agora += 0.075
+				tela.mostrar(agora)
+				c.certo(rapida._forca(rapida._simbolos[0]) > 0.9, "o vermelho nao apaga entre as erradas")
+				c.certo(not acende.call(), "nada acende na linha")
+				c.certo(tela._pecas.aviso_errou.visible, "a faixa diz Errou")
+			c.perto(rapida._altura(rapida._simbolos[0]), partitura.altura(i), 1e-3, "o disco vai para a altura da nova")
+			c.igual(rapida._notas.size(), 1, "a cinza antiga saiu")
+		tela.mostrar(agora + 0.08)
+		c.igual([rapida._simbolos.size(), rapida._notas.size(), rapida.palavra()], [0, 0, Estado.VEM], "some 0,45 s depois da ultima")
+		# Avisos diferentes: o antigo sai em 0,05 s.
+		tela.mostrar(agora - 5.0)
+		partitura._contadas = 14
+		tela.juiz.estados[14] = Estado.AGUDO
+		for i in range(15, 18):
+			tela.juiz.estados[i] = Estado.VEM
+		tela.mostrar(agora)
+		tela.mostrar(agora + 0.2)
+		c.certo(tela._pecas.aviso_agudo.visible, "a faixa diz Agudo")
+		tela.juiz.estados[15] = Estado.GRAVE
+		tela.mostrar(agora + 0.21)
+		c.igual(rapida._simbolos.size(), 2, "o antigo ainda sai")
+		c.certo(tela._pecas.aviso_grave.visible, "a palavra nova entra na hora")
+		tela.mostrar(agora + 0.27)
+		c.igual(rapida._simbolos.map(func(s): return s.estado), [Estado.GRAVE], "fica o novo")
+		# O erro de uma nota longa toma o lugar, na linha como sempre.
+		tela.juiz.estados[16] = Estado.ACERTOU
+		tela.juiz.estados[17] = Estado.ACERTOU
+		tela.juiz.estados[18] = Estado.ERROU
+		tela.mostrar(tela.musica.comeco_s + 18.5 * tela.musica.batida_s())
+		c.certo(partitura._luz_do_erro.visible and rapida.palavra() == Estado.VEM, "nota longa: como antes")
+		# Voltar no tempo apaga o aviso.
+		partitura._contadas = 15
+		tela.mostrar(agora + 3.0)
+		c.igual(rapida._simbolos.size(), 1, "aviso na tela")
+		tela.mostrar(agora)
+		c.igual(rapida._simbolos.size(), 0, "a musica voltou")
+		tela.microfone.free()
+		tela.free()
+
+
+## O relogio que recua uns milesimos nao apaga o aviso, e quem esta sumindo nao clareia.
+func na_arvore_aviso_que_nao_some_a_toa(c: Conferidor, raiz: Window) -> void:
+	var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+	tela.pasta_da_musica = "res://musicas/frere_jacques"
+	tela.microfone = Microfone.new()
+	raiz.add_child(tela)
+	tela.set_process(false)
+	var rapida := tela._partitura.rapida
+	var hora := func(tempo: float) -> float: return tela.musica.comeco_s + tempo * tela.musica.batida_s()
+	for i in 14:
+		tela.juiz.estados[i] = Estado.ACERTOU
+	tela.mostrar(hora.call(16.4))
+	tela.juiz.estados[14] = Estado.ERROU
+	var falhou: float = hora.call(16.45)
+	for recuo in [0.0, 0.0005, 0.02, 0.08]:
+		tela.mostrar(falhou + 0.1)
+		tela.mostrar(falhou + 0.1 - recuo)
+		c.igual([rapida._notas.size(), rapida.palavra()], [1, Estado.ERROU], "recuo de %.4f s" % recuo)
+	# Ja esta sumindo quando a proxima falha entra.
+	tela.mostrar(falhou + 0.1 + 0.33)
+	var antes: Dictionary = rapida._notas[0]
+	antes.ate = rapida._agora + 0.06
+	antes.sai = 0.08
+	var forca: float = rapida._forca(antes)
+	rapida.tirar()
+	c.perto(rapida._forca(antes), forca, 1e-4, "segue de onde estava")
+	# Falha, certa e a proxima ainda sem resultado: a palavra espera por ele.
+	rapida._palavra = Estado.ERROU
+	rapida._palavra_ate = 17.05 * tela.musica.batida_s()
+	tela.juiz.estados[15] = Estado.ACERTOU
+	tela.juiz.estados[16] = Estado.TOCANDO
+	tela.mostrar(hora.call(17.1))
+	c.certo(tela._pecas.aviso_errou.visible, "nem Acertou, nem vazio")
+	tela.juiz.estados[16] = Estado.ACERTOU
+	tela.mostrar(hora.call(17.11))
+	c.certo(tela._pecas.aviso_acertou.visible, "teve resultado: ja diz")
+	tela.juiz.estados[16] = Estado.TOCANDO
+	tela.mostrar(hora.call(17.05) + 0.11)
+	c.certo(tela._pecas.aviso_acertou.visible, "sem resultado, espera so 0,1 s")
+	# A musica volta de proposito, como na volta da pausa.
+	tela.mostrar(hora.call(16.0))
+	c.igual([rapida._notas.size(), rapida.palavra()], [0, Estado.VEM], "voltou de verdade")
+	c.igual([Tela.sem_recuar(5.0, 4.98), Tela.sem_recuar(5.0, 5.02), Tela.sem_recuar(5.0, 3.0), Tela.sem_recuar(-INF, 0.0)], [5.0, 5.02, 3.0, 0.0], "a tela espera em vez de recuar")
+	tela.microfone.free()
+	tela.free()
+
+
+## A nota certa que vem depois de uma cinza: queima com a cinza na tela, e o visto tira a cinza.
+func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> void:
+	for falha in [Estado.ERROU, Estado.AGUDO, Estado.GRAVE, Estado.SOLTOU_CEDO]:
+		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+		tela.pasta_da_musica = "res://musicas/frere_jacques"
+		tela.microfone = Microfone.new()
+		raiz.add_child(tela)
+		tela.set_process(false)
+		var partitura := tela._partitura
+		var rapida := partitura.rapida
+		# A nota 14 fica na linha do tempo 16 ao 16,5.
+		var hora := func(tempo: float) -> float: return tela.musica.comeco_s + tempo * tela.musica.batida_s()
+		for i in 14:
+			tela.juiz.estados[i] = Estado.ACERTOU
+		tela.mostrar(hora.call(16.3))
+		tela.juiz.estados[14] = falha
+		tela.mostrar(hora.call(16.45))
+		c.igual([rapida._notas[0].vem_de, rapida._simbolos[0].vem_de], [20.0, 20.0], "antes da proxima chegar, vem da linha")
+		tela.juiz.estados[15] = Estado.TOCANDO
+		tela.mostrar(hora.call(16.6))
+		c.certo(partitura._fogo.visible and rapida.palavra() == falha, "a proxima so queima, e a cinza fica")
+		tela.juiz.estados[15] = Estado.ACERTOU
+		var visto: float = hora.call(16.6)
+		while not partitura._discos.certo.visible and visto < hora.call(17.0):
+			visto += 0.01
+			tela.mostrar(visto)
+		c.certo(visto < hora.call(16.45) + 0.4, "o visto entrou com a cinza na tela")
+		c.igual([rapida._simbolos.size(), rapida._notas.size()], [1, 1], "a cinza e o simbolo ainda saem")
+		tela.mostrar(visto + 0.03)
+		c.perto(rapida._forca(rapida._notas[0]), 0.4, 0.01, "some em 0,05 s")
+		tela.mostrar(visto + 0.06)
+		c.igual([rapida._simbolos.size(), rapida._notas.size()], [0, 0], "a cinza e o simbolo sumiram")
+		var fim: float = hora.call(16.45) + 0.45
+		tela.mostrar(fim - 0.01)
+		c.certo(rapida.palavra() == falha and not tela._pecas.aviso_acertou.visible, "a palavra fica 0,45 s inteiros")
+		# A 16 acabou de chegar na linha. Sem o resultado dela, a palavra espera ate 0,1 s mais.
+		tela.mostrar(fim + 0.09)
+		c.certo(rapida.palavra() == falha, "espera a nota da vez")
+		tela.mostrar(fim + 0.11)
+		c.certo(rapida.palavra() == Estado.VEM and tela._pecas.aviso_acertou.visible, "so depois vem Acertou")
+		# Decidida com a proxima ja na linha: surge no lugar.
+		tela.mostrar(hora.call(15.0))
+		tela.juiz.estados[15] = Estado.VEM
+		partitura._contadas = 14
+		tela.mostrar(hora.call(16.52))
+		c.igual([rapida._notas[0].vem_de, rapida._simbolos[0].vem_de], [0.0, 0.0], "com a proxima na linha, surge no lugar")
+		tela.microfone.free()
+		tela.free()
+
+
 func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0

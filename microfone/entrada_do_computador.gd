@@ -1,6 +1,33 @@
 extends RefCounted
 ## Unico lugar que fala com o microfone do Godot. Nos testes entra outro no lugar.
 
+const Canais := preload("res://microfone/canais.gd")
+## Como cada prova termina, e o pedido na linha de comando. Veja prova.gd.
+const PEDIDO_DE_PROVA := "--provar-microfone="
+const SAIU_ABRE := 10
+const SAIU_NAO_ABRE := 11
+const SAIU_PADRAO_NAO_ABRE := 12
+const SAIU_SEM_SABER := 13
+
+enum Prova { ESPERANDO, ABRE, NAO_ABRE, PADRAO_NAO_ABRE }
+enum Causa { NAO_SEI, SEM_PERMISSAO, OCUPADO }
+
+## Onde o Windows guarda as chaves de Privacidade e seguranca, Microfone. Basta uma negada.
+const PERMISSOES := "\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
+## Outro programa abriu o microfone so para ele (AUDCLNT_E_DEVICE_IN_USE).
+const ERRO_OCUPADO := "0x8889000a"
+## E_ACCESSDENIED.
+const ERRO_SEM_PERMISSAO := "0x80070005"
+
+## Tempo para o outro processo abrir e responder.
+const PROVA_NO_MAXIMO_MS := 20_000
+
+var canais := Canais.new()
+
+var _erro := ""
+var _prova := -1
+var _prova_desde := 0
+
 
 func listar() -> PackedStringArray:
 	return AudioServer.get_input_device_list()
@@ -14,8 +41,75 @@ func escolher(nome: String) -> void:
 	AudioServer.input_device = nome
 
 
+## No Windows, trocar para um microfone que nao abre deixa o Godot preso nele. Veja prova.gd.
+func precisa_provar(nome: String) -> bool:
+	return OS.get_name() == "Windows" and nome != escolhido()
+
+
+func provar(nome: String) -> void:
+	parar_a_prova()
+	var args := ["--path", ProjectSettings.globalize_path("res://")] if OS.has_feature("editor") else []
+	args.append_array(["--display-driver", "headless", "--audio-driver", AudioServer.get_driver_name(), "--", PEDIDO_DE_PROVA + nome])
+	_prova = OS.create_process(OS.get_executable_path(), args)
+	_prova_desde = Time.get_ticks_msec()
+
+
+## Sem resposta clara, por exemplo se o computador nao deixou abrir o outro processo, vale
+## tentar: era assim antes da prova.
+func como_foi_a_prova() -> Prova:
+	if _prova > 0 and OS.is_process_running(_prova):
+		if Time.get_ticks_msec() - _prova_desde < PROVA_NO_MAXIMO_MS:
+			return Prova.ESPERANDO
+		parar_a_prova()
+		return Prova.ABRE
+	var saida := OS.get_process_exit_code(_prova) if _prova > 0 else -1
+	_prova = -1
+	return resposta(saida)
+
+
+static func resposta(saida: int) -> Prova:
+	return {SAIU_NAO_ABRE: Prova.NAO_ABRE, SAIU_PADRAO_NAO_ABRE: Prova.PADRAO_NAO_ABRE}.get(saida, Prova.ABRE)
+
+
+func parar_a_prova() -> void:
+	if _prova > 0 and OS.is_process_running(_prova):
+		OS.kill(_prova)
+	_prova = -1
+
+
 func ligar() -> Error:
-	return AudioServer.set_input_device_active(true)
+	canais = Canais.new()
+	# O Godot so diz que nao abriu. O codigo do Windows sai na mensagem de erro.
+	var ouvido := _Erros.new()
+	OS.add_logger(ouvido)
+	var deu := AudioServer.set_input_device_active(true)
+	OS.remove_logger(ouvido)
+	_erro = ouvido.texto.to_lower()
+	return deu
+
+
+## Por que o microfone nao abriu, ou por que so manda silencio, ate onde da para saber.
+func causa() -> Causa:
+	if ERRO_SEM_PERMISSAO in _erro or _proibido():
+		return Causa.SEM_PERMISSAO
+	return Causa.OCUPADO if ERRO_OCUPADO in _erro else Causa.NAO_SEI
+
+
+func _proibido() -> bool:
+	if OS.get_name() != "Windows":
+		return false
+	for raiz in ["HKLM", "HKCU"]:
+		for qual in ["", "\\NonPackaged"]:
+			var saida := []
+			OS.execute("reg", ["query", raiz + PERMISSOES + qual, "/v", "Value"], saida)
+			if negado(saida):
+				return true
+	return false
+
+
+## A resposta do "reg query" termina com Allow ou Deny.
+static func negado(resposta: Array) -> bool:
+	return not resposta.is_empty() and str(resposta[0]).strip_edges().ends_with("Deny")
 
 
 func desligar() -> void:
@@ -30,14 +124,8 @@ func disponiveis() -> int:
 	return AudioServer.get_input_frames_available()
 
 
-## So o canal da esquerda: microfone de um canal vem repetido nos dois.
 func ler(quantas: int) -> PackedFloat32Array:
-	var estereo := AudioServer.get_input_frames(quantas)
-	var mono := PackedFloat32Array()
-	mono.resize(estereo.size())
-	for i in estereo.size():
-		mono[i] = estereo[i].x
-	return mono
+	return canais.juntar(AudioServer.get_input_frames(quantas))
 
 
 func agora_us() -> int:
@@ -50,3 +138,10 @@ func saida() -> String:
 
 func saidas() -> PackedStringArray:
 	return AudioServer.get_output_device_list()
+
+
+class _Erros extends Logger:
+	var texto := ""
+
+	func _log_error(_funcao: String, _arquivo: String, _linha: int, codigo: String, porque: String, _editor: bool, _tipo: int, _pilhas: Array[ScriptBacktrace]) -> void:
+		texto += codigo + " " + porque + "\n"

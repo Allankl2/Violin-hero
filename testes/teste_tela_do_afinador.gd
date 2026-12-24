@@ -5,6 +5,7 @@ const Conferidor := preload("res://testes/conferidor.gd")
 const Pecas := preload("res://desenho/pecas.gd")
 const Tela := preload("res://afinador/tela_do_afinador.gd")
 const Microfone := preload("res://microfone/microfone.gd")
+const Teclado := preload("res://testes/teclado_e_mouse.gd")
 const Estado := Tela.Estado
 
 var _hora := 1.0
@@ -88,6 +89,16 @@ func na_arvore_esc_espaco_e_sem_microfone(c: Conferidor, raiz: Window) -> void:
 
 
 ## Nenhuma frase pode passar da borda direita da faixa.
+## Quem clica depressa em Pular manda cliques duplos, e cada um pula uma corda.
+func na_arvore_cliques_rapidos_em_pular(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	var pular := Vector2(1690, 115)
+	for i in 3:
+		Teclado.clique(raiz, pular, i % 2 == 1)
+		c.igual(tela.regras.corda, i + 1, "depois de %d cliques" % (i + 1))
+	tela.free()
+
+
 func na_arvore_frases_cabem_na_faixa(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	for corda in 4:

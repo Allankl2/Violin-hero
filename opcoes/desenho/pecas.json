@@ -1,0 +1,485 @@
+{
+ "fundo_opcoes": [
+  {
+   "imagem": "fundo_opcoes",
+   "x": -209,
+   "y": 0
+  }
+ ],
+ "nevoa_opcoes": [
+  {
+   "imagem": "nevoa_opcoes_0",
+   "x": -500,
+   "y": 898,
+   "anima": [
+    {
+     "dura": 9.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 262.2, 1008.0],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "nevoa_opcoes_1",
+   "x": 621,
+   "y": 920,
+   "anima": [
+    {
+     "dura": 12.0,
+     "espera": -4.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1563.7, 1035.7],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "fundo_microfone": [
+  {
+   "imagem": "fundo_microfone",
+   "x": -209,
+   "y": 0
+  }
+ ],
+ "nevoa_microfone": [
+  {
+   "imagem": "nevoa_microfone_0",
+   "x": -500,
+   "y": 898,
+   "anima": [
+    {
+     "dura": 9.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 262.2, 1008.0],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "nevoa_microfone_1",
+   "x": 621,
+   "y": 920,
+   "anima": [
+    {
+     "dura": 12.0,
+     "espera": -4.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1563.7, 1035.7],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "topo": [
+  {
+   "imagem": "topo",
+   "x": 31,
+   "y": 54
+  }
+ ],
+ "nota_marcada": [
+  {
+   "imagem": "nota_marcada",
+   "x": 380,
+   "y": 203
+  }
+ ],
+ "nota_normal": [
+  {
+   "imagem": "nota_normal",
+   "x": 380,
+   "y": 203
+  }
+ ],
+ "susto_marcado": [
+  {
+   "imagem": "susto_marcado",
+   "x": 380,
+   "y": 380
+  }
+ ],
+ "susto_normal": [
+  {
+   "imagem": "susto_normal",
+   "x": 380,
+   "y": 380
+  }
+ ],
+ "retrato_completo": [
+  {
+   "imagem": "retrato_completo",
+   "x": 409,
+   "y": 404
+  }
+ ],
+ "retrato_leve": [
+  {
+   "imagem": "retrato_leve",
+   "x": 923,
+   "y": 404
+  }
+ ],
+ "retrato_sem_susto": [
+  {
+   "imagem": "retrato_sem_susto",
+   "x": 1437,
+   "y": 404
+  }
+ ],
+ "microfone": [
+  {
+   "imagem": "microfone",
+   "x": 380,
+   "y": 822
+  }
+ ],
+ "medir": [
+  {
+   "imagem": "medir",
+   "x": 1258,
+   "y": 822
+  }
+ ],
+ "anel_nota": [
+  {
+   "imagem": "anel_nota",
+   "x": 355,
+   "y": 178
+  }
+ ],
+ "anel_microfone": [
+  {
+   "imagem": "anel_microfone",
+   "x": 355,
+   "y": 797
+  }
+ ],
+ "anel_medir": [
+  {
+   "imagem": "anel_medir",
+   "x": 1233,
+   "y": 797
+  }
+ ],
+ "anel_susto": [
+  {
+   "imagem": "anel_susto",
+   "x": 355,
+   "y": 355
+  }
+ ],
+ "cartao_marcado": [
+  {
+   "imagem": "cartao_marcado",
+   "x": 30,
+   "y": 203
+  }
+ ],
+ "cartao": [
+  {
+   "imagem": "cartao",
+   "x": 30,
+   "y": 203
+  }
+ ],
+ "anel_cartao": [
+  {
+   "imagem": "anel_cartao",
+   "x": 5,
+   "y": 178
+  }
+ ],
+ "cartao_marcado_curto": [
+  {
+   "imagem": "cartao_marcado_curto",
+   "x": 30,
+   "y": 203
+  }
+ ],
+ "cartao_curto": [
+  {
+   "imagem": "cartao_curto",
+   "x": 30,
+   "y": 203
+  }
+ ],
+ "anel_cartao_curto": [
+  {
+   "imagem": "anel_cartao_curto",
+   "x": 5,
+   "y": 178
+  }
+ ],
+ "visto": [
+  {
+   "imagem": "visto",
+   "x": 74,
+   "y": 245
+  }
+ ],
+ "painel": [
+  {
+   "imagem": "painel",
+   "x": 1096,
+   "y": 204
+  }
+ ],
+ "nenhum": [
+  {
+   "imagem": "nenhum",
+   "x": 30,
+   "y": 203
+  }
+ ],
+ "botao_do_windows": [
+  {
+   "imagem": "botao_do_windows",
+   "x": 1132,
+   "y": 832
+  }
+ ],
+ "anel_do_windows": [
+  {
+   "imagem": "anel_do_windows",
+   "x": 1106,
+   "y": 806
+  }
+ ],
+ "fantasminha_feliz": [
+  {
+   "imagem": "fantasminha_feliz",
+   "x": 1131,
+   "y": 229,
+   "anima": [
+    {
+     "dura": 0.5,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1228.4, 432.2],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", 0, 0.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 0, -11.25]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "fantasminha_ouve": [
+  {
+   "imagem": "fantasminha_ouve",
+   "x": 1153,
+   "y": 229,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1228.4, 432.2],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", 0, 0.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 0, -11.25]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "fantasminha_dorme": [
+  {
+   "imagem": "fantasminha_dorme",
+   "x": 1160,
+   "y": 194,
+   "anima": [
+    {
+     "dura": 1.9,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1228.4, 432.2],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", 0, 0.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 0, -11.25]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "fantasminha_triste": [
+  {
+   "imagem": "fantasminha_triste",
+   "x": 1153,
+   "y": 229,
+   "anima": [
+    {
+     "dura": 1.6,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1228.4, 432.2],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", 0, 0.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 0, -11.25]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "tecla_cima": [
+  {
+   "imagem": "tecla_cima",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_baixo": [
+  {
+   "imagem": "tecla_baixo",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_esquerda": [
+  {
+   "imagem": "tecla_esquerda",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_direita": [
+  {
+   "imagem": "tecla_direita",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_enter": [
+  {
+   "imagem": "tecla_enter",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_esc": [
+  {
+   "imagem": "tecla_esc",
+   "x": -3,
+   "y": -3
+  }
+ ]
+}

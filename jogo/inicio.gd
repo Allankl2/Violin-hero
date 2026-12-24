@@ -10,7 +10,10 @@ const EscolhaDaMusica := preload("res://escolha_da_musica/escolha_da_musica.tscn
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
+const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
+const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
+const ProvaDoMicrofone := preload("res://microfone/prova.gd")
 
 const QUADRO := Vector2(1920, 1080)
 
@@ -20,6 +23,9 @@ var _lados := Node2D.new()
 
 
 func _ready() -> void:
+	if not ProvaDoMicrofone.pedido().is_empty():
+		add_child(ProvaDoMicrofone.new(ProvaDoMicrofone.pedido()))
+		return
 	_lados.z_index = 1
 	_lados.draw.connect(_escurecer_os_lados)
 	add_child(_lados)
@@ -34,7 +40,6 @@ func abrir_menu(escolhido: String) -> void:
 	menu.escolheu.connect(_abrir)
 
 
-## Opcoes espera a tela dela.
 func _abrir(qual: String) -> void:
 	if qual == "afinador":
 		var tela := TelaDoAfinador.instantiate()
@@ -47,6 +52,25 @@ func _abrir(qual: String) -> void:
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
 		tela.escolheu.connect(_tocar)
+	else:
+		_abrir_opcoes(0)
+
+
+## Volta do microfone com o botao dele escolhido.
+func _abrir_opcoes(botao: int) -> void:
+	var tela := TelaDeOpcoes.instantiate()
+	tela.opcoes = _opcoes
+	tela.comeca_em = botao
+	_trocar(tela)
+	tela.saiu.connect(abrir_menu.bind("opcoes"))
+	tela.abriu_o_microfone.connect(_abrir_microfone)
+
+
+func _abrir_microfone() -> void:
+	var de_onde: int = _tela.Botao.MICROFONE
+	var tela := TelaDoMicrofone.instantiate()
+	_trocar(tela)
+	tela.saiu.connect(_abrir_opcoes.bind(de_onde))
 
 
 func _tocar(pasta_da_musica: String) -> void:
@@ -54,6 +78,7 @@ func _tocar(pasta_da_musica: String) -> void:
 	var tela := TelaDeTocar.instantiate()
 	tela.pasta_da_musica = pasta_da_musica
 	tela.placar.susto = _opcoes.susto()
+	tela.com_nome = _opcoes.nota() == Opcoes.Nota.NOME
 	_trocar(tela)
 	tela.saiu.connect(abrir_menu.bind("jogar"))
 	tela.acabou.connect(_acabou.bind(tela))
@@ -95,9 +120,6 @@ func _centralizar() -> void:
 func _escurecer_os_lados() -> void:
 	var fundo: Sprite2D = _tela.get_node("fundo").get_child(0)
 	var cor: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
-	# Em cima e embaixo o cenario acaba no quadro, e so uma luz ou outra passa dele.
-	for y in [-QUADRO.y, QUADRO.y]:
-		_lados.draw_rect(Rect2(-QUADRO.x, y, QUADRO.x * 3, QUADRO.y), cor)
 	for lado in [[0.0, fundo.position.x], [QUADRO.x, fundo.position.x + fundo.texture.get_width()]]:
 		var beira: float = lado[0]
 		var fim: float = lado[1]

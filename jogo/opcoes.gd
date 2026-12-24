@@ -60,4 +60,9 @@ func _valor(chave: String) -> String:
 
 func _guardar(chave: String, valor: String) -> Error:
 	_dados.set_value("opcoes", chave, valor)
-	return _dados.save(_arquivo)
+	# Muda so esta linha do arquivo. O resto pode ter sido guardado por outra parte do jogo
+	# depois que esta copia foi lida.
+	var no_arquivo := ConfigFile.new()
+	no_arquivo.load(_arquivo)
+	no_arquivo.set_value("opcoes", chave, valor)
+	return no_arquivo.save(_arquivo)

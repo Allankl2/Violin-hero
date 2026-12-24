@@ -50,12 +50,15 @@ const TROCA_DE_NIVEL_S := 0.6
 const SOBE_COM_A_PAUTA := Vector2(0, -38.5)
 ## Quem esta no trono reage por este tempo. Para gostar de novo precisa do descanso; o
 ## erro nao espera, e tira o sorriso na hora.
+const RECUO_S := 0.1
 const REACAO_S := 1.5
 const ENTRE_REACOES_S := 3.0
 const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
 ## A faixa de baixo desce isto em relacao ao quadro antigo do design.
 const FAIXA := Vector2(0, 84)
 
+## Escreve o nome da nota no lugar do numero do dedo.
+var com_nome := false
 var pasta_da_musica := "res://musicas/estrelinha"
 var musica: Musica
 var microfone: Microfone
@@ -85,6 +88,7 @@ var _cara_ate := -10.0
 var _cara_desde := -10.0
 var _erros_seguidos := 0
 var _fim := false
+var _na_tela := -INF
 
 
 static func _letra(x: float, y: float, tamanho: float) -> Node2D:
@@ -110,6 +114,7 @@ func _ready() -> void:
 		_por("trono_" + p, "trono_%s_%s" % [musica.trono, p])
 	_partitura.musica = musica
 	_partitura.estados = juiz.estados
+	_partitura.com_nome = com_nome
 	add_child(_partitura)
 	for c in NOMES:
 		_por("agora_" + c)
@@ -165,8 +170,16 @@ func _process(delta: float) -> void:
 	_relogio.acertar(_agora(), _hora_do_som(), delta)
 	_ouvir()
 	_nivel = move_toward(_nivel, placar.perto(), delta / TROCA_DE_NIVEL_S)
-	# O que sai na caixa agora saiu do jogo um pouco antes.
-	mostrar(_relogio.segundo(_agora()) - AudioServer.get_output_latency())
+	# O que sai na caixa agora saiu do jogo um pouco antes. Esse tempo oscila, e a tela espera
+	# em vez de recuar.
+	var segundo := _relogio.segundo(_agora()) - AudioServer.get_output_latency()
+	_na_tela = sem_recuar(_na_tela, segundo)
+	mostrar(_na_tela)
+
+
+## Um recuo grande e a musica voltando de proposito.
+static func sem_recuar(antes: float, agora: float) -> float:
+	return antes if agora < antes and antes - agora < RECUO_S else agora
 
 
 static func _agora() -> float:
@@ -299,21 +312,14 @@ func _mostrar_faixa() -> void:
 			var onde: Array = BOLINHAS[faltam][b]
 			_bolinhas[b].position = (Vector2(onde[0], onde[1]) + FAIXA - Partitura.ORIGEM) * K
 	var aviso := ""
-	if vez >= 0:
+	var estado := _partitura.rapida.palavra()
+	if estado == Estado.VEM and vez >= 0:
 		var mostra := vez - 1 if _partitura.espera_ouvir(vez) else vez
-		match juiz.estados[mostra]:
-			Estado.TOCANDO:
+		if not _partitura.falhou_rapido(mostra):
+			estado = juiz.estados[mostra]
+			if estado == Estado.TOCANDO:
 				aviso = "segure" if notas[mostra].dura > 1.0 else "acertou"
-			Estado.ACERTOU:
-				aviso = "acertou"
-			Estado.AGUDO:
-				aviso = "agudo"
-			Estado.GRAVE:
-				aviso = "grave"
-			Estado.SOLTOU_CEDO:
-				aviso = "soltou"
-			Estado.ERROU:
-				aviso = "errou"
+	aviso = {Estado.ACERTOU: "acertou", Estado.AGUDO: "agudo", Estado.GRAVE: "grave", Estado.SOLTOU_CEDO: "soltou", Estado.ERROU: "errou"}.get(estado, aviso)
 	for a in ["acertou", "errou", "segure", "agudo", "grave", "soltou"]:
 		_pecas["aviso_" + a].visible = a == aviso
 	_vezes.texto = "×%d" % placar.vezes()

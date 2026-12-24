@@ -62,12 +62,12 @@ static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho
 	var volta := tamanho_ * GROSSURA / 32.0
 	var x := -volta
 	if lado_ == Lado.MEIO:
-		x -= _largura(frase, tamanho_) / 2.0
+		x -= largura(frase, tamanho_) / 2.0
 	elif lado_ == Lado.DIREITA:
-		x -= _largura(frase, tamanho_)
+		x -= largura(frase, tamanho_)
 	var inteiro := maxi(1, roundi(tamanho_))
 	for i in frase.length():
-		var letra := Transform2D(0.0, Vector2.ONE * tamanho_ / inteiro, 0.0, Vector2(x + _largura(frase.left(i), tamanho_), volta))
+		var letra := Transform2D(0.0, Vector2.ONE * tamanho_ / inteiro, 0.0, Vector2(x + largura(frase.left(i), tamanho_), volta))
 		alvo.draw_set_transform_matrix(onde * letra)
 		if contorno_ > 0.0:
 			alvo.draw_char_outline(fonte(), Vector2.ZERO, frase[i], inteiro, roundi(contorno_ * CONTORNO_DO_GODOT), cor_)
@@ -78,5 +78,15 @@ static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho
 
 ## Largura medida na letra normal: engrossar no Godot tambem afasta as letras, e no
 ## design nao.
-static func _largura(frase: String, tamanho_: float) -> float:
+static func largura(frase: String, tamanho_: float) -> float:
 	return FONTE.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, MEDIDA).x * tamanho_ / MEDIDA
+
+
+## A frase inteira ou, se ela nao couber, o comeco com tres pontos. A fonte nao tem o sinal
+## de reticencias.
+static func caber(frase: String, tamanho_: float, ate: float) -> String:
+	if largura(frase, tamanho_) <= ate:
+		return frase
+	while not frase.is_empty() and largura(frase + "...", tamanho_) > ate:
+		frase = frase.left(-1).strip_edges(false)
+	return frase + "..."

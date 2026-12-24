@@ -18,8 +18,7 @@ func microfone() -> String:
 
 
 func guardar_microfone(nome: String) -> Error:
-	_dados.set_value("microfone", "nome", nome)
-	return _dados.save(_arquivo)
+	return _guardar("microfone", "nome", nome)
 
 
 ## Atraso medido, em segundos, ou -1 se ainda nao foi medido com estes aparelhos.
@@ -28,5 +27,14 @@ func atraso(chave: String) -> float:
 
 
 func guardar_atraso(chave: String, segundos: float) -> Error:
-	_dados.set_value("atraso", chave, segundos)
-	return _dados.save(_arquivo)
+	return _guardar("atraso", chave, segundos)
+
+
+## Muda so esta linha do arquivo. O resto pode ter sido guardado por outra parte do jogo
+## depois que esta copia foi lida.
+func _guardar(parte: String, chave: String, valor: Variant) -> Error:
+	_dados.set_value(parte, chave, valor)
+	var no_arquivo := ConfigFile.new()
+	no_arquivo.load(_arquivo)
+	no_arquivo.set_value(parte, chave, valor)
+	return no_arquivo.save(_arquivo)

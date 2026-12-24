@@ -61,12 +61,19 @@ func na_arvore_do_menu_ate_o_fim_da_musica(c: Conferidor, raiz: Window) -> void:
 	var tocar: Tocar = jogo._tela
 	c.igual(tocar.pasta_da_musica, "res://musicas/ode_a_alegria", "toca a escolhida")
 	c.certo(tocar._comecou, "ja com a introducao")
+	c.certo(not tocar.com_nome and tocar.placar.susto == Opcoes.Susto.COMPLETO, "como nas Opcoes")
+	# O que se guarda em Opcoes ja vale, e nenhuma musica desfaz.
+	jogo._opcoes.guardar_nota(Opcoes.Nota.NOME)
+	jogo._opcoes.guardar_susto(Opcoes.Susto.LEVE)
 	tocar.acabou.emit(87)
 	var completa: Completa = jogo._tela
 	c.igual(completa.porcentagem, 87, "a porcentagem da musica")
 	Teclado.tecla(raiz, KEY_ENTER)
 	tocar = jogo._tela
 	c.igual(tocar.pasta_da_musica, "res://musicas/ode_a_alegria", "Tocar de novo abre a mesma musica")
+	c.certo(tocar.com_nome and tocar.placar.susto == Opcoes.Susto.LEVE, "ja com o que foi guardado")
+	var guardadas := Opcoes.new(ARQUIVO)
+	c.igual([guardadas.nota(), guardadas.susto(), guardadas.ultima_musica()], [Opcoes.Nota.NOME, Opcoes.Susto.LEVE, "ode_a_alegria"], "tudo segue no arquivo")
 	# Sem a tela de perder, quem perdeu volta ao menu.
 	tocar.ja_perdeu = true
 	tocar.acabou.emit(10)
@@ -81,6 +88,7 @@ func na_arvore_clique_duplo_em_jogar_para_na_escolha(c: Conferidor, raiz: Window
 	Teclado.clique(raiz, onde)
 	Teclado.clique(raiz, onde, true)
 	c.certo(jogo._tela is Escolha, "o segundo clique nao abre o cartaz")
+	c.igual(jogo._tela._escolhas.escolhido(), 0, "nem marca: Enter abre a ultima musica tocada")
 	Teclado.clique(raiz, onde)
 	c.certo(jogo._tela is Tocar, "outro clique abre")
 	jogo.free()

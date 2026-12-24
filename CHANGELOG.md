@@ -12,15 +12,23 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Afinador das quatro cordas com o desenho aprovado, aberto pelo menu e ouvindo o microfone.
 - Tela de tocar com a Estrelinha: partitura, notas julgadas pelo microfone, pontos, plateia e quem está no trono.
 - Afinador: não pisca mais com música alta, e fala perto do microfone quase nunca conta como corda.
+- Microfone: o escolhido fica guardado e volta sozinho quando é reconectado. Som que chega só no canal da direita também é ouvido, e o jogo tenta abrir de novo um microfone que não abriu.
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
 - Tocar: nota repetida mais fraca vale como tocada, a corda que só ressoa conta menos vezes, e o rastro da nota sai do rolo como no desenho.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
-- Regras prontas, ainda sem tela: guardar as Opções, porcentagem no fim, perder em cada nível de susto e pausa que congela tudo.
+- Opções: número ou nome na nota, três níveis de susto, e o microfone. Medir o atraso aparece, e abre quando a tela dele existir.
+- Quando o microfone padrão do Windows não abre, o jogo diz isso e o que fazer, separa falta de permissão de aparelho ocupado, e volta sozinho.
+- Qual microfone: a lista do computador, com uma barra que mexe na hora e o que fazer quando não chega som.
+- Microfone que demora a mandar o primeiro som, num computador lento, não é mais dado como desligado nem como mudo.
+- Regras prontas, ainda sem tela: perder em cada nível de susto e pausa que congela tudo.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
+- Afinador: cliques rápidos em Pular voltam a pular uma corda cada um.
 - Dois Enter com o jogo travado abriam a música duas vezes e desligavam o microfone. Agora abre uma vez só.
+- Nota de meio tempo que sai errada, aguda, grave ou solta cedo aparece em cinza à esquerda da linha, e nada acende em cima da próxima.
+- O aviso da nota rápida não some mais antes da hora quando o relógio do som oscila.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
