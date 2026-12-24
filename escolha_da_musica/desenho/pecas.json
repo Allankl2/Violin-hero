@@ -1,0 +1,255 @@
+{
+ "fundo": [
+  {
+   "imagem": "fundo",
+   "x": -209,
+   "y": 0
+  }
+ ],
+ "nevoa": [
+  {
+   "imagem": "nevoa_0",
+   "x": -500,
+   "y": 898,
+   "anima": [
+    {
+     "dura": 9.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 262.2, 1008.0],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "nevoa_1",
+   "x": 621,
+   "y": 920,
+   "anima": [
+    {
+     "dura": 12.0,
+     "espera": -4.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1563.7, 1035.7],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "topo": [
+  {
+   "imagem": "topo",
+   "x": 31,
+   "y": 54
+  }
+ ],
+ "chama": [
+  {
+   "imagem": "chama",
+   "x": 1504,
+   "y": 60,
+   "anima": [
+    {
+     "dura": 0.34,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1519.6, 105.6],
+     "origem": [0, 2.9519999999999995],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 0.92]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 0.94, 1.12]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "cartaz_estrelinha": [
+  {
+   "imagem": "cartaz_estrelinha",
+   "x": 80,
+   "y": 203
+  }
+ ],
+ "retrato_estrelinha": [
+  {
+   "imagem": "retrato_estrelinha_0",
+   "x": 163,
+   "y": 244,
+   "anima": [
+    {
+     "dura": 2.6,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 56.9, 216.1],
+     "origem": [324.41901, 506.08281],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -2.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "cartaz_ode_a_alegria": [
+  {
+   "imagem": "cartaz_ode_a_alegria",
+   "x": 676,
+   "y": 203
+  }
+ ],
+ "retrato_ode_a_alegria": [
+  {
+   "imagem": "retrato_ode_a_alegria_0",
+   "x": 699,
+   "y": 270,
+   "anima": [
+    {
+     "dura": 2.6,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 671.1, 216.1],
+     "origem": [300.0366, 472.08645],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -2.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "cartaz_frere_jacques": [
+  {
+   "imagem": "cartaz_frere_jacques",
+   "x": 1272,
+   "y": 203
+  }
+ ],
+ "retrato_frere_jacques": [
+  {
+   "imagem": "retrato_frere_jacques_0",
+   "x": 1337,
+   "y": 318,
+   "anima": [
+    {
+     "dura": 2.6,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1239.8, 147.9],
+     "origem": [333.53196, 536.0534600000001],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -2.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "teclas": [
+  {
+   "imagem": "teclas",
+   "x": 654,
+   "y": 1003
+  }
+ ],
+ "anel": [
+  {
+   "imagem": "anel",
+   "x": 55,
+   "y": 178
+  }
+ ],
+ "icone_tocar": [
+  {
+   "imagem": "icone_tocar",
+   "x": 307,
+   "y": 834
+  }
+ ],
+ "cantos": [
+  {
+   "imagem": "cantos",
+   "x": 107,
+   "y": 230
+  }
+ ]
+}

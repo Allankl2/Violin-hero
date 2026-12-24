@@ -1,0 +1,66 @@
+extends Control
+## Botoes de uma tela: mouse, setas e Enter. Um anel branco marca o escolhido.
+
+signal apertou(qual: int)
+
+## Botoes lado a lado: escolhe com as setas para os lados, e nao para cima e para baixo.
+var deitado := false
+var areas: Array[Button] = []
+var aneis: Array[Node2D] = []
+
+
+## Area em que o mouse conta, em pontos de 1920 x 1080, e o anel de quando esta escolhido.
+func por(nome: String, onde: Rect2, anel: Node2D) -> void:
+	var qual := areas.size()
+	var area := botao(nome, onde)
+	area.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	area.focus_entered.connect(_mostrar_anel.bind(qual))
+	# So o mouse andando escolhe. Se a tela abre embaixo dele parado, vale o primeiro.
+	area.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseMotion:
+			area.grab_focus())
+	area.pressed.connect(apertou.emit.bind(qual))
+	anel.hide()
+	add_child(anel)
+	add_child(area)
+	areas.append(area)
+	aneis.append(anel)
+	for i in areas.size():
+		var eu := NodePath(".")
+		var antes := areas[i].get_path_to(areas[maxi(0, i - 1)])
+		var depois := areas[i].get_path_to(areas[mini(qual, i + 1)])
+		areas[i].focus_neighbor_left = antes if deitado else eu
+		areas[i].focus_neighbor_right = depois if deitado else eu
+		areas[i].focus_neighbor_top = eu if deitado else antes
+		areas[i].focus_neighbor_bottom = eu if deitado else depois
+
+
+func escolher(qual: int) -> void:
+	areas[qual].grab_focus()
+
+
+func escolhido() -> int:
+	for i in aneis.size():
+		if aneis[i].visible:
+			return i
+	return -1
+
+
+## Botao invisivel, por cima do desenho. O segundo clique do clique duplo nao conta: a tela
+## ja trocou, e ele cairia no que veio parar embaixo do mouse.
+static func botao(nome: String, onde: Rect2) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.position = onde.position
+	b.size = onde.size
+	b.accessibility_name = nome
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.double_click:
+			b.accept_event())
+	return b
+
+
+func _mostrar_anel(qual: int) -> void:
+	for i in aneis.size():
+		aneis[i].visible = i == qual

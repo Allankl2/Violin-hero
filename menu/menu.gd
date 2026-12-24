@@ -4,6 +4,7 @@ extends Control
 signal escolheu(qual: String)
 
 const Pecas := preload("res://desenho/pecas.gd")
+const Escolhas := preload("res://desenho/escolhas.gd")
 const Violinista := preload("res://violinista/violinista.gd")
 const PASTA := "res://menu/desenho"
 const PE_DO_VIOLINISTA := Vector2(462.5, 974.8)
@@ -14,8 +15,7 @@ const BOTOES: Array[Dictionary] = [
 	{"nome": "opcoes", "texto": "Opções", "area": Rect2(1000, 746, 856, 214), "anel": "anel_medio"},
 ]
 
-var _aneis: Array[Node2D] = []
-var _areas: Array[Button] = []
+var _escolhas := Escolhas.new()
 
 
 func _ready() -> void:
@@ -29,33 +29,14 @@ func _ready() -> void:
 		# O anel medio foi desenhado no Afinador. No Opcoes, desce ate o lugar dele.
 		if b.nome == "opcoes":
 			anel.position.y = BOTOES[2].area.position.y - BOTOES[1].area.position.y
-		add_child(anel)
-		_aneis.append(anel)
-		var area := Button.new()
-		area.flat = true
-		area.position = b.area.position
-		area.size = b.area.size
-		area.accessibility_name = b.texto
-		area.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		area.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		area.focus_entered.connect(_mostrar_anel.bind(i))
-		area.mouse_entered.connect(area.grab_focus)
-		area.pressed.connect(func(): escolheu.emit(b.nome))
-		add_child(area)
-		_areas.append(area)
-	for i in _areas.size():
-		_areas[i].focus_neighbor_top = _areas[i].get_path_to(_areas[maxi(0, i - 1)])
-		_areas[i].focus_neighbor_bottom = _areas[i].get_path_to(_areas[mini(2, i + 1)])
-	_areas[0].grab_focus()
+		_escolhas.por(b.texto, b.area, anel)
+	_escolhas.apertou.connect(func(qual: int): escolheu.emit(BOTOES[qual].nome))
+	add_child(_escolhas)
+	_escolhas.escolher(0)
 
 
 ## Volta ao menu com o botao de onde a pessoa saiu escolhido.
 func escolher(qual: String) -> void:
 	for i in BOTOES.size():
 		if BOTOES[i].nome == qual:
-			_areas[i].grab_focus()
-
-
-func _mostrar_anel(qual: int) -> void:
-	for i in _aneis.size():
-		_aneis[i].visible = i == qual
+			_escolhas.escolher(i)
