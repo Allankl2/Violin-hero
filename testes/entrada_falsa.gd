@@ -4,6 +4,13 @@ extends "res://microfone/entrada_do_computador.gd"
 var nomes := PackedStringArray(["Default", "Webcam", "USB"])
 var nome_saidas := PackedStringArray(["Default", "Caixa"])
 var atual := "Default"
+## Em que microfone o Godot esta de verdade. Como no Windows, ele so passa para o escolhido
+## com o de agora aberto, e fica preso no que nao abre.
+var de_verdade := "Default"
+var nao_abrem := PackedStringArray()
+## Prova cada microfone antes de trocar, como no Windows.
+var prova := false
+var provados := PackedStringArray()
 var deixa_ligar := true
 var ligado := false
 var vezes_que_ligou := 0
@@ -18,17 +25,42 @@ func listar() -> PackedStringArray:
 
 
 func escolhido() -> String:
-	return atual
+	return de_verdade
 
 
 func escolher(nome: String) -> void:
 	atual = nome
+	_passar_para_o_escolhido()
 
 
 func ligar() -> Error:
-	ligado = deixa_ligar
+	ligado = deixa_ligar and not de_verdade in nao_abrem
 	vezes_que_ligou += 1
-	return OK if deixa_ligar else ERR_CANT_OPEN
+	var deu := OK if ligado else ERR_CANT_OPEN
+	_passar_para_o_escolhido()
+	return deu
+
+
+func _passar_para_o_escolhido() -> void:
+	if ligado:
+		de_verdade = atual
+		ligado = not atual in nao_abrem
+
+
+func precisa_provar(nome: String) -> bool:
+	return prova and nome != escolhido()
+
+
+func provar(nome: String) -> void:
+	provados.append(nome)
+
+
+func como_foi_a_prova() -> Prova:
+	return Prova.NAO_ABRE if provados[-1] in nao_abrem else Prova.ABRE
+
+
+func parar_a_prova() -> void:
+	pass
 
 
 func desligar() -> void:
@@ -67,7 +99,7 @@ func passar(segundos: float, som := PackedFloat32Array()) -> void:
 	for i in int(segundos * 100.0):
 		_trava.lock()
 		relogio_us += 10_000
-		if not som.is_empty():
+		if ligado and not som.is_empty():
 			fila.append_array(som.slice(i * pedaco, (i + 1) * pedaco))
 		_trava.unlock()
 		var volta := 0
