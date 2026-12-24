@@ -136,6 +136,12 @@ func na_arvore_opcoes_diz_o_microfone_e_o_atraso(c: Conferidor, raiz: Window) ->
 	tela._process(0.016)
 	c.igual([tela._nome_do_microfone.texto, tela._atraso.texto], ["USB PnP Sound Device", "85 ms, certo"], "escolhido e medido")
 	c.igual(tela._barra.acesas, 5, "a barrinha mexe")
+	# Desligou o escolhido: quem mexe a barrinha e o automatico.
+	for caso in [[[REALTEK], "Automático"], [[REALTEK, USB], "USB PnP Sound Device"]]:
+		m.entrada.nomes = PackedStringArray([Microfone.PADRAO] + caso[0])
+		m.conferir_lista()
+		tela._process(0.016)
+		c.igual([tela._nome_do_microfone.texto, m.escolhido()], [caso[1], USB], "o nome e de quem ouve, e a escolha fica guardada")
 	_fechar(tela)
 
 
@@ -154,14 +160,83 @@ func na_arvore_setas_testam_e_enter_usa(c: Conferidor, raiz: Window) -> void:
 	Teclado.tecla(raiz, KEY_ENTER)
 	c.igual([m.escolhido(), saidas[0]], [USB, 2], "Enter usa")
 	c.igual(OpcoesDoSom.new(DO_SOM).microfone(), USB, "guardado")
-	# O primeiro clique testa, e o segundo usa. Clique duplo so testa.
+	# O primeiro clique testa, e o segundo usa.
 	Teclado.clique(raiz, Vector2(500, 730))
-	Teclado.clique(raiz, Vector2(500, 730), true)
 	c.igual([tela._testando, m.escolhido(), saidas[0]], [WEBCAM, USB, 2], "o clique testa")
 	Teclado.clique(raiz, Vector2(500, 730))
 	c.igual([m.escolhido(), saidas[0]], [WEBCAM, 3], "outro clique usa")
 	Teclado.clique(raiz, Vector2(200, 110))
 	c.igual(saidas[0], 4, "o botao Opcoes volta")
+	_fechar(tela)
+
+
+## Numa lista comprida o primeiro clique faz a lista andar, e outro microfone fica embaixo do
+## mouse. O clique duplo vale para o que foi clicado.
+func na_arvore_clique_duplo_usa_o_microfone(c: Conferidor, raiz: Window) -> void:
+	DirAccess.remove_absolute(ARQUIVO)
+	var nomes := range(10).map(func(i): return "Microfone (Aparelho %d)" % i)
+	var jogo: Control = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	jogo._opcoes = Opcoes.new(ARQUIVO)
+	raiz.add_child(jogo)
+	jogo._abrir_opcoes(Botao.MICROFONE)
+	jogo._abrir_microfone()
+	var m := _microfone(nomes)
+	jogo._tela.microfone = m
+	jogo._tela._no_computador = m.entrada.nomes
+	jogo._tela._testando = Microfone.PADRAO
+	jogo._tela._por_a_lista()
+	jogo._tela._painel = jogo._tela._qual_painel()
+	jogo._tela._mostrar()
+	# O primeiro clique foi na tela de antes.
+	var onde: Vector2 = jogo._tela.position + Vector2(500, 870)
+	Teclado.clique(raiz, onde, true)
+	c.certo(jogo._tela is TelaDoMicrofone and m._experimentado.is_empty(), "o que sobrou da outra tela nao escolhe")
+	Teclado.clique(raiz, onde)
+	c.igual([m._experimentado, jogo._tela._itens[jogo._tela._primeiro() + 4]], [nomes[3], nomes[5]], "testa, e a lista anda")
+	Teclado.clique(raiz, onde, true)
+	c.igual(m.escolhido(), nomes[3], "usa o que foi clicado")
+	c.certo(jogo._tela is TelaDeOpcoes, "e volta para Opcoes")
+	c.igual([jogo._tela._escolhas.escolhido(), _marcados(jogo._tela), Opcoes.new(ARQUIVO).escolheu_o_susto()], [Botao.MICROFONE, [Botao.NUMERO, Botao.COMPLETO], false], "sem apertar nada em Opcoes")
+	m.desligar()
+	m.free()
+	jogo.free()
+	DirAccess.remove_absolute(ARQUIVO)
+	DirAccess.remove_absolute(DO_SOM)
+
+
+func na_arvore_clique_duplo_em_opcoes_no_menu(c: Conferidor, raiz: Window) -> void:
+	DirAccess.remove_absolute(ARQUIVO)
+	var jogo: Control = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	jogo._opcoes = Opcoes.new(ARQUIVO)
+	raiz.add_child(jogo)
+	var area: Button = jogo._tela._escolhas.areas[2]
+	var onde := area.get_global_rect().get_center()
+	Teclado.clique(raiz, onde)
+	Teclado.clique(raiz, onde, true)
+	c.certo(jogo._tela is TelaDeOpcoes, "abre")
+	c.igual([jogo._tela._escolhas.escolhido(), _marcados(jogo._tela)], [Botao.NUMERO, [Botao.NUMERO, Botao.COMPLETO]], "o anel fica na primeira linha")
+	jogo.free()
+	DirAccess.remove_absolute(ARQUIVO)
+
+
+## O nome inteiro nao encosta em nenhuma linha do painel.
+func na_arvore_nome_comprido_nao_encosta(c: Conferidor, raiz: Window) -> void:
+	var longo := "Microfone (Universal Audio Volt 276 Studio Edition USB Interface)"
+	var m := _microfone([REALTEK, longo])
+	m.opcoes.guardar_microfone(longo)
+	var tela := _abrir_microfone(raiz, m)
+	tela.abre_o_windows = false
+	for painel in [Painel.LIGANDO, Painel.OUVINDO, Painel.TOQUE, Painel.SEM_SOM, Painel.BLOQUEADO, Painel.SAIU]:
+		tela._painel = painel
+		tela._mostrar()
+		var titulo := INF
+		var ultima := 0.0
+		for letra in tela._texto.get_children().filter(func(n): return n is Letra and n.position.x == TelaDoMicrofone.PAINEL_X):
+			if letra.texto == "nome inteiro":
+				titulo = letra.position.y
+			elif letra.tamanho == 50.0:
+				ultima = maxf(ultima, letra.position.y)
+		c.certo(titulo < INF and titulo - ultima > 56.0, "%s: %.0f de folga" % [Painel.keys()[painel], titulo - ultima])
 	_fechar(tela)
 
 
