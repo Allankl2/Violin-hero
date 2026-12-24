@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --headless --path . --script res://testes/rodar_testes.gd -- altura
 ##
 ## Cada arquivo testes/teste_*.gd tem funcoes teste_*(c). Elas rodam ao mesmo tempo,
-## entao uma nao pode depender da outra.
+## entao uma nao pode depender da outra. As funcoes na_arvore_*(c, raiz) rodam uma de
+## cada vez, com a janela do jogo, para testar telas.
 
 const Conferidor := preload("res://testes/conferidor.gd")
 
@@ -13,6 +14,8 @@ var _casos: Array[Dictionary] = []
 
 
 func _initialize() -> void:
+	# A janela so aceita telas depois do primeiro quadro.
+	await process_frame
 	var comeco := Time.get_ticks_msec()
 	var filtro := OS.get_cmdline_user_args()
 	var problemas := 0
@@ -26,11 +29,15 @@ func _initialize() -> void:
 			continue
 		for metodo in roteiro.get_script_method_list():
 			var nome: String = metodo.name
-			var completo := arquivo.get_basename().trim_prefix("teste_") + " / " + nome.trim_prefix("teste_")
-			if nome.begins_with("teste_") and (filtro.is_empty() or completo.contains(filtro[0])):
+			var completo := arquivo.get_basename().trim_prefix("teste_") + " / " + nome.trim_prefix("teste_").trim_prefix("na_arvore_")
+			if (nome.begins_with("teste_") or nome.begins_with("na_arvore_")) and (filtro.is_empty() or completo.contains(filtro[0])):
 				_casos.append({"nome": completo, "metodo": nome, "objeto": roteiro.new(), "c": Conferidor.new(), "acabou": false})
 	var grupo := WorkerThreadPool.add_group_task(_rodar, _casos.size(), -1, true)
 	WorkerThreadPool.wait_for_group_task_completion(grupo)
+	for caso in _casos:
+		if caso.metodo.begins_with("na_arvore_"):
+			caso.objeto.call(caso.metodo, caso.c, root)
+			caso.acabou = true
 	for caso in _casos:
 		var c: Conferidor = caso.c
 		if not caso.acabou:
@@ -52,5 +59,7 @@ func _initialize() -> void:
 
 func _rodar(i: int) -> void:
 	var caso: Dictionary = _casos[i]
+	if caso.metodo.begins_with("na_arvore_"):
+		return
 	caso.objeto.call(caso.metodo, caso.c)
 	caso.acabou = true
