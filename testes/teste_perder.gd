@@ -79,6 +79,52 @@ func na_arvore_no_bote_a_tela_para_com_o_trono_vazio(c: Conferidor, raiz: Window
 	_fechar(tela)
 
 
+## Depois do ultimo erro, notas, resultados e painel ficam como estavam. O aviso da nota que
+## acabou com a musica ja aparece inteiro.
+func na_arvore_a_partitura_para_no_ultimo_erro(c: Conferidor, raiz: Window) -> void:
+	for musica in ["estrelinha", "ode_a_alegria", "frere_jacques"]:
+		for susto in Susto.values():
+			var tela := _abrir(raiz, susto, musica)
+			tela.comecar()
+			var qual: int = {"estrelinha": 12, "ode_a_alegria": 14, "frere_jacques": 16}[musica]
+			for i in qual:
+				tela.juiz.estados[i] = Estado.ACERTOU
+			tela.juiz.atual = qual
+			tela.placar.julgadas = 30
+			tela.placar.plateia = 3
+			tela.placar.usou_a_chance = true
+			tela.mostrar(tela.musica.comeco_s + (tela.musica.notas[qual].tempo + 0.4) * tela.musica.batida_s())
+			tela.juiz.estados[qual] = Estado.ERROU
+			tela._julgou(qual, Estado.ERROU)
+			c.certo(tela.ja_perdeu and tela._pecas.aviso_errou.visible, "%s: o painel ja diz Errou" % musica)
+			var curta: bool = tela.musica.notas[qual].dura < 1.0
+			var rapida: Node2D = tela._partitura.rapida
+			c.igual([tela._partitura._discos.errou.visible, rapida._notas.map(func(n): return rapida._forca(n))], [not curta, [1.0] if curta else []], "e a nota tambem")
+			var batida: float = tela._partitura.batida
+			var estados: Array = tela.juiz.estados.duplicate()
+			for i in 60:
+				tela._process(0.05)
+				c.certo(tela._partitura.batida == batida and tela.juiz.estados == estados and tela._pecas.aviso_errou.visible and not tela._pecas.aviso_acertou.visible, "parada aos %.2f s" % tela._perdeu_ha)
+			_fechar(tela)
+
+
+## Sem arquivo de som, nada toca. Com um, toca uma vez, na hora marcada.
+func na_arvore_o_bote_toca_um_som_na_hora_marcada(c: Conferidor, raiz: Window) -> void:
+	for com_som in [false, true]:
+		var bote := Bote.new("jane")
+		raiz.add_child(bote)
+		if com_som:
+			bote.som.stream = AudioStreamGenerator.new()
+		var tocando := []
+		for t in [0.0, Bote.SOM_S - 0.01, Bote.SOM_S + 0.01]:
+			bote.mostrar(t)
+			tocando.append(bote.som.playing)
+		bote.som.stop()
+		bote.mostrar(2.0)
+		c.igual([tocando, bote.som.playing], [[false, false, com_som], false], "com som: %s" % com_som)
+		bote.free()
+
+
 ## Dura ate os botoes aparecerem inteiros. Antes, nenhuma tecla nem clique vale.
 func na_arvore_os_botoes_so_valem_no_fim(c: Conferidor, raiz: Window) -> void:
 	for susto in Susto.values():
@@ -114,14 +160,13 @@ func na_arvore_os_botoes_so_valem_no_fim(c: Conferidor, raiz: Window) -> void:
 func na_arvore_na_cortina_a_musica_some_aos_poucos(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz, Susto.LEVE)
 	_errar_ate_perder(tela)
-	var batida: float = tela._partitura.batida
 	var volumes := []
 	for ate in [0.5, 1.1, 1.65, 2.19]:
 		tela._process(ate - tela._perdeu_ha)
 		volumes.append(db_to_linear(tela._som.volume_db - Margens.MUSICA_DB))
 	for i in 4:
 		c.perto(volumes[i], [1.0, 1.0, 0.5, 0.01][i], 0.01, "volume")
-	c.certo(tela._som.playing and tela._partitura.batida >= batida, "a partitura segue com ela")
+	c.certo(tela._som.playing, "ainda baixinho")
 	tela._process(0.1)
 	c.certo(not tela._som.playing, "silencio")
 	_fechar(tela)

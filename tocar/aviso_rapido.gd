@@ -103,6 +103,11 @@ func palavra() -> Estado:
 	return _palavra if _agora < _palavra_ate + (ESPERA_S if indecisa else 0.0) else Estado.VEM
 
 
+## A partitura vai parar de andar: o aviso que ainda estava surgindo aparece todo.
+func mostrar_inteiro() -> void:
+	atualizar(_agora + ENTRA_S)
+
+
 func atualizar(agora: float) -> void:
 	# A musica voltou no tempo: os avisos eram de uma nota que ainda vai ser tocada.
 	if agora < _agora - VOLTOU_S:

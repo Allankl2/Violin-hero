@@ -186,12 +186,8 @@ func _process(delta: float) -> void:
 	if ja_perdeu:
 		return
 	_nivel = move_toward(_nivel, placar.perto(), delta / TROCA_DE_NIVEL_S)
-	_mostrar_agora()
-
-
-## O que sai na caixa agora saiu do jogo um pouco antes. Esse tempo oscila, e a tela espera em
-## vez de recuar.
-func _mostrar_agora() -> void:
+	# O que sai na caixa agora saiu do jogo um pouco antes. Esse tempo oscila, e a tela espera
+	# em vez de recuar.
 	var segundo := _relogio.segundo(_agora()) - AudioServer.get_output_latency()
 	_na_tela = sem_recuar(_na_tela, segundo)
 	mostrar(_na_tela)
@@ -272,6 +268,7 @@ func _perder() -> void:
 	var porcentagem := placar.porcentagem(musica.notas.size())
 	# O erro que acabou com a musica tambem aparece no painel.
 	mostrar(musica.comeco_s + _partitura.batida * musica.batida_s())
+	_partitura.rapida.mostrar_inteiro()
 	if _bote:
 		_som.stop()
 		_esvaziar_o_trono()
@@ -288,25 +285,21 @@ func _seguir_o_fim(delta: float) -> void:
 	if _bote:
 		_bote.mostrar(_perdeu_ha)
 	else:
-		_fechar_a_cortina(delta)
+		_fechar_a_cortina()
 	if _perdeu_ha >= cena.dura and not cena.fim.aberto:
 		cena.fim.abrir()
 		microfone.desligar()
 
 
-## A musica e a partitura seguem ate sumirem, sem julgar mais nada.
-func _fechar_a_cortina(delta: float) -> void:
+## A partitura sai parada como estava no ultimo erro. So a musica segue, ate sumir.
+func _fechar_a_cortina() -> void:
 	_cortina.mostrar(_perdeu_ha, _pecas.nevoa)
 	_frente.position.y = _cortina.desceu(_perdeu_ha)
 	var volume := _cortina.volume(_perdeu_ha)
-	if not _som.playing:
-		return
 	if volume <= 0.0:
 		_som.stop()
-		return
-	_som.volume_db = Margens.MUSICA_DB + linear_to_db(volume)
-	_relogio.acertar(_agora(), _hora_do_som(), delta)
-	_mostrar_agora()
+	else:
+		_som.volume_db = Margens.MUSICA_DB + linear_to_db(volume)
 
 
 func _esvaziar_o_trono() -> void:

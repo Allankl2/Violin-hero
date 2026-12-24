@@ -3,8 +3,10 @@ extends "res://perder/cena.gd"
 ## a musica some, e a porcentagem aparece em cima deles.
 
 const PASTA_DO_PALCO := "res://tocar/desenho"
-## Um pouco menos que o pano inteiro, para um ficar por baixo da beirada do outro.
-const LARGURA_DO_PANO := 1000.0
+## Largura de duas dobras do pano, que sao tambem sete franjas.
+const DUAS_DOBRAS := 237
+## Ate onde o palco passa do quadro, para cada lado.
+const PALCO_PASSA := 209.0
 
 ## O palco sem ninguem. Fica atras da partitura, entao quem o poe na arvore e a tela de tocar.
 var vazio := CanvasGroup.new()
@@ -21,10 +23,12 @@ func _init() -> void:
 func _ready() -> void:
 	for i in 2:
 		_panos.append(Pecas.criar(PASTA, "pano"))
-		# Outro igual por tras, do lado de fora: numa tela larga, o palco nao aparece ali.
-		var de_fora := Pecas.criar(PASTA, "pano")
-		de_fora.position.x = -LARGURA_DO_PANO
-		de_fora.show_behind_parent = true
+		# Numa tela larga o pano acabaria antes do palco. Repete duas dobras dele do lado de fora,
+		# a partir da segunda, porque a primeira nao tem franja: a emenda nao aparece.
+		var de_fora: Sprite2D = _panos[i].get_child(0).duplicate()
+		de_fora.region_enabled = true
+		de_fora.region_rect = Rect2(DUAS_DOBRAS / 2, 0, DUAS_DOBRAS, de_fora.texture.get_height())
+		de_fora.position.x += DUAS_DOBRAS / 2 - DUAS_DOBRAS
 		_panos[i].add_child(de_fora)
 		add_child(_panos[i])
 	add_child(Pecas.criar(PASTA, "sanefa"))
@@ -42,6 +46,9 @@ func mostrar(t: float, nevoa: Node2D) -> void:
 		vazio.add_child(outra)
 	_mover(vazio, "vazio", t)
 	_mover(_panos[0], "pano", t)
+	# Aberto, o pano fica fora do quadro. Numa tela larga, tem de ficar mais longe ainda.
+	var aberto := _panos[0].position.x / float(_quadros.pano[0][1])
+	_panos[0].position.x -= clampf((get_viewport_rect().size.x - QUADRO.x) / 2.0, 0.0, PALCO_PASSA) * aberto
 	# O da direita e o mesmo pano, virado.
 	_panos[1].position.x = QUADRO.x - _panos[0].position.x
 	_panos[1].scale.x = -1.0

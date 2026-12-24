@@ -2,6 +2,12 @@ extends "res://perder/cena.gd"
 ## Susto completo: quem esta no trono vem na cara da pessoa, engole a tela, e sobra a tela
 ## final preta. Durante o bote nenhuma tecla faz nada.
 
+## Quando toca o som do bote, se houver um em som.stream.
+const SOM_S := 0.9
+
+var som := AudioStreamPlayer.new()
+
+var _tocou := false
 var _camadas := {}
 var _boca := CanvasGroup.new()
 var _dentro := {}
@@ -22,6 +28,7 @@ func _init(quem: String) -> void:
 
 
 func _ready() -> void:
+	add_child(som)
 	for c in _camadas:
 		add_child(_camadas[c])
 	for c in _dentro:
@@ -36,6 +43,10 @@ func _ready() -> void:
 
 func mostrar(t: float) -> void:
 	show()
+	if not _tocou and t >= SOM_S:
+		_tocou = true
+		if som.stream:
+			som.play()
 	for c in _camadas:
 		_mover(_camadas[c], c, t)
 	_mover(_boca, "boca", t)
