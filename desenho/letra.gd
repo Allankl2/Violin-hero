@@ -22,7 +22,11 @@ var cor := Color.WHITE:
 		if v != cor:
 			cor = v
 			queue_redraw()
-var tamanho := 40.0
+var tamanho := 40.0:
+	set(v):
+		if v != tamanho:
+			tamanho = v
+			queue_redraw()
 ## Quanto o contorno cresce para fora da letra. Zero: sem contorno.
 var contorno := 0.0
 var cor_do_contorno := Color.BLACK

@@ -12,6 +12,7 @@ const Notas := preload("res://microfone/notas.gd")
 const Filtro := preload("res://microfone/filtro.gd")
 const DetectorDeAltura := preload("res://microfone/detector_de_altura.gd")
 const DetectorDeArco := preload("res://microfone/detector_de_arco.gd")
+const DuasCordas := preload("res://microfone/duas_cordas.gd")
 
 ## Passo curto: volume e arco. A altura e lida a cada dois passos.
 const PASSO_S := 0.0058
@@ -30,6 +31,8 @@ var barulho_db := -70.0
 var certeza := 0.0
 ## Verdadeiro entre "tocou" e "soltou".
 var tocando := false
+## Soam duas cordas juntas. So o afinador procura isso.
+var duas := false
 ## Tempo do som ja analisado.
 var tempo := 0.0
 
@@ -38,6 +41,7 @@ var _passo: int
 var _filtro: Filtro
 var _altura: DetectorDeAltura
 var _arco: DetectorDeArco
+var _duas_cordas: DuasCordas
 var _x := PackedFloat32Array()
 var _espera := PackedFloat32Array()
 var _guarda: int
@@ -60,13 +64,17 @@ var _pico_tempo := -1.0
 var _cents := PackedFloat32Array()
 
 
-func _init(taxa: float) -> void:
+## O afinador ouve cordas bem mais frouxas que a tela de tocar, e procura duas juntas.
+func _init(taxa: float, para_afinar := false) -> void:
 	_taxa = taxa
 	_passo = roundi(taxa * PASSO_S)
 	_filtro = Filtro.new(taxa)
-	_altura = DetectorDeAltura.new(taxa)
+	var minima := Margens.AFINADOR_FREQ_MINIMA_HZ if para_afinar else Margens.FREQ_MINIMA_HZ
+	_altura = DetectorDeAltura.new(taxa, minima)
+	if para_afinar:
+		_duas_cordas = DuasCordas.new(taxa)
 	_arco = DetectorDeArco.new(taxa)
-	_guarda = maxi(_altura.amostras_necessarias(), int(taxa / Margens.FREQ_MINIMA_HZ * 4.2) + 8)
+	_guarda = maxi(_altura.amostras_necessarias(), int(taxa / minima * 4.2) + 8)
 
 
 ## Afinacao da nota que esta soando: o valor do meio das leituras desde o comeco.
@@ -81,7 +89,8 @@ func afinacao_da_nota() -> float:
 ## Analisa mais um bloco e devolve o que aconteceu nele.
 func ouvir(bloco: PackedFloat32Array) -> Array[Dictionary]:
 	var saida: Array[Dictionary] = []
-	_espera.append_array(_filtro.passar(bloco))
+	var limpo := _filtro.passar(bloco)
+	_espera.append_array(limpo)
 	var i := 0
 	while _espera.size() - i >= _passo:
 		_x.append_array(_espera.slice(i, i + _passo))
@@ -91,6 +100,9 @@ func ouvir(bloco: PackedFloat32Array) -> Array[Dictionary]:
 			_x = _x.slice(_x.size() - _guarda)
 		_um_passo(saida)
 	_espera = _espera.slice(i)
+	if _duas_cordas:
+		_duas_cordas.ouvir(limpo, _tem_som())
+		duas = _duas_cordas.duas
 	return saida
 
 

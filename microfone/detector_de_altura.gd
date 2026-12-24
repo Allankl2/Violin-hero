@@ -31,10 +31,10 @@ var _d := PackedFloat64Array()
 var _soma := PackedFloat64Array()
 
 
-func _init(taxa: float) -> void:
+func _init(taxa: float, minima_hz := Margens.FREQ_MINIMA_HZ) -> void:
 	_taxa = taxa
 	_passo = maxi(1, roundi(taxa / TAXA_DA_BUSCA))
-	_maior = ceili(taxa / Margens.FREQ_MINIMA_HZ / _passo) + 2
+	_maior = ceili(taxa / minima_hz / _passo) + 2
 	_menor = maxi(2, floori(taxa / PROCURA_ATE_HZ / _passo))
 	_trecho = roundi(taxa * TRECHO_S / _passo) * _passo
 	_d.resize(_maior + 1)

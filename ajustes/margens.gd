@@ -7,6 +7,8 @@ extends RefCounted
 # --- Notas que o jogo aceita ouvir ---
 ## Mais grave que o Sol solto (196 Hz), para achar corda muito frouxa.
 const FREQ_MINIMA_HZ := 155.0
+## O mesmo no afinador, onde a corda pode estar muito mais frouxa: uma oitava abaixo do Sol.
+const AFINADOR_FREQ_MINIMA_HZ := 95.0
 ## Bem acima do Si mais agudo (988 Hz). Som alem disso nao e do violino do jogo.
 const FREQ_MAXIMA_HZ := 1100.0
 ## Afinacao de referencia: La = 440 Hz.
@@ -65,9 +67,13 @@ const AFINADO_CENTS := 6.0
 const DEIXA_DE_ESTAR_AFINADO_CENTS := 9.0
 ## Tempo afinada, sem sair, para passar para a proxima corda.
 const AFINADO_SEGURA_S := 1.0
-## Mais longe que isto da corda pedida, o jogo nao manda girar nada: pode ser outra
-## corda, e apertar demais arrebenta.
-const AFINADOR_LONGE_CENTS := 350.0
+## Ate aqui, 1 semitom, gira o microafinador. Daqui em diante, a cravelha.
+const AFINADOR_PERTO_CENTS := 100.0
+## Ate esta distancia da altura de outra corda solta, o som e dela.
+const AFINADOR_OUTRA_CENTS := 100.0
+## A partir daqui, 6 semitons, pode ser a corda vizinha: o jogo pergunta antes de mandar
+## girar, porque apertar demais arrebenta. Suposicao do design.
+const AFINADOR_CONFIRMA_CENTS := 600.0
 
 # --- Tocar a musica ---
 ## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.

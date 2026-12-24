@@ -1,127 +1,294 @@
 extends RefCounted
-## A tela do afinador mostra as pecas e as palavras do design em cada situacao.
+## As telas do afinador mostram as pecas e as palavras do design em cada situacao.
 
 const Conferidor := preload("res://testes/conferidor.gd")
 const Pecas := preload("res://desenho/pecas.gd")
+const Letra := preload("res://desenho/letra.gd")
 const Tela := preload("res://afinador/tela_do_afinador.gd")
+const Afinar := preload("res://afinador/afinar.gd")
+const Trava := preload("res://desenho/trava_de_clique.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Teclado := preload("res://testes/teclado_e_mouse.gd")
 const Estado := Tela.Estado
+const SOL := 0
+const RE := 1
+const LA := 2
+const MI := 3
 
 var _hora := 1.0
 
 
 func teste_pecas_do_afinador_existem(c: Conferidor) -> void:
-	var dados := Pecas.dados(Tela.PASTA)
+	var dados := Pecas.dados(Afinar.PASTA)
 	for peca in dados:
 		for camada in dados[peca]:
-			c.certo(ResourceLoader.exists("%s/%s.png" % [Tela.PASTA, camada.imagem]), "falta a imagem %s" % camada.imagem)
+			c.certo(ResourceLoader.exists("%s/%s.png" % [Afinar.PASTA, camada.imagem]), "falta a imagem %s" % camada.imagem)
 
 
-## Todas as cordas, grave e agudo: a seta, a cor e a ordem precisam dizer a mesma coisa.
-func na_arvore_grave_e_agudo_nas_quatro_cordas(c: Conferidor, raiz: Window) -> void:
+func teste_lugar_na_pista(c: Conferidor) -> void:
+	for quadro in [[350.0, LA, 104.6], [372.0, LA, 177.2], [432.0, LA, 624.0], [440.2, LA, 973.6], [262.0, RE, 281.1], [288.0, RE, 615.8], [580.0, MI, 250.0], [226.0, SOL, 1698.6], [770.0, MI, 1721.8]]:
+		var cents: float = Tela.Afinador.Notas.cents(quadro[0], Tela.Afinador.Notas.nota_para_hz(Tela.Afinador.CORDAS[quadro[1]].nota))
+		c.perto(960.0 + Afinar._lugar_na_pista(cents), quadro[2], 1.5, "%.1f Hz" % quadro[0])
+
+
+func na_arvore_abre_perguntando_a_corda(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	c.certo(tela._qual.visible and not tela._afinar.visible, "abre na escolha")
+	c.igual(tela.regras.corda, -1, "nenhuma escolhida")
+	c.igual(tela._qual.marcada(), LA, "o teclado comeca na La")
+	c.igual(tela._qual._agora.texto, "--", "sem som")
+	_tocar(tela, 350.0, 0.6)
+	c.igual(tela._qual._agora.texto, "350 Hz", "o que esta soando")
+	_tecla(raiz, KEY_RIGHT)
+	_tecla(raiz, KEY_RIGHT)
+	c.igual(tela._qual.marcada(), MI, "para na ultima")
+	_tecla(raiz, KEY_LEFT)
+	_tecla(raiz, KEY_ENTER)
+	c.certo(tela._afinar.visible and not tela._qual.visible, "Enter abre a corda")
+	c.igual(tela.regras.corda, LA, "a La")
+	tela.free()
+
+
+## Todas as cordas, para cima e para baixo: a seta, a cor e a ordem dizem a mesma coisa.
+func na_arvore_aumente_e_diminua_nas_quatro(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	for corda in 4:
-		for cents in [-60.0, 60.0]:
-			tela.regras.escolher_corda(corda)
-			_tocar(tela, cents, 0.45)
-			var nome: String = Tela.NOMES[corda]
+		var nome: String = Afinar.NOMES[corda]
+		for cents in [-350.0, -30.0, 30.0, 350.0]:
+			tela.regras.recomecar()
+			tela._escolher(corda)
+			_tocar(tela, _hz(corda, cents), 0.9)
 			var quando := "%s em %d cents" % [nome, cents]
 			var sobe: bool = cents < 0.0
-			c.igual(tela._estado.texto, "Grave" if sobe else "Agudo", quando)
-			c.certo(_ve(tela, "seta_%s_%s" % ["sobe" if sobe else "desce", nome]), quando + ": seta")
-			c.certo(not _ve(tela, "seta_%s_%s" % ["desce" if sobe else "sobe", nome]), quando + ": seta trocada")
-			c.certo(_ve(tela, "placa_" + nome) and _ve(tela, "violino_" + nome), quando + ": desenho da corda")
-			c.igual(_ve(tela, "ponteiro_grave"), sobe, quando + ": ponteiro")
-			c.igual(tela._ordem.cor, Tela.CORES[corda], quando + ": cor")
-			if corda < 3:
-				c.certo(("para cima" if sobe else "para baixo") in tela._ordem.texto, quando + ": ordem")
-			else:
-				c.certo(("como o relógio" if sobe else "ao contrário") in tela._ordem.texto, quando + ": ordem")
+			var longe := absf(cents) > 100.0
+			var t := tela._afinar
+			c.igual(t._palavra.texto, "Aumente" if sobe else "Diminua", quando)
+			var seta := ("seta_%s_" % ("subir" if sobe else "descer") if longe else "relogio_%s_" % ("como" if sobe else "contra")) + nome
+			c.igual(_visiveis(t._setas), [seta], quando + ": seta")
+			c.igual(_visiveis(t._violinos), [("cravelha_" if longe else "parafuso_") + nome], quando + ": desenho")
+			c.igual(_visiveis(t._icones), ["aumente" if sobe else "diminua"], quando + ": icone")
+			c.certo(("caracol" if sobe else "corpo") in t._ordem.texto if longe else ("como o relógio" if sobe else "contra o relógio") in t._ordem.texto, quando + ": " + t._ordem.texto)
+			c.igual(t._dica.texto.begins_with("É a "), longe, quando + ": a pergunta so de longe")
+			c.certo(t._falta.texto.begins_with("faltam" if sobe else "passou"), quando + ": " + t._falta.texto)
+			c.certo(t._alvos[corda].visible and t._certos[corda].visible and t._fichas[corda][1].visible, quando + ": cor da corda")
+			c.perto(t._pista.position.x, Afinar._lugar_na_pista(cents), 8.0, quando + ": fantasminha")
 	tela.free()
 
 
-## Som longe demais pode ser outra corda. Mandar apertar arrebentaria a corda.
-func na_arvore_longe_nao_manda_girar(c: Conferidor, raiz: Window) -> void:
+## Nos avisos nao ha seta nenhuma, e o Hz segue na tela.
+func na_arvore_avisos_sem_seta(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
-	_tocar(tela, 700.0, 1.0)
-	c.igual(tela.regras.estado, Estado.LONGE, "estado")
-	c.igual(tela._estado.texto, "Ouvindo", "palavra")
-	for peca in tela._pecas:
-		c.certo(not (peca.begins_with("seta_") and _ve(tela, peca)), "nao devia mostrar " + peca)
+	var t := tela._afinar
+	for caso in [
+		[294.0, "Parece a Ré", "294", "toque a Lá"], [270.0, "É a Lá?", "270", "faltam 170"], [660.0, "Parece a Mi", "660", "toque a Lá"],
+		[880.0, "É a Lá?", "880", "passou 440"], [220.0, "Duas cordas", "220", ""], [110.0, "É a Lá?", "110", "faltam 330"],
+	]:
+		tela.regras.recomecar()
+		tela._escolher(LA)
+		_tocar(tela, caso[0], 0.9)
+		c.igual([t._palavra.texto, t._numero.texto, t._falta.texto], caso.slice(1), "%.0f Hz" % caso[0])
+		c.igual(_visiveis(t._setas), [], "%.0f Hz: sem seta" % caso[0])
+		c.certo(t._tua.texto == "Tua corda" and t._interrogacao.visible, "%.0f Hz: numero aceso" % caso[0])
+	_tocar(tela, 0.0, 0.9)
+	c.igual([t._palavra.texto, t._tua.texto, t._numero.texto, t._falta.texto], ["Toque", "Último som", "110", ""], "sem som, o numero fica apagado")
+	c.igual(_visiveis(t._fantasminhas), ["dorme"], "e ele dorme")
+	_tocar(tela, 350.0, 0.9)
+	_tocar(tela, 350.0, 0.5, true)
+	c.igual([t._palavra.texto, t._tua.texto, _visiveis(t._setas)], ["Duas cordas", "Último som", []], "duas cordas")
 	tela.free()
 
 
-func na_arvore_do_sol_ao_fim(c: Conferidor, raiz: Window) -> void:
+func na_arvore_enter_confirma_e_a_pergunta_sai(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	tela._escolher(LA)
+	_tocar(tela, 350.0, 0.9)
+	c.igual(tela._afinar._dica.texto, "É a Lá? Toque a Ré: o número tem que mudar", "com a pergunta")
+	_tocar(tela, 0.0, 0.7)
+	_tocar(tela, 270.0, 0.9)
+	c.igual(tela._afinar._palavra.texto, "É a Lá?", "a mais de 6 meios-tons")
+	_tecla(raiz, KEY_ENTER)
+	_tocar(tela, 270.0, 0.9)
+	c.igual([tela._afinar._palavra.texto, tela._afinar._dica.texto], ["Aumente", "Empurre ela para dentro enquanto gira"], "depois do Enter")
+	tela.free()
+
+
+## Clicar na faixa vale o Enter, so quando ela pede Enter.
+func na_arvore_clique_na_faixa(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	_soltar_a_trava(tela)
+	var area: Button = tela._afinar._area_da_faixa
+	var lugares := [Vector2(60, 900), Vector2(960, 970), Vector2(1860, 1040)]
+	tela._escolher(LA)
+	for caso in [[0.0, Estado.SILENCIO], [294.0, Estado.OUTRA], [350.0, Estado.LONGE], [436.0, Estado.PERTO], [440.0, Estado.CERTO]]:
+		_tocar(tela, 0.0, 0.7)
+		_tocar(tela, caso[0], 0.9)
+		c.igual([tela.regras.estado, area.visible], [caso[1], false], "%.0f Hz" % caso[0])
+		var antes: Array = [tela.regras._apertou_enter.duplicate(), tela.regras.corda]
+		for onde in lugares:
+			Teclado.clique(raiz, onde)
+		c.igual([tela.regras._apertou_enter, tela.regras.corda, tela._pronto], antes + [null], "%.0f Hz: clicar nao faz nada" % caso[0])
+	for onde in lugares:
+		tela.regras.recomecar()
+		tela._escolher(LA)
+		_tocar(tela, 270.0, 1.0)
+		c.igual([area.visible, area.mouse_default_cursor_shape], [true, Control.CURSOR_POINTING_HAND], "a mao na pergunta")
+		Teclado.clique(raiz, onde)
+		_tocar(tela, 270.0, 0.5)
+		c.igual([tela.regras.estado, tela.regras.girar], [Estado.LONGE, Tela.Afinador.Girar.SUBIR], "clique confirma em %s" % onde)
+	for corda in 4:
+		tela._escolher(corda)
+		_tocar(tela, _hz(corda, 0.0), 1.8)
+	Teclado.clique(raiz, lugares[1])
+	c.certo(tela._pronto != null, "clique termina")
+	tela.free()
+
+
+## Quem clicou ou apertou Enter antes de ler a pergunta nao confirma nada.
+func na_arvore_sobra_nao_confirma(c: Conferidor, raiz: Window) -> void:
+	for clique in [false, true]:
+		var tela := _abrir(raiz)
+		_soltar_a_trava(tela)
+		tela._escolher(LA)
+		while tela.regras.estado != Estado.CONFIRMA:
+			_tocar(tela, 270.0, 1.0 / 60.0)
+		var apertar := func() -> void:
+			if clique:
+				Teclado.clique(raiz, Vector2(960, 970))
+			else:
+				_tecla(raiz, KEY_ENTER)
+		for i in 17:
+			apertar.call()
+			c.certo(not tela.regras._apertou_enter[LA] and tela.regras.girar == Tela.Afinador.Girar.NADA, "%d quadros depois da pergunta" % i)
+			_tocar(tela, 270.0, 1.0 / 60.0)
+		_tocar(tela, 270.0, 0.1)
+		apertar.call()
+		c.certo(tela.regras._apertou_enter[LA], "depois de 0,3 s vale")
+		tela.free()
+
+
+func na_arvore_nada_passa_sozinho_ate_o_fim(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	var fim := [0]
 	tela.terminou.connect(func(): fim[0] += 1)
-	c.igual(tela._ordem.texto, "Toque só a corda Sol, solta", "comeco")
-	_tocar(tela, 0.0, 0.5)
-	c.igual(tela._ordem.texto, "Agora vem a corda Ré", "Sol certa")
-	c.certo(_ve(tela, "ponteiro_certo") and _ve(tela, "ficha_sol_certa"), "desenho de certo")
-	for corda in 4:
-		c.igual(tela.regras.corda, corda, "corda da vez")
-		_tocar(tela, 0.0, 1.15, corda)
-		_tocar(tela, 0.0, 0.6, -1)
-	c.igual(tela._estado.texto, "Afinado", "fim")
-	c.certo(_ve(tela, "pronto_violinista") and _ve(tela, "pronto_sombra") and not _ve(tela, "botao_pular"), "desenho do fim")
-	c.igual(tela._numero.texto, "3", "contagem")
-	c.igual(fim[0], 0, "ainda contando")
+	for corda in [LA, MI, RE, SOL]:
+		tela._escolher(corda)
+		_tocar(tela, _hz(corda, 1.0), 1.8)
+		c.igual(tela.regras.corda, corda, "segue na mesma corda")
+		c.certo(tela._afinar._fichas[corda][5].visible, "ganhou o visto")
+		_tecla(raiz, KEY_ENTER)
+		if corda != SOL:
+			c.igual(tela._afinar._palavra.texto, "Afinada", "certo")
+			c.certo(tela._pronto == null, "Enter so termina com as quatro")
+	c.igual(tela._pronto != null, true, "Enter termina")
+	c.igual(tela._pronto._numero.texto, "3", "contagem")
 	for i in 200:
-		tela._process(1.0 / 60.0)
+		tela._pronto._process(1.0 / 60.0)
 	c.igual(fim[0], 1, "avisa uma vez que terminou")
 	tela.free()
 
 
-func na_arvore_esc_espaco_e_sem_microfone(c: Conferidor, raiz: Window) -> void:
+## O jogo usa o cenario para escurecer os lados numa janela larga.
+func na_arvore_janela_larga(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	var cenario: Sprite2D = tela.get_node("fundo").get_child(0)
+	var fim := cenario.position.x + cenario.texture.get_width()
+	c.certo(cenario.position.x < -200.0 and fim > 2120.0, "o cenario passa dos lados")
+	c.certo(Tela.CENARIO.position.x == cenario.position.x and absf(Tela.CENARIO.end.x - fim) <= 1.0, "e o escuro acaba junto: %.0f" % fim)
+	tela.free()
+
+
+func na_arvore_tudo_certo(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	for corda in 4:
+		tela._escolher(corda)
+		_tocar(tela, _hz(corda, 0.0), 1.8)
+	c.igual([tela._afinar._palavra.texto, tela._afinar._falta.texto], ["Tudo certo", "certo"], "a ultima ganhou o visto")
+	_tocar(tela, 0.0, 1.5)
+	c.igual(tela._afinar._palavra.texto, "Tudo certo", "fica depois que o som para")
+	_tecla(raiz, KEY_LEFT)
+	c.igual(tela.regras.corda, LA, "a seta confere outra")
+	tela.free()
+
+
+func na_arvore_esc_e_setas(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	var saidas := [0]
 	tela.saiu.connect(func(): saidas[0] += 1)
-	_tecla(raiz, KEY_SPACE)
-	c.igual(tela.regras.corda, 1, "Espaco pula a corda")
 	_tecla(raiz, KEY_ESCAPE)
-	c.igual(saidas[0], 1, "Esc sai")
+	c.igual(saidas[0], 1, "Esc sai da escolha")
+	tela._escolher(SOL)
+	_tecla(raiz, KEY_LEFT)
+	c.igual(tela.regras.corda, SOL, "nao da a volta")
+	_tecla(raiz, KEY_RIGHT)
+	c.igual(tela.regras.corda, RE, "seta troca sem confirmar")
+	_tecla(raiz, KEY_ESCAPE)
+	c.igual(saidas[0], 2, "Esc sai de afinar")
+	tela.free()
+
+
+func na_arvore_mouse(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	_soltar_a_trava(tela)
+	Teclado.clique(raiz, Vector2(1660, 500))
+	c.igual(tela.regras.corda, MI, "clique no cartao Mi")
+	for corda in [SOL, RE, LA, MI, RE]:
+		Teclado.clique(raiz, Vector2(555 + 382 * corda, 98), corda % 2 == 1)
+		c.igual(tela.regras.corda, corda, "clique na ficha")
+	var saidas := [0]
+	tela.saiu.connect(func(): saidas[0] += 1)
+	Teclado.clique(raiz, Vector2(190, 98))
+	c.igual(saidas[0], 1, "Menu")
+	tela.free()
+
+
+func na_arvore_sem_microfone(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
 	tela.microfone.estado = Microfone.Estado.SEM_MICROFONE
 	tela._process(0.016)
-	c.igual(tela._ordem.texto, "Nenhum microfone ligado", "aviso")
-	tela.free()
-
-
-## Nenhuma frase pode passar da borda direita da faixa.
-## Quem clica depressa em Pular manda cliques duplos, e cada um pula uma corda.
-func na_arvore_cliques_rapidos_em_pular(c: Conferidor, raiz: Window) -> void:
-	var tela := _abrir(raiz)
-	var pular := Vector2(1690, 115)
-	for i in 3:
-		Teclado.clique(raiz, pular, i % 2 == 1)
-		c.igual(tela.regras.corda, i + 1, "depois de %d cliques" % (i + 1))
-	tela.free()
-
-
-func na_arvore_frases_cabem_na_faixa(c: Conferidor, raiz: Window) -> void:
-	var tela := _abrir(raiz)
-	for corda in 4:
-		for cents in [-60.0, 60.0, 700.0, 0.0]:
-			tela.regras.recomecar()
-			tela.regras.escolher_corda(corda)
-			_tocar(tela, cents, 0.4)
-			_cabe(c, tela)
-	for problema in Microfone.Estado.values():
-		tela.regras.recomecar()
-		tela.microfone.estado = problema
+	c.igual(tela._qual._ouvindo.texto, "Nenhum microfone ligado", "na escolha")
+	tela._escolher(LA)
+	for i in 40:
 		tela._process(0.016)
-		_cabe(c, tela)
-	tela.regras.estado = Estado.TUDO_AFINADO
-	tela.atualizar()
-	_cabe(c, tela)
+	c.igual([tela._afinar._ordem.texto, tela._afinar._dica.texto], ["Nenhum microfone ligado", "Confira o microfone e tente de novo"], "afinando")
+	c.igual(tela._afinar._numero.texto, "--", "nunca ouviu nada")
 	tela.free()
 
 
-func _cabe(c: Conferidor, tela: Tela) -> void:
-	for letra in [tela._ordem, tela._dica]:
-		var largura: float = tela.Letra.FONTE.get_string_size(letra.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 1000).x * letra.tamanho / 1000.0
-		c.certo(letra.position.x + largura < 815.0 * Tela.K, "nao cabe na faixa: " + letra.texto)
+## Nenhuma frase passa da borda, nem o numero sai da caixa, em nenhuma corda.
+func na_arvore_tudo_cabe(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	var t := tela._afinar
+	tela._escolher(SOL)
+	for corda in 4:
+		tela.regras.corda = corda
+		for estado in Estado.values():
+			for cents in [-2400.0, -350.0, -30.0, 30.0, 350.0, 1800.0]:
+				for confirmada in [false, true]:
+					for outra in 4:
+						tela.regras._confirmadas[corda] = confirmada
+						tela.regras.parece_a_corda = outra
+						tela.regras.estado = estado
+						tela.regras.cents = cents
+						tela.regras.hz = _hz(corda, cents)
+						t.mostrar(1.0)
+						_cabe(c, t._ordem, 1865.0)
+						_cabe(c, t._dica, 1865.0)
+						_cabe(c, t._palavra, 700.0)
+						_cabe(c, t._hz, 760.0)
+						c.certo(t._numero.position.x > 50.0, "numero fora da caixa: " + t._numero.texto)
+						c.certo(Letra.largura(t._falta.texto, t._falta.tamanho) < 490.0, "nao cabe: " + t._falta.texto)
+	for problema in Tela.PROBLEMAS.values():
+		tela.regras.estado = Estado.SILENCIO
+		t.problema = problema
+		t.mostrar(1.0)
+		_cabe(c, t._ordem, 1865.0)
+		tela._qual.mostrar(0.0, problema)
+		_cabe(c, tela._qual._ouvindo, 1500.0)
+	tela.free()
+
+
+func _cabe(c: Conferidor, letra: Letra, ate: float) -> void:
+	c.certo(letra.position.x + Letra.largura(letra.texto, letra.tamanho) < ate, "nao cabe: " + letra.texto)
 
 
 func _abrir(raiz: Window) -> Tela:
@@ -133,18 +300,26 @@ func _abrir(raiz: Window) -> Tela:
 	return tela
 
 
-## corda = -1 e silencio. Sem dizer a corda, toca a da vez.
-func _tocar(tela: Tela, cents: float, segundos: float, corda := -2) -> void:
-	var qual: int = tela.regras.corda if corda == -2 else corda
-	var hz := 0.0 if qual < 0 else 440.0 * pow(2.0, (tela.regras.CORDAS[qual].nota - 69) / 12.0 + cents / 1200.0)
+func _soltar_a_trava(tela: Tela) -> void:
+	for filho in tela.get_children():
+		if filho is Trava:
+			filho.aberta_ha = 1.0
+
+
+func _hz(corda: int, cents: float) -> float:
+	return 440.0 * pow(2.0, (Tela.Afinador.CORDAS[corda].nota - 69) / 12.0 + cents / 1200.0)
+
+
+## hz = 0 e silencio.
+func _tocar(tela: Tela, hz: float, segundos: float, duas := false) -> void:
 	for i in roundi(segundos * 60.0):
 		_hora += 1.0 / 60.0
-		tela.microfone.leitura = {"hora": _hora, "hz": hz}
+		tela.microfone.leitura = {"hora": _hora, "hz": hz, "duas": duas}
 		tela._process(1.0 / 60.0)
 
 
-func _ve(tela: Tela, peca: String) -> bool:
-	return tela._pecas[peca].visible
+func _visiveis(nos: Dictionary) -> Array:
+	return nos.keys().filter(func(q): return nos[q].visible)
 
 
 func _tecla(raiz: Window, qual: Key) -> void:

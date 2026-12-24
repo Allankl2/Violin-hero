@@ -71,7 +71,8 @@ func _montar() -> void:
 	var botoes := HBoxContainer.new()
 	for i in 4:
 		_botao(Button.new(), Afinador.CORDAS[i].nome, func(): _afinador.escolher_corda(i), botoes)
-	_botao(Button.new(), "Recomeçar", func(): _afinador.recomecar(), botoes)
+	_botao(Button.new(), "É esta corda", _afinador.confirmar, botoes)
+	_afinador.escolher_corda(0)
 	esquerda.add_child(botoes)
 
 	_botao(_medir, "Medir o atraso (6 assobios, sem fone e sem tocar)", _sessao.medir, direita)
@@ -122,7 +123,7 @@ func _process(_delta: float) -> void:
 	else:
 		_nota.text = Notas.nome(l.nota)
 		_detalhe.text = "%.1f Hz, %+d cents, volume %d dB, certeza %d%%" % [l.hz, roundi(l.cents), l.volume_db, l.certeza * 100]
-	_afinador.ler(l.hora, l.hz)
+	_afinador.ler(l.hora, l.hz, l.duas)
 	_mostrar_afinador()
 	_medir.disabled = _sessao.medindo or _mic.estado != Microfone.Estado.OUVINDO
 	if _sessao.medindo:
@@ -133,20 +134,20 @@ func _mostrar_afinador() -> void:
 	var a := _afinador
 	var fala := ""
 	match a.estado:
-		Afinador.Estado.OUVINDO:
+		Afinador.Estado.SILENCIO:
 			fala = "toque a corda solta"
-		Afinador.Estado.GRAVE:
-			fala = "grave, estique a corda (%d cents)" % roundi(a.cents)
-		Afinador.Estado.AGUDO:
-			fala = "agudo, afrouxe a corda (+%d cents)" % roundi(a.cents)
-		Afinador.Estado.CERTO:
-			fala = "certo, segure"
-		Afinador.Estado.LONGE:
-			fala = "longe demais, não gire nada"
-			if a.parece_a_corda >= 0:
-				fala += ". Parece a corda " + a.CORDAS[a.parece_a_corda].nome
-		Afinador.Estado.TUDO_AFINADO:
-			fala = "tudo afinado"
+		Afinador.Estado.PERTO, Afinador.Estado.LONGE:
+			fala = "%s a corda (%+d cents)" % ["estique" if a.mandou == Afinador.Girar.SUBIR else "afrouxe", roundi(a.cents)]
+		Afinador.Estado.CERTO, Afinador.Estado.TUDO:
+			fala = "certo"
+		Afinador.Estado.OUTRA:
+			fala = "não gire nada. Parece outra corda"
+		Afinador.Estado.CONFIRMA:
+			fala = "longe demais, não gire nada (%+d cents)" % roundi(a.cents)
+		Afinador.Estado.DUAS:
+			fala = "duas cordas juntas"
+		Afinador.Estado.PAROU:
+			fala = "o som não mudou"
 	_afinar.text = "Afinador, corda %s (%.1f Hz): %s" % [a.nome_da_corda(), a.hz_certo(), fala]
 
 
