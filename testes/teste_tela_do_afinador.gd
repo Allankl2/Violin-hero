@@ -23,7 +23,7 @@ func na_arvore_grave_e_agudo_nas_quatro_cordas(c: Conferidor, raiz: Window) -> v
 	for corda in 4:
 		for cents in [-60.0, 60.0]:
 			tela.regras.escolher_corda(corda)
-			_tocar(tela, cents, 0.3)
+			_tocar(tela, cents, 0.45)
 			var nome: String = Tela.NOMES[corda]
 			var quando := "%s em %d cents" % [nome, cents]
 			var sobe: bool = cents < 0.0
