@@ -13,6 +13,7 @@ const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
 const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
 const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
+const ProvaDoMicrofone := preload("res://microfone/prova.gd")
 
 const QUADRO := Vector2(1920, 1080)
 
@@ -22,6 +23,9 @@ var _lados := Node2D.new()
 
 
 func _ready() -> void:
+	if not ProvaDoMicrofone.pedido().is_empty():
+		add_child(ProvaDoMicrofone.new(ProvaDoMicrofone.pedido()))
+		return
 	_lados.z_index = 1
 	_lados.draw.connect(_escurecer_os_lados)
 	add_child(_lados)

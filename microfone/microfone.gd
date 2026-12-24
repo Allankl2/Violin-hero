@@ -63,6 +63,7 @@ var _lista := PackedStringArray()
 var _em_uso := PADRAO
 var _experimentado := ""
 var _abre_em := 0.0
+var _provando := false
 var _linha: Thread
 var _trava := Mutex.new()
 var _parar := false
@@ -165,6 +166,14 @@ func _abrir() -> void:
 	_abre_em = 0.0
 	_desde_a_tentativa = 0.0
 	_em_uso = _qual_ligar(_lista)
+	if entrada.precisa_provar(_em_uso):
+		_provando = true
+		entrada.provar(_em_uso)
+		return
+	_abrir_ja()
+
+
+func _abrir_ja() -> void:
 	entrada.escolher(_em_uso)
 	if entrada.ligar() != OK:
 		# Sem desligar, o Godot acha que ja esta ligado e nao tenta mais.
@@ -185,6 +194,9 @@ func _abrir() -> void:
 
 func _fechar() -> void:
 	_abre_em = 0.0
+	if _provando:
+		_provando = false
+		entrada.parar_a_prova()
 	if _linha:
 		_trava.lock()
 		_parar = true
@@ -231,6 +243,11 @@ func texto_do_estado() -> String:
 	match estado:
 		Estado.SEM_MICROFONE:
 			return "Nenhum microfone encontrado. Ligue um microfone no computador e tente de novo."
+		Estado.NEGADO when preso():
+			return ("O Windows não abriu o microfone padrão dele, e o jogo precisa passar por esse para chegar no que você escolheu. "
+					+ "Feche outros programas que usam o microfone ou, no Windows, troque o padrão em Configurações, Sistema, Som, Entrada."
+					if entrada.escolhido() == PADRAO else
+					"O microfone de antes parou de abrir e prendeu o jogo. Feche o jogo e abra de novo.")
 		Estado.NEGADO:
 			return ("O computador não deixou o jogo usar o microfone. No Windows, abra Configurações, "
 					+ "Privacidade e segurança, Microfone, e ligue o acesso para aplicativos da área de trabalho. "
@@ -274,14 +291,32 @@ func _process(delta: float) -> void:
 		_abre_em -= delta
 		if _abre_em <= 0.0:
 			_abrir()
+	if _provando:
+		_ver_a_prova()
 	if _linha:
 		_vigiar()
 		_entregar()
-	if estado in [Estado.NEGADO, Estado.DESCONECTADO]:
+	if estado in [Estado.NEGADO, Estado.DESCONECTADO] and not _provando:
 		_desde_a_tentativa += delta
 		if _desde_a_tentativa >= TENTA_DE_NOVO_S:
 			_fechar()
 			_abrir()
+
+
+func _ver_a_prova() -> void:
+	var foi: int = entrada.como_foi_a_prova()
+	if foi == Entrada.Prova.ESPERANDO:
+		return
+	_provando = false
+	if foi == Entrada.Prova.ABRE:
+		_abrir_ja()
+	else:
+		_mudar(Estado.DESCONECTADO)
+
+
+## O Godot nao saiu do microfone de antes, que nao abre mais. Nenhum outro liga.
+func preso() -> bool:
+	return estado == Estado.NEGADO and entrada.escolhido() != _em_uso
 
 
 ## Ve se algum microfone entrou ou saiu. Se o escolhido sumiu, ouve pelo padrao; quando
@@ -304,6 +339,9 @@ func _vigiar() -> void:
 	var vivo := _ultimo_som_vivo_us
 	_trava.unlock()
 	var agora: int = entrada.agora_us()
+	# O Godot recem-aberto, no Linux, as vezes ignora a primeira troca.
+	if chegou > _ligou_us and entrada.escolhido() != _em_uso:
+		entrada.escolher(_em_uso)
 	var espera := LIGA_S if chegou <= _ligou_us else PAROU_S
 	if agora - chegou > espera * 1e6:
 		_mudar(Estado.DESCONECTADO)

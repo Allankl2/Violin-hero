@@ -5,6 +5,8 @@ const Conferidor := preload("res://testes/conferidor.gd")
 const Falsa := preload("res://testes/entrada_falsa.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Canais := preload("res://microfone/canais.gd")
+const Entrada := preload("res://microfone/entrada_do_computador.gd")
+const Prova := preload("res://microfone/prova.gd")
 const Violino := preload("res://testes/violino_simulado.gd")
 const Opcoes := preload("res://microfone/opcoes_do_som.gd")
 const Estado := Microfone.Estado
@@ -180,11 +182,11 @@ func teste_experimentar_sem_guardar(c: Conferidor) -> void:
 func teste_som_do_anterior_nao_vale(c: Conferidor) -> void:
 	var m := _novo("anterior")
 	m.ligar()
-	m.entrada.atual = "Webcam"
+	m.entrada.de_verdade = "Webcam"
 	m.entrada.passar(0.3, _barulho(0.3, 0.5))
 	m._process(0.016)
 	c.igual([m.estado, m.nivel()], [Estado.LIGANDO, 0.0], "ainda e o som do anterior")
-	m.entrada.atual = "Default"
+	m.entrada.de_verdade = "Default"
 	m.entrada.passar(0.1, _barulho(0.1, 0.5))
 	m._process(0.016)
 	c.igual([m.estado, m.nivel() > 0.99], [Estado.OUVINDO, true], "agora e o novo")
@@ -326,3 +328,84 @@ func teste_silencio_total_e_mudo(c: Conferidor) -> void:
 	m._process(0.016)
 	c.igual(m.estado, Estado.OUVINDO, "quando chega som")
 	_acabar(m)
+
+
+## No Windows, o Godot fica preso no microfone que nao abre. O jogo prova antes de trocar.
+func teste_um_que_nao_abre_nao_estraga_os_outros(c: Conferidor) -> void:
+	for prova in [false, true]:
+		var m := _novo("nao_abre")
+		m.entrada.nomes = PackedStringArray(["Default", "Quebrado", "USB"])
+		m.entrada.nao_abrem = PackedStringArray(["Quebrado"])
+		m.entrada.prova = prova
+		m.ligar()
+		m.entrada.passar(0.1, _barulho(0.1))
+		m._process(0.016)
+		m.escolher("Quebrado")
+		m._process(0.016)
+		m.entrada.passar(3.1)
+		m._process(0.016)
+		c.igual(m.estado, Estado.DESCONECTADO, "o que nao abre")
+		m.escolher("USB")
+		m._process(0.016)
+		m.entrada.passar(0.1, _barulho(0.1))
+		m._process(0.016)
+		if prova:
+			c.igual([m.estado, m.nome_atual(), m.entrada.escolhido()], [Estado.OUVINDO, "USB", "USB"], "o bom, depois dele")
+		else:
+			c.certo(m.estado == Estado.NEGADO and m.preso(), "sem a prova, o Godot fica preso")
+			c.certo("abra de novo" in m.texto_do_estado(), "e o jogo diz o que fazer: " + m.texto_do_estado())
+		_acabar(m)
+
+
+func teste_prova_de_novo_o_que_nao_abria(c: Conferidor) -> void:
+	var m := _novo("prova_de_novo")
+	m.entrada.prova = true
+	m.entrada.nao_abrem = PackedStringArray(["USB"])
+	m.opcoes.guardar_microfone("USB")
+	m.ligar()
+	c.igual(m.estado, Estado.LIGANDO, "provando")
+	m._process(0.016)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.DESCONECTADO, "Default"], "nao abre, e o Godot segue solto")
+	m.entrada.nao_abrem.clear()
+	m._process(Microfone.TENTA_DE_NOVO_S)
+	m._process(0.016)
+	m.entrada.passar(0.1, _barulho(0.1))
+	m._process(0.016)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "quando passa a abrir, o jogo volta sozinho")
+	# Ja esta nele: abrir outra tela nao prova de novo.
+	var antes: int = m.entrada.provados.size()
+	m.ligar()
+	c.igual(m.entrada.provados.size(), antes, "sem prova a toa")
+	_acabar(m)
+
+
+func teste_padrao_que_nao_abre(c: Conferidor) -> void:
+	var m := _novo("padrao")
+	m.entrada.prova = true
+	m.entrada.nao_abrem = PackedStringArray(["Default"])
+	m.opcoes.guardar_microfone("USB")
+	m.ligar()
+	m._process(0.016)
+	c.certo(m.estado == Estado.NEGADO and m.preso(), "o Godot nao sai do padrao")
+	c.certo("microfone padrão" in m.texto_do_estado(), "diz que o problema e o padrao: " + m.texto_do_estado())
+	_acabar(m)
+
+
+## Quem prova espera o Godot passar para o microfone, e so entao conta o que chega.
+func teste_o_processo_que_prova(c: Conferidor) -> void:
+	for caso in [["USB", [], Entrada.SAIU_ABRE], ["Quebrado", ["Quebrado"], Entrada.SAIU_NAO_ABRE], ["USB", ["Default"], Entrada.SAIU_NAO_ABRE]]:
+		var p := Prova.new(caso[0])
+		p.entrada = Falsa.new()
+		p.entrada.nao_abrem = PackedStringArray(caso[1])
+		# Sobra do padrao, antes da troca.
+		p.entrada.fila = _barulho(0.05)
+		p.entrada.escolher(caso[0])
+		p.entrada.ligar()
+		c.igual(p.conferir(0), 0, "o que sobrou do outro nao conta")
+		if p.entrada.ligado:
+			p.entrada.fila = _barulho(0.05)
+		var saida := 0
+		for agora in [400, 4100]:
+			saida = saida if saida != 0 else p.conferir(agora)
+		c.igual(saida, caso[2], "%s, sem abrir: %s" % [caso[0], caso[1]])
+		p.free()
