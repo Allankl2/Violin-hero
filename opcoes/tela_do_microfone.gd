@@ -132,8 +132,10 @@ func _qual_painel() -> Painel:
 		return Painel.NENHUM
 	if _saiu(_testando):
 		return Painel.SAIU
+	# Preso no padrao do Windows, que nao abre: quem resolve e a pagina de som, e nao a
+	# permissao.
 	if e == Microfone.Estado.NEGADO:
-		return Painel.BLOQUEADO
+		return Painel.SEM_SOM if microfone.preso() else Painel.BLOQUEADO
 	if e == Microfone.Estado.OUVINDO:
 		return Painel.OUVINDO if _agora - _ouviu < OUVI_S else Painel.TOQUE
 	if e == Microfone.Estado.DESCONECTADO or (e == Microfone.Estado.MUDO and _agora - _trocou >= LIGANDO_S):

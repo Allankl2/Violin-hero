@@ -66,6 +66,25 @@ func teste_nome_que_nao_cabe(c: Conferidor) -> void:
 	c.igual(TelaDoMicrofone._em_linhas("muito comprido ".repeat(20), 45.5, 690.0).size(), 2, "nunca passa de duas")
 
 
+## Cada parte do jogo le o arquivo na hora em que abre. Uma nao pode apagar o que a outra
+## guardou depois disso.
+func teste_uma_copia_nao_apaga_a_outra(c: Conferidor) -> void:
+	for arquivo in [ARQUIVO, DO_SOM]:
+		DirAccess.remove_absolute(arquivo)
+	var do_jogo := Opcoes.new(ARQUIVO)
+	Opcoes.new(ARQUIVO).guardar_susto(Opcoes.Susto.SEM)
+	do_jogo.guardar_ultima_musica("frere_jacques")
+	var lidas := Opcoes.new(ARQUIVO)
+	c.igual([lidas.susto(), lidas.ultima_musica()], [Opcoes.Susto.SEM, "frere_jacques"], "o susto fica")
+	var na_musica := OpcoesDoSom.new(DO_SOM)
+	OpcoesDoSom.new(DO_SOM).guardar_microfone(USB)
+	na_musica.guardar_atraso("fone", 0.09)
+	var do_som := OpcoesDoSom.new(DO_SOM)
+	c.igual([do_som.microfone(), do_som.atraso("fone")], [USB, 0.09], "o microfone fica")
+	for arquivo in [ARQUIVO, DO_SOM]:
+		DirAccess.remove_absolute(arquivo)
+
+
 func na_arvore_opcoes_com_teclado_e_mouse(c: Conferidor, raiz: Window) -> void:
 	DirAccess.remove_absolute(ARQUIVO)
 	var tela := _abrir_opcoes(raiz, _microfone([REALTEK]))
@@ -166,6 +185,9 @@ func na_arvore_o_que_o_painel_diz(c: Conferidor, raiz: Window) -> void:
 	c.igual(agora.call(Estado.OUVINDO, -80.0, 1.0), Painel.TOQUE, "2 s depois do ultimo som")
 	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.BLOQUEADO, "o Windows nao deixou")
 	c.igual(agora.call(Estado.DESCONECTADO, -120.0, 0.1), Painel.SEM_SOM, "esta na lista e nao manda nada")
+	m._em_uso = USB
+	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.SEM_SOM, "preso no padrao, que nao abre")
+	m._em_uso = Microfone.PADRAO
 	# Emudeceu depois de ouvir: ja diz.
 	Teclado.tecla(raiz, KEY_DOWN)
 	c.igual(tela._painel, Painel.LIGANDO, "outro microfone comeca do zero")
