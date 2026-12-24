@@ -107,10 +107,12 @@ func teste_barra_da_plateia(c: Conferidor) -> void:
 	c.igual([p.plateia, p.perto()], [32, Placar.Plateia.PERTO], "perto")
 	p.contar(Estado.ERROU)
 	c.igual(p.perto(), Placar.Plateia.QUASE, "quase")
-	for i in 5:
+	for i in 4:
 		p.contar(Estado.ERROU)
-	c.igual([p.plateia, p.perdeu()], [10, false], "ultima chance")
+	c.igual(p.plateia, 2, "um erro antes de zerar")
 	p.contar(Estado.ERROU)
+	c.igual([p.plateia, p.perdeu()], [2, false], "ultima chance: a barra fica onde estava")
+	p.contar(Estado.ACERTOU)
 	p.contar(Estado.ERROU)
 	c.igual([p.plateia, p.perdeu()], [0, true], "a chance e uma so")
 	for i in 60:
