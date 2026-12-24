@@ -26,6 +26,8 @@ const ENTRE_CARTAZES := 596.0
 const RETRATO := Rect2(21, 21, 514, 427)
 const BOTAO_MENU := Rect2(31, 54, 334, 120)
 
+## Pasta da musica que vem escolhida. Sem ela, a primeira.
+var ultima := ""
 var _escolhas := Escolhas.new()
 
 
@@ -48,7 +50,7 @@ func _ready() -> void:
 	add_child(menu)
 	add_child(_escolhas)
 	_escolhas.apertou.connect(func(qual: int): escolheu.emit("res://musicas/" + MUSICAS[qual].pasta))
-	_escolhas.escolher(0)
+	_escolhas.escolher(maxi(0, MUSICAS.find_custom(func(m): return m.pasta == ultima)))
 
 
 func _cartaz(qual: int) -> void:

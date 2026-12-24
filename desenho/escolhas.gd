@@ -46,7 +46,8 @@ func escolhido() -> int:
 	return -1
 
 
-## Botao invisivel, por cima do desenho.
+## Botao invisivel, por cima do desenho. O segundo clique do clique duplo nao conta: a tela
+## ja trocou, e ele cairia no que veio parar embaixo do mouse.
 static func botao(nome: String, onde: Rect2) -> Button:
 	var b := Button.new()
 	b.flat = true
@@ -54,6 +55,9 @@ static func botao(nome: String, onde: Rect2) -> Button:
 	b.size = onde.size
 	b.accessibility_name = nome
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.double_click:
+			b.accept_event())
 	return b
 
 
