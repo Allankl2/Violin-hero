@@ -173,6 +173,8 @@ O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simu
 - **O violino, e não a música:** com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
 
+**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. O desenho dessa tela ainda falta aprovar.
+
 **Sugestão:** o som é analisado no próprio computador, sem gravar nem enviar nada.
 
 **Em aberto:** o quarto dedo soa igual à próxima corda solta, então só pelo som o jogo não sabe a corda usada. As três músicas de agora não usam esse dedo.
