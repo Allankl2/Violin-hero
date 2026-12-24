@@ -107,9 +107,10 @@ func _process(delta: float) -> void:
 	_escrever_o_som()
 
 
-## A medida vale para estes aparelhos: ligar outro fone muda o texto.
+## O nome e sempre o de quem mexe a barrinha: se o escolhido foi desligado, o automatico ouve
+## no lugar dele. A medida vale para estes aparelhos: ligar outro fone muda o texto.
 func _escrever_o_som() -> void:
-	var nome := microfone.escolhido()
+	var nome := Microfone.PADRAO if microfone.falta_o_escolhido() else microfone.escolhido()
 	_nome_do_microfone.texto = "Automático" if nome == Microfone.PADRAO else Letra.caber(Microfone.partes_do_nome(nome)[0], 45.5, NOME_DO_MICROFONE)
 	var atraso := microfone.opcoes.atraso(microfone.chave_do_atraso())
 	_atraso.texto = "ainda não medido" if atraso < 0.0 else "%d ms, certo" % roundi(atraso * 1000.0)
