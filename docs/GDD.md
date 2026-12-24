@@ -69,7 +69,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 - A barra da plateia vai de 0 a 100 e começa em 70.
 - As 4 primeiras notas não descontam.
-- Há uma última chance por música: o primeiro erro que zeraria a barra deixa ela onde está. O seguinte que zerar faz perder.
+- Há uma última chance por música: na primeira vez que chegaria a zero, a barra para em 10.
 - Em zero, a pessoa perde. O que acontece depende do nível de susto escolhido em Opções.
 
 | Nível de susto | Plateia | Quando perde |
