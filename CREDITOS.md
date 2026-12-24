@@ -17,3 +17,7 @@ Sons: MuseScore_General, de S. Christian Collins, e Fluid R3, de Frank Wen (lice
 ## Fonte
 
 Germania One, de John Vargas Beltrán, sob a SIL Open Font License 1.1. O texto da licença entra em `licencas/` junto com o arquivo da fonte.
+
+## Motor do jogo
+
+Godot Engine, licença MIT. O texto da licença precisa ir junto com o jogo exportado.

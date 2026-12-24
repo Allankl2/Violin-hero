@@ -17,9 +17,11 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 **Decidido**
 
 - É um jogo de ritmo tocado com um violino de verdade perto do microfone.
-- É focado em computador e roda no navegador, sem instalar nada.
+- É um programa instalado no computador, feito em Godot. Não roda no navegador.
 - Serve para todos os níveis e começa pelo iniciante. Vai ter música fácil e música difícil.
 - Tem clima de terror: quem toca mal é pego.
+
+**Sugestão:** usar o Godot 4.7, que a equipe já usa, e começar pelo Windows.
 
 **Em aberto:** a idade mínima do público.
 
@@ -164,7 +166,7 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 ## O que o computador precisa ouvir
 
-O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simulado.
+O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simulado, numa página de teste. No Godot, essa parte precisa ser refeita e medida de novo.
 
 - **A nota certa:** uma por vez. As três músicas vão do Lá grave (220 Hz) ao Fá sustenido agudo (740 Hz), e o afinador desce até 196 Hz.
 - **A mesma nota repetida:** a Estrelinha repete quase tudo em pares. O jogo precisa perceber cada novo toque do arco.
@@ -194,6 +196,7 @@ O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simu
 | Risco | O que se sabe | O que fazer |
 | --- | --- | --- |
 | O computador não ouvir bem com a música tocando | Só há teste simulado, e o volume pesa muito | Testar com violino antes de programar a tela de tocar |
+| O reconhecimento da nota não funcionar tão bem no Godot | Hoje ele só existe numa página de teste | Refazer e provar no Godot logo no começo, com os mesmos sons da página |
 | Terror num jogo que pode atrair crianças | O [guia de classificação de 2025](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/classind-audio-visual-2025-vs-10-nova-faixa.pdf) trata presença de sangue na faixa de 12 anos e medo leve na de 10. A [lei de proteção de crianças na internet](https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm) também alcança jogos que elas provavelmente acessem | Definir a idade do público e fazer a classificação antes de publicar. A mancha de sangue pode sair, se for preciso |
 | Luzes que piscam | A regra das telas é nada piscar, com no máximo 3 trocas por segundo | Conferir em cada animação |
 | Pouco tempo para ler a nota | A pessoa vê 3,3 segundos à frente na Estrelinha, 2,0 no Frère Jacques e 1,7 na Ode | Testar com iniciante |

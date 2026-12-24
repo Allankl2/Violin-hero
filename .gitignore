@@ -3,13 +3,18 @@
 .env.*
 *.pem
 *.key
+export_credentials.cfg
 
-# Dependências e arquivos gerados
-node_modules/
-dist/
-build/
-builds/
+# Godot
 .godot/
+.import/
+*.translation
+
+# Jogo exportado
+/build/
+/builds/
+*.exe
+*.pck
 
 # Python
 __pycache__/

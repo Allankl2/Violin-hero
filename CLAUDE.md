@@ -8,7 +8,8 @@
 
 ## O que vale
 
-- O jogo é para computador e roda no navegador. Não há versão para celular.
+- O jogo é um programa de computador feito em Godot. Não roda no navegador e não há versão para celular.
+- Sugestão: Godot 4.7 em GDScript, começando pelo Windows.
 - `docs/GDD.md` é **cópia** do GDD oficial. Mudança de regra é feita no oficial e copiada para cá.
 - Cada item do GDD é Decidido, Sugestão ou Em aberto. Não trate sugestão como decisão.
 - Tela nova só vira código depois de aprovada.
