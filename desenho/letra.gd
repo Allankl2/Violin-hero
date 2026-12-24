@@ -22,9 +22,6 @@ var cor := Color.WHITE:
 			queue_redraw()
 var tamanho := 40.0
 var lado := Lado.ESQUERDA
-## Contorno por fora da letra. Zero = sem contorno.
-var contorno := 0
-var cor_do_contorno := Color.BLACK
 
 static var _fonte: FontVariation
 
@@ -46,30 +43,28 @@ static func fonte() -> FontVariation:
 	return _fonte
 
 
-func largura() -> float:
-	return _ate(texto.length())
-
-
-## Largura do comeco do texto, com "quantas" letras. Medida na letra normal: engrossar
-## no Godot tambem afasta as letras, e no design nao.
-func _ate(quantas: int) -> float:
-	return FONTE.get_string_size(texto.left(quantas), HORIZONTAL_ALIGNMENT_LEFT, -1, MEDIDA).x * tamanho / MEDIDA
-
-
 func _draw() -> void:
+	escrever(self, Transform2D.IDENTITY, texto, tamanho, cor, lado)
+
+
+## Escreve dentro do _draw de outro desenho. "onde" leva a linha de base para o lugar.
+static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho_: float, cor_: Color, lado_ := Lado.MEIO) -> void:
 	# Engrossar empurra a letra para cima e para a direita. Aqui ela volta.
-	var volta := tamanho * GROSSURA / 32.0
+	var volta := tamanho_ * GROSSURA / 32.0
 	var x := -volta
-	if lado == Lado.MEIO:
-		x -= largura() / 2.0
-	elif lado == Lado.DIREITA:
-		x -= largura()
-	var inteiro := maxi(1, roundi(tamanho))
-	var escala := Vector2.ONE * tamanho / inteiro
-	for vez in (["contorno", "letra"] if contorno > 0 else ["letra"]):
-		for i in texto.length():
-			draw_set_transform(Vector2(x + _ate(i), volta), 0.0, escala)
-			if vez == "contorno":
-				draw_char_outline(fonte(), Vector2.ZERO, texto[i], inteiro, contorno, cor_do_contorno)
-			else:
-				draw_char(fonte(), Vector2.ZERO, texto[i], inteiro, cor)
+	if lado_ == Lado.MEIO:
+		x -= _largura(frase, tamanho_) / 2.0
+	elif lado_ == Lado.DIREITA:
+		x -= _largura(frase, tamanho_)
+	var inteiro := maxi(1, roundi(tamanho_))
+	for i in frase.length():
+		var letra := Transform2D(0.0, Vector2.ONE * tamanho_ / inteiro, 0.0, Vector2(x + _largura(frase.left(i), tamanho_), volta))
+		alvo.draw_set_transform_matrix(onde * letra)
+		alvo.draw_char(fonte(), Vector2.ZERO, frase[i], inteiro, cor_)
+	alvo.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Largura medida na letra normal: engrossar no Godot tambem afasta as letras, e no
+## design nao.
+static func _largura(frase: String, tamanho_: float) -> float:
+	return FONTE.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, MEDIDA).x * tamanho_ / MEDIDA

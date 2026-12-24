@@ -2,7 +2,7 @@ extends RefCounted
 ## O projeto abre e segue as regras do repositorio.
 
 const Conferidor := preload("res://testes/conferidor.gd")
-const PASTAS: PackedStringArray = ["ajustes", "afinador", "desenho", "ferramentas", "jogo", "menu", "microfone", "testes", "tocar"]
+const PASTAS: PackedStringArray = ["ajustes", "afinador", "desenho", "ferramentas", "jogo", "menu", "microfone", "musicas", "testes", "tocar"]
 
 
 func teste_tela_inicial_abre(c: Conferidor) -> void:

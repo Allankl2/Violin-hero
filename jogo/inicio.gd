@@ -3,6 +3,7 @@ extends Control
 
 const Menu := preload("res://menu/menu.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
+const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 
 var _tela: Control
 
@@ -18,13 +19,20 @@ func abrir_menu(escolhido: String) -> void:
 	menu.escolheu.connect(_abrir)
 
 
-## Jogar e Opcoes esperam as telas delas.
+## Jogar abre a Estrelinha enquanto a escolha da musica nao existe. Opcoes espera a tela
+## dela. No fim da musica volta ao menu, ate a tela de musica completa existir.
 func _abrir(qual: String) -> void:
 	if qual == "afinador":
 		var tela := TelaDoAfinador.instantiate()
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("afinador"))
 		tela.terminou.connect(abrir_menu.bind("jogar"))
+	elif qual == "jogar":
+		var tela := TelaDeTocar.instantiate()
+		_trocar(tela)
+		tela.saiu.connect(abrir_menu.bind("jogar"))
+		tela.acabou.connect(func(_porcentagem: int): abrir_menu("jogar"))
+		tela.comecar()
 
 
 func _trocar(nova: Control) -> void:

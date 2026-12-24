@@ -20,4 +20,4 @@ Germania One, de John Vargas Beltrán, sob a SIL Open Font License 1.1. Texto co
 
 ## Motor do jogo
 
-Godot Engine, licença MIT. O texto da licença precisa ir junto com o jogo exportado.
+Godot Engine, licença MIT. Texto completo em [licencas/Godot-MIT.txt](licencas/Godot-MIT.txt), que vai junto com o jogo exportado.
