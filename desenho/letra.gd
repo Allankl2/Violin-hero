@@ -7,6 +7,8 @@ const FONTE := preload("res://desenho/fonte/germania_one.woff2")
 const GROSSURA := 0.5
 ## Tamanho em que as larguras sao medidas, grande para nao arredondar.
 const MEDIDA := 1000
+## O tamanho do contorno no Godot conta quartos de ponto.
+const CONTORNO_DO_GODOT := 4.0
 
 enum Lado { ESQUERDA, MEIO, DIREITA }
 
@@ -21,6 +23,9 @@ var cor := Color.WHITE:
 			cor = v
 			queue_redraw()
 var tamanho := 40.0
+## Quanto o contorno cresce para fora da letra. Zero: sem contorno.
+var contorno := 0.0
+var cor_do_contorno := Color.BLACK
 var lado := Lado.ESQUERDA
 
 static var _fonte: FontVariation
@@ -44,11 +49,15 @@ static func fonte() -> FontVariation:
 
 
 func _draw() -> void:
+	# O contorno de todas as letras fica atras de todas elas, como no design.
+	if contorno > 0.0:
+		escrever(self, Transform2D.IDENTITY, texto, tamanho, cor_do_contorno, lado, contorno)
 	escrever(self, Transform2D.IDENTITY, texto, tamanho, cor, lado)
 
 
 ## Escreve dentro do _draw de outro desenho. "onde" leva a linha de base para o lugar.
-static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho_: float, cor_: Color, lado_ := Lado.MEIO) -> void:
+## Com contorno_, escreve so o contorno, crescendo isso para fora da letra.
+static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho_: float, cor_: Color, lado_ := Lado.MEIO, contorno_ := 0.0) -> void:
 	# Engrossar empurra a letra para cima e para a direita. Aqui ela volta.
 	var volta := tamanho_ * GROSSURA / 32.0
 	var x := -volta
@@ -60,7 +69,10 @@ static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho
 	for i in frase.length():
 		var letra := Transform2D(0.0, Vector2.ONE * tamanho_ / inteiro, 0.0, Vector2(x + _largura(frase.left(i), tamanho_), volta))
 		alvo.draw_set_transform_matrix(onde * letra)
-		alvo.draw_char(fonte(), Vector2.ZERO, frase[i], inteiro, cor_)
+		if contorno_ > 0.0:
+			alvo.draw_char_outline(fonte(), Vector2.ZERO, frase[i], inteiro, roundi(contorno_ * CONTORNO_DO_GODOT), cor_)
+		else:
+			alvo.draw_char(fonte(), Vector2.ZERO, frase[i], inteiro, cor_)
 	alvo.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 

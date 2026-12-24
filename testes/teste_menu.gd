@@ -3,6 +3,7 @@ extends RefCounted
 
 const Conferidor := preload("res://testes/conferidor.gd")
 const Pecas := preload("res://desenho/pecas.gd")
+const Teclado := preload("res://testes/teclado_e_mouse.gd")
 const Menu := preload("res://menu/menu.gd")
 
 
@@ -32,30 +33,18 @@ func na_arvore_setas_enter_e_mouse(c: Conferidor, raiz: Window) -> void:
 	var escolhidos := []
 	menu.escolheu.connect(func(q): escolhidos.append(q))
 	c.igual(_anel(menu), 0, "botao escolhido ao abrir")
-	_tecla(raiz, KEY_DOWN)
+	Teclado.tecla(raiz, KEY_DOWN)
 	c.igual(_anel(menu), 1, "depois da seta para baixo")
-	_tecla(raiz, KEY_ENTER)
-	_tecla(raiz, KEY_DOWN)
-	_tecla(raiz, KEY_DOWN)
+	Teclado.tecla(raiz, KEY_ENTER)
+	Teclado.tecla(raiz, KEY_DOWN)
+	Teclado.tecla(raiz, KEY_DOWN)
 	c.igual(_anel(menu), 2, "a seta para no ultimo")
-	_tecla(raiz, KEY_ENTER)
+	Teclado.tecla(raiz, KEY_ENTER)
 	c.igual(escolhidos, ["afinador", "opcoes"], "botoes abertos com Enter")
-	menu._areas[0].mouse_entered.emit()
+	Teclado.mouse(raiz, Vector2(1400, 250))
 	c.igual(_anel(menu), 0, "ao passar o mouse no Jogar")
 	menu.free()
 
 
 func _anel(menu: Menu) -> int:
-	for i in menu._aneis.size():
-		if menu._aneis[i].visible:
-			return i
-	return -1
-
-
-func _tecla(raiz: Window, qual: Key) -> void:
-	for apertada in [true, false]:
-		var e := InputEventKey.new()
-		e.keycode = qual
-		e.physical_keycode = qual
-		e.pressed = apertada
-		raiz.push_input(e)
+	return menu._escolhas.escolhido()
