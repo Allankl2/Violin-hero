@@ -43,9 +43,20 @@ const VIZINHA_S := 3.0
 ## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
 const OITAVA_FOLGA_CENTS := 40.0
 const OITAVA_S := 1.0
-## Girando a corda certa, o numero muda pelo menos isto neste tempo.
+## Girando a corda certa, o numero anda pelo menos isto, para o lado mandado, neste tempo. O som
+## de uma corda parada balanca: por isso conta o valor do meio de MEIO_S, e so um lado.
 const PAROU_S := 6.0
-const PAROU_CENTS := 5.0
+const PAROU_CENTS := 10.0
+const MEIO_S := 1.0
+const CONFERE_PAROU_S := 0.1
+## Salto maior que isto e outro som: a conta recomeca.
+const OUTRO_SOM_CENTS := 200.0
+## A cravelha que escorrega e volta a subir ainda nao passou de onde estava, mas anda isto.
+const VOLTOU_A_ANDAR_CENTS := 50.0
+## Leitura mais ou menos uma oitava abaixo: pode ser a corda ja certa, com o arco encostando
+## na do lado. Mandar apertar arrebentaria a corda, e nem o Enter libera.
+const OITAVA_ABAIXO_DE := -1300.0 - ERRO_CENTS
+const OITAVA_ABAIXO_ATE := -900.0 + ERRO_CENTS
 
 ## O afinador olha as leituras deste tempo para decidir se ouve uma corda.
 const JANELA_S := 0.5
@@ -103,8 +114,16 @@ var _apertou_enter: Array[bool] = [false, false, false, false]
 var _da_corda := 0.0
 var _perguntou := false
 var _vizinha_ate := -10.0
-var _girar_desde := -1.0
-var _girar_de := 0.0
+## Por quanto tempo a tela ja mandou girar esta corda. Um aviso no meio nao zera a conta: na
+## beira de duas regras a tela troca toda hora, e "Parou" nunca chegaria.
+var _mandando_ha := 0.0
+## As leituras do ultimo MEIO_S, como (tempo, cents para o lado mandado), e o meio delas em
+## cada momento, como (_mandando_ha, cents).
+var _de_agora: Array[Vector2] = []
+var _caminho: Array[Vector2] = []
+var _lado := 0.0
+var _conferiu_em := -10.0
+var _parado := false
 
 
 func nome_da_corda() -> String:
@@ -138,7 +157,7 @@ func escolher_corda(qual: int) -> void:
 	_oitava_desde = -1.0
 	_perguntou = false
 	_vizinha_ate = -10.0
-	_girar_desde = -1.0
+	_esquecer_o_caminho()
 
 
 ## Enter: a pessoa diz que o som e da corda escolhida.
@@ -166,6 +185,8 @@ func recomecar() -> void:
 func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 	var vale := clampf(tempo - _antes, 0.0, 0.06) if _antes >= 0.0 else 0.0
 	_antes = tempo
+	if soando and estado in [Estado.PERTO, Estado.LONGE]:
+		_mandando_ha += vale
 	if duas:
 		_leituras.clear()
 		_ouviu_em = tempo
@@ -223,7 +244,7 @@ func _qual(tempo: float) -> Estado:
 	var a := absf(cents)
 	parece_a_corda = -1
 	if tempo < _vizinha_ate:
-		# A vizinha nunca soa tao perto: esta e a corda escolhida.
+		# Som perto da nota certa, ou onde a corda ja estava: e a corda escolhida, e nao a vizinha.
 		if a > PERTO_CENTS and absf(cents - _da_corda) > PULO_CENTS:
 			return Estado.CONFIRMA
 		_vizinha_ate = -10.0
@@ -231,6 +252,8 @@ func _qual(tempo: float) -> Estado:
 		if i != corda and absf(_nota - CORDAS[i].nota) * 100.0 <= _ate(OUTRA_CENTS, Estado.OUTRA):
 			parece_a_corda = i
 			return Estado.OUTRA
+	if cents >= OITAVA_ABAIXO_DE and cents <= OITAVA_ABAIXO_ATE + (FOLGA_CENTS if estado == Estado.DUAS else 0.0):
+		return Estado.DUAS
 	if a > CONFIRMA_CENTS - (FOLGA_CENTS if estado == Estado.CONFIRMA else 0.0) and not _sabe_que_e_ela():
 		return Estado.CONFIRMA
 	var margem := Margens.DEIXA_DE_ESTAR_AFINADO_CENTS if estado in [Estado.CERTO, Estado.TUDO] else Margens.AFINADO_CENTS
@@ -259,10 +282,37 @@ func _sabe_que_e_ela() -> bool:
 
 
 func _parou(tempo: float) -> bool:
-	if _girar_desde < 0.0 or absf(cents - _girar_de) >= PAROU_CENTS:
-		_girar_desde = tempo
-		_girar_de = cents
-	return tempo - _girar_desde >= PAROU_S
+	var lado := -signf(cents)
+	if lado != _lado or (not _de_agora.is_empty() and absf(cents * lado - _de_agora[-1].y) > OUTRO_SOM_CENTS):
+		_esquecer_o_caminho()
+		_lado = lado
+	_de_agora.append(Vector2(tempo, cents * lado))
+	if tempo - _conferiu_em < CONFERE_PAROU_S:
+		return _parado
+	_conferiu_em = tempo
+	while _de_agora[0].x < tempo - MEIO_S:
+		_de_agora.pop_front()
+	var valores := _de_agora.map(func(v): return v.y)
+	valores.sort()
+	var meio: float = valores[valores.size() / 2]
+	if _caminho.is_empty() or _mandando_ha > _caminho[-1].x:
+		_caminho.append(Vector2(_mandando_ha, meio))
+	# Fica um de antes de PAROU_S, para comparar.
+	while _caminho.size() > 1 and _caminho[1].x <= _mandando_ha - PAROU_S:
+		_caminho.pop_front()
+	if _caminho[0].x > _mandando_ha - PAROU_S or meio - _caminho[0].y >= PAROU_CENTS:
+		_parado = false
+	else:
+		_parado = meio - _caminho.map(func(v): return v.y).min() < VOLTOU_A_ANDAR_CENTS
+	return _parado
+
+
+func _esquecer_o_caminho() -> void:
+	_de_agora.clear()
+	_caminho.clear()
+	_conferiu_em = -10.0
+	_mandando_ha = 0.0
+	_parado = false
 
 
 func _ir(novo: Estado, tempo: float) -> void:
@@ -288,8 +338,6 @@ func _ir(novo: Estado, tempo: float) -> void:
 			_da_corda = cents
 			_perguntou = true
 			_confirmadas[corda] = false
-	if not estado in [Estado.PERTO, Estado.LONGE, Estado.PAROU, Estado.SILENCIO]:
-		_girar_desde = -1.0
 
 
 func _cents(nota: float) -> float:
