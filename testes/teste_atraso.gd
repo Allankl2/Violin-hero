@@ -98,3 +98,31 @@ func teste_relogio_ignora_solavancos(c: Conferidor) -> void:
 		if i > 50:
 			pior = maxf(pior, absf(r.hora(som) - 5.0 - som))
 	c.certo(pior < 0.001, "relogio saiu %.2f ms do lugar" % (pior * 1000.0))
+
+
+## O som falha e volta: a hora se acerta logo, e nao so quando o que veio antes e esquecido.
+func teste_relogio_com_som_que_falha(c: Conferidor) -> void:
+	for falta in [0.05, 0.1, 0.3, 0.7]:
+		var r := Relogio.new(44100.0)
+		var agora := 5.0
+		for i in 1000:
+			agora += 0.01
+			if i > 0 and i % 200 == 0:
+				agora += falta
+			r.chegou(441, int(agora * 1e6))
+			if i % 200 == 60:
+				c.perto(r.hora(r.amostras() / 44100.0), agora, 0.001, "faltou %.2f s, 0,6 s depois" % falta)
+		c.igual(r.buracos, 4, "faltou %.2f s quatro vezes" % falta)
+
+
+## O computador trava, e o som que ficou guardado chega todo junto: nada se perdeu.
+func teste_relogio_com_som_atrasado(c: Conferidor) -> void:
+	var r := Relogio.new(44100.0)
+	var agora := 5.0
+	for i in 1000:
+		agora += 0.01
+		if i == 500:
+			agora += 0.8
+		r.chegou(441 * (81 if i == 500 else 1), int(agora * 1e6))
+		c.perto(r.hora(r.amostras() / 44100.0), agora, 0.001, "bloco %d" % i)
+	c.igual(r.buracos, 0, "nenhum buraco")

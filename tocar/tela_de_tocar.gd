@@ -257,18 +257,23 @@ func _process(delta: float) -> void:
 	mostrar(_na_tela)
 
 
-## Silencio nao para a musica: so quando o jogo sabe que o microfone nao abriu ou caiu. Um
-## aparelho mudo desde que a musica abriu tambem conta. Depois de ter ouvido algo, nao: ha
-## microfone que corta todo o som fraco.
+## Silencio nao para a musica: so quando o jogo sabe que o microfone nao abriu ou caiu. Ha
+## microfone que corta todo o som fraco e parece mudo enquanto ninguem toca. Por isso, mudo so
+## conta se a primeira nota inteira passou e nunca chegou som.
 func _falta_microfone() -> bool:
 	match microfone.estado:
 		Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO:
 			return true
 		Microfone.Estado.MUDO:
-			return not _ja_ouviu or microfone.causa == Microfone.Entrada.Causa.SEM_PERMISSAO
+			return microfone.causa == Microfone.Entrada.Causa.SEM_PERMISSAO or not _ja_ouviu and _passou_a_primeira()
 		Microfone.Estado.LIGANDO:
-			return _ligando_ha > (TROCANDO_S if _ja_ouviu else LIGANDO_S)
+			return not microfone.abriu() and _ligando_ha > (TROCANDO_S if _ja_ouviu else LIGANDO_S)
 	return false
+
+
+func _passou_a_primeira() -> bool:
+	var fim: float = _segundo_da_nota(0) + musica.notas[0].dura * musica.batida_s()
+	return _comecou and _relogio.segundo(_agora() - _atraso()) > fim
 
 
 func _vigiar_o_microfone(delta: float) -> void:
@@ -278,7 +283,7 @@ func _vigiar_o_microfone(delta: float) -> void:
 		if not _sem_microfone.visible:
 			_parar_sem_microfone()
 	elif _sem_microfone.visible:
-		if microfone.estado == Microfone.Estado.OUVINDO:
+		if microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]:
 			_sem_microfone.hide()
 			_voltar_a_ouvir()
 	elif _espera_abrir and (microfone.estado != Microfone.Estado.LIGANDO or _ligando_ha > ESPERA_ABRIR_S):
@@ -296,6 +301,8 @@ func _parar_sem_microfone() -> void:
 		if _ultima_leitura > 0.0:
 			# O jogo leva um tempo para notar. Volta para onde ainda ouvia.
 			_volta_em = minf(_volta_em, _relogio.segundo(_ultima_leitura - _atraso()))
+		elif _passou_a_primeira():
+			_volta_em = _segundo_da_nota(0)
 		pausar()
 
 
@@ -314,6 +321,10 @@ func _voltar_a_ouvir() -> void:
 		continuar()
 		return
 	_desfazer(qual)
+	if placar.perdeu():
+		# Perdeu antes de o microfone cair.
+		continuar()
+		return
 	_volta_em = _segundo_da_nota(qual)
 	_na_tela = _volta_em
 	_comeca_a_volta()
@@ -412,6 +423,9 @@ func _atraso() -> float:
 
 func _julgou(qual: int, estado: Estado) -> void:
 	if estado == Estado.TOCANDO or _fim:
+		return
+	# Com o jogo parado, a derrota espera a volta. O que chega depois do ultimo erro nao salva.
+	if placar.perdeu():
 		return
 	if estado in _sons:
 		_sons[estado].play()
