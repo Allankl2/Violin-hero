@@ -10,7 +10,7 @@ const K := 1920.0 / 844.0
 const DURA_S := 0.45
 const ENTRA_S := 0.06
 const SAI_S := 0.08
-## Quando outro aviso chega antes da hora.
+## Quando outro aviso ou o visto da proxima chega antes da hora.
 const SAI_LOGO_S := 0.05
 const VEM_DE := 20.0
 ## Meio tempo de caminho antes da linha: onde a nota estaria se seguisse andando.
@@ -60,21 +60,23 @@ func _ready() -> void:
 	add_child(_inteiros)
 
 
-func falhou(estado: Estado, y: float, texto: String, tamanho_do_texto: float) -> void:
-	var simbolo := {"estado": estado, "y": y, "y_antes": y, "mudou": _agora, "desde": _agora, "ate": _agora + DURA_S, "sai": SAI_S}
+## Com a proxima nota ja na linha, a cinza surge no lugar em vez de vir da linha.
+func falhou(estado: Estado, y: float, texto: String, tamanho_do_texto: float, no_lugar: bool) -> void:
+	var vem_de := 0.0 if no_lugar else VEM_DE
+	var simbolo := {"estado": estado, "y": y, "y_antes": y, "vem_de": vem_de, "mudou": _agora, "desde": _agora, "ate": _agora + DURA_S, "sai": SAI_S}
 	# Erradas seguidas: um disco so, que muda de altura sem apagar.
 	if estado == Estado.ERROU and not _simbolos.is_empty() and _simbolos[-1].estado == estado:
 		var antes: Dictionary = _simbolos.pop_back()
 		simbolo.y_antes = _altura(antes)
 		simbolo.desde = _agora - ENTRA_S * _forca(antes)
 	tirar()
-	_notas.append({"y": y, "texto": texto, "tamanho_do_texto": tamanho_do_texto, "desde": _agora, "ate": _agora + DURA_S, "sai": SAI_S})
+	_notas.append({"y": y, "vem_de": vem_de, "texto": texto, "tamanho_do_texto": tamanho_do_texto, "desde": _agora, "ate": _agora + DURA_S, "sai": SAI_S})
 	_simbolos.append(simbolo)
 	_palavra = estado
 	_palavra_ate = _agora + DURA_S
 
 
-## Outro aviso tomou o lugar deste.
+## Outro aviso, ou o visto da proxima nota, tomou o lugar deste.
 func tirar() -> void:
 	for a in _notas + _simbolos:
 		if a.ate > _agora + SAI_LOGO_S:
@@ -122,7 +124,7 @@ func _altura(simbolo: Dictionary) -> float:
 
 
 func _lugar(a: Dictionary, y: float) -> Vector2:
-	return Vector2(NOTA_X + VEM_DE * (1.0 - _entrou(a)), y)
+	return Vector2(NOTA_X + a.vem_de * (1.0 - _entrou(a)), y)
 
 
 func _desenhar_nota(no: Node2D, qual: int) -> void:

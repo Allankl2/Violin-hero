@@ -166,6 +166,8 @@ func atualizar() -> void:
 	var disco: String = {Estado.ACERTOU: "certo", Estado.ERROU: "errou", Estado.AGUDO: "agudo", Estado.GRAVE: "grave", Estado.SOLTOU_CEDO: "soltou"}.get(e, "")
 	for d in _discos:
 		_discos[d].visible = d == disco and not _pega_fogo(i)
+	if _discos.certo.visible and i == _contadas - 1:
+		rapida.tirar()
 	for no in [_fogo, _luz_do_erro] + _discos.values():
 		no.position = (Vector2(LINHA, y) - ORIGEM * no.scale) * K
 	for no in _desenhos:
@@ -186,7 +188,7 @@ func _contar_resultados() -> void:
 	rapida.atualizar(batida * musica.batida_s())
 	while _contadas < estados.size() and not estados[_contadas] in [Estado.VEM, Estado.TOCANDO]:
 		if falhou_rapido(_contadas):
-			rapida.falhou(estados[_contadas], altura(_contadas), _texto(_contadas), _letra(_contadas) * _tamanho)
+			rapida.falhou(estados[_contadas], altura(_contadas), _texto(_contadas), _letra(_contadas) * _tamanho, da_vez() > _contadas)
 		elif estados[_contadas] != Estado.ACERTOU:
 			rapida.tirar()
 		_contadas += 1
