@@ -1,6 +1,10 @@
 extends RefCounted
 ## Unico lugar que fala com o microfone do Godot. Nos testes entra outro no lugar.
 
+const Canais := preload("res://microfone/canais.gd")
+
+var canais := Canais.new()
+
 
 func listar() -> PackedStringArray:
 	return AudioServer.get_input_device_list()
@@ -15,6 +19,7 @@ func escolher(nome: String) -> void:
 
 
 func ligar() -> Error:
+	canais = Canais.new()
 	return AudioServer.set_input_device_active(true)
 
 
@@ -30,14 +35,8 @@ func disponiveis() -> int:
 	return AudioServer.get_input_frames_available()
 
 
-## So o canal da esquerda: microfone de um canal vem repetido nos dois.
 func ler(quantas: int) -> PackedFloat32Array:
-	var estereo := AudioServer.get_input_frames(quantas)
-	var mono := PackedFloat32Array()
-	mono.resize(estereo.size())
-	for i in estereo.size():
-		mono[i] = estereo[i].x
-	return mono
+	return canais.juntar(AudioServer.get_input_frames(quantas))
 
 
 func agora_us() -> int:
