@@ -14,14 +14,34 @@ const Estado := Juiz.Estado
 const LEITURA_S := 0.0116
 
 
-func teste_estrelinha_inteira(c: Conferidor) -> void:
-	var m: Musica = Musica.abrir("res://musicas/estrelinha")
-	c.igual(m.notas.size(), 42, "notas")
-	c.perto(m.comeco_s + (m.notas[-1].tempo + m.notas[-1].dura) * m.batida_s(), 48.5, 0.01, "fim da melodia")
-	c.perto(m.som.get_length(), m.duracao_s, 0.05, "tamanho do som")
-	c.igual(m.notas[4].degrau, 8, "Fa sustenido na 5a linha")
-	for i in m.notas.size() - 1:
-		c.perto(m.notas[i].tempo + m.notas[i].dura, m.notas[i + 1].tempo, 1e-3, "nota %d emenda na proxima" % (i + 1))
+func teste_musicas_inteiras(c: Conferidor) -> void:
+	# pasta, notas, quando a melodia acaba e degrau da nota mais grave (o Mi da 1a linha e 0)
+	for caso in [["estrelinha", 42, 48.5, 3], ["ode_a_alegria", 62, 48.5, -4], ["frere_jacques", 32, 30.5, -4]]:
+		var m: Musica = Musica.abrir("res://musicas/" + caso[0])
+		c.igual(m.notas.size(), caso[1], caso[0] + ": notas")
+		c.perto(m.comeco_s + (m.notas[-1].tempo + m.notas[-1].dura) * m.batida_s(), caso[2], 0.01, caso[0] + ": fim da melodia")
+		c.perto(m.som.get_length(), m.duracao_s, 0.05, caso[0] + ": tamanho do som")
+		c.igual(m.notas.map(func(n): return n.degrau).min(), caso[3], caso[0] + ": nota mais grave")
+		c.igual([m.desce_ao_sol(), m.tem_meio_tempo()], [caso[0] != "estrelinha", caso[0] != "estrelinha"], caso[0] + ": pauta e velocidade")
+		for i in m.notas.size() - 1:
+			c.perto(m.notas[i].tempo + m.notas[i].dura, m.notas[i + 1].tempo, 1e-3, "%s: nota %d emenda na proxima" % [caso[0], i + 1])
+
+
+## Quem comeca um pouco tarde num trecho rapido ainda acerta, e quem pula a nota erra.
+func teste_nota_rapida_atrasada(c: Conferidor) -> void:
+	for caso in [["tocou", 0.0, Estado.ACERTOU], ["atrasou", 0.2, Estado.ACERTOU], ["pulou", 9.0, Estado.ERROU]]:
+		var m := Musica.new()
+		m.bpm = 90.0
+		m.solta_antes = Musica.SOLTA_ANTES_COM_MEIO_TEMPO
+		m.notas.append(Musica.nota(0.0, 0.5, "F#4", 66, 1, 2))
+		m.notas.append(Musica.nota(0.5, 0.5, "G4", 67, 1, 3))
+		var j := Juiz.new(m)
+		var t := -0.5
+		while t < 1.2:
+			var n := floori((t - caso[1]) * m.bpm / 30.0)
+			j.ler(t, Notas.nota_para_hz(66 + n) if n in [0, 1] else 0.0)
+			t += LEITURA_S
+		c.igual(j.estados, [caso[2], caso[2]] as Array[Estado], caso[0])
 
 
 func teste_cada_caso_da_tabela(c: Conferidor) -> void:
@@ -165,6 +185,39 @@ func na_arvore_a_tela_mostra_o_que_aconteceu(c: Conferidor, raiz: Window) -> voi
 	c.igual(saidas[0], 1, "Esc sai")
 	tela.microfone.free()
 	tela.free()
+
+
+## Nestas duas a cara feia so vem com dois erros seguidos, mas um ja tira o sorriso.
+func na_arvore_ode_e_frere_jacques(c: Conferidor, raiz: Window) -> void:
+	for musica in ["ode_a_alegria", "frere_jacques"]:
+		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+		tela.pasta_da_musica = "res://musicas/" + musica
+		tela.microfone = Microfone.new()
+		raiz.add_child(tela)
+		tela.set_process(false)
+		c.igual(tela._pecas.trono_placa.name, "trono_%s_placa" % tela.musica.trono, "quem esta no trono")
+		for i in tela.musica.notas.size():
+			c.certo(tela._partitura._imagens.has(tela._partitura._haste(i)), "%s: haste da nota %d" % [musica, i + 1])
+		tela.mostrar(tela.musica.comeco_s)
+		for passo in [[Estado.ERROU, "trono_ouvindo"], [Estado.ERROU, "trono_nao_gostou"], [Estado.ACERTOU, "trono_nao_gostou"], [Estado.ERROU, "trono_nao_gostou"]]:
+			tela._julgou(0, passo[0])
+			tela._mostrar_trono()
+			c.certo(tela._pecas[passo[1]].visible, "%s: esperava %s" % [musica, passo[1]])
+		# Num trecho rapido tocado certo, o fogo e o aviso ficam acesos de uma nota para a outra.
+		var i: int = range(1, tela.musica.notas.size()).filter(func(n): return tela.musica.notas[n - 1].dura < 1.0 and tela.musica.notas[n].dura < 1.0)[0]
+		tela.juiz.estados[i - 1] = Estado.ACERTOU
+		tela.mostrar(tela.musica.comeco_s + (tela.musica.notas[i].tempo + 0.1) * tela.musica.batida_s())
+		c.certo(tela._partitura._fogo.visible and tela._pecas.aviso_acertou.visible, "%s: nao pisca entre as notas" % musica)
+		tela.mostrar(tela.musica.comeco_s + (tela.musica.notas[i].tempo + 0.4) * tela.musica.batida_s())
+		c.certo(not tela._partitura._fogo.visible and not tela._pecas.aviso_acertou.visible, "%s: a nota que ninguem tocou apaga" % musica)
+		tela._cara = "trono_gostou"
+		tela._cara_ate = 1e6
+		tela._erros_seguidos = 0
+		tela._julgou(0, Estado.ERROU)
+		tela._mostrar_trono()
+		c.certo(tela._pecas.trono_ouvindo.visible, "%s: um erro tira o sorriso" % musica)
+		tela.microfone.free()
+		tela.free()
 
 
 ## Toca trechos [midi, cents, de, ate] sobre uma musica com estas notas de 1 batida.

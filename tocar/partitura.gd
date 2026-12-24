@@ -15,17 +15,21 @@ const ROLO := 638.0
 const ATRAS_DO_ROLO := 630.0
 const MEIO := 250.0
 const ENCOLHE := 0.16
-## Distancia de uma batida, da 1a linha da pauta e entre duas linhas.
-const BATIDA := 116.0
-const PRIMEIRA_LINHA := 332.0
-const DEGRAU := 20.0
 const NOTA := 1.1
+## Nas musicas com nota de meio tempo a nota e menor, e as luzes dela um pouco menos.
+const NOTA_MENOR := 0.8545
+const LUZ_MENOR := 0.8642
 ## A nota aparece aos poucos neste comeco do caminho.
 const APARECE := 41.0
+## A nota nova leva um instante para ser ouvida. Por esta parte de batida continua na
+## tela o que valia na anterior, para nada piscar nos trechos rapidos.
+const ESPERA_OUVIR := 0.35
 ## Onde as pecas de nota estao no arquivo do design.
 const ORIGEM := Vector2(400, 200)
-## Som agudo ou grave: a nota sai do lugar certo.
-const DESVIA := 24.8
+## Som agudo ou grave: a nota sai do lugar certo, em degraus da pauta.
+const DESVIA := 1.24
+## Linhas a mais, para as notas abaixo da pauta: metade da largura e da grossura.
+const LINHA_A_MAIS := Vector2(43, 2)
 
 const NOMES: PackedStringArray = ["sol", "re", "la", "mi"]
 const FUNDAS: Array[Color] = [Color("96582c"), Color("35756d"), Color("85702a"), Color("8e4767")]
@@ -39,6 +43,18 @@ var estados: Array = []
 ## Batida da melodia que esta na linha de acerto. Negativa antes de comecar.
 var batida := -4.0
 
+## Distancia de uma batida, da 1a linha da pauta e entre duas notas vizinhas da pauta.
+var _batida := 116.0
+var _primeira_linha := 332.0
+var _degrau := 20.0
+var _tamanho := 1.0
+## Topo do pergaminho, altura da bandeira e o quanto a troca de corda vem antes da nota.
+var _topo := 106.0
+var _bandeira := 89.0
+var _troca_antes := 50.3
+## Comeco do nome das pecas que mudam com a pauta.
+var _pauta := ""
+
 var _imagens := {}
 var _fogo: Node2D
 var _luz_do_erro: Node2D
@@ -48,22 +64,34 @@ var _desenhos: Array[Node2D] = []
 
 
 func _ready() -> void:
+	if musica.desce_ao_sol():
+		_pauta = "com_sol_"
+		_primeira_linha = 286.0
+		_degrau = 18.5
+		_topo = 100.0
+		_bandeira = 83.0
+	if musica.tem_meio_tempo():
+		_batida = 168.0
+		_tamanho = NOTA_MENOR
+		_troca_antes = 45.0
 	var dados := Pecas.dados(PASTA)
 	for peca in dados:
-		if peca.begins_with("nota_") or peca.begins_with("haste_") or peca.begins_with("bandeira_") or peca in ["trava", "erro_anel", "lugar_certo"]:
+		if peca.begins_with("nota_") or "haste_" in peca or peca.begins_with("bandeira_") or peca in ["trava", "erro_anel", "lugar_certo"]:
 			var c: Dictionary = dados[peca][0]
 			var imagem: Texture2D = load("%s/%s.png" % [PASTA, c.imagem])
 			_imagens[peca] = [imagem, Rect2(Vector2(c.x, c.y) / K - ORIGEM, imagem.get_size() / K)]
-	_peca("pergaminho")
+	_peca(_pauta + "pergaminho")
 	_desenho(_compassos)
-	_peca("pauta")
+	_peca(_pauta + "pauta")
 	_desenho(_bandeiras)
-	_peca("rolo")
+	_peca(_pauta + "rolo")
 	_desenho(_rastros)
-	_peca("linha")
+	_peca(_pauta + "linha")
 	_desenho(_hastes)
-	_fogo = _peca("fogo")
+	_fogo = _peca("fogo_menor" if musica.tem_meio_tempo() else "fogo")
 	_luz_do_erro = _peca("erro_luz")
+	if musica.tem_meio_tempo():
+		_luz_do_erro.scale *= LUZ_MENOR
 	_desenho(_nota_da_vez)
 	_desenho(_notas)
 	_surgindo = CanvasGroup.new()
@@ -92,15 +120,29 @@ func atualizar() -> void:
 	var i := da_vez()
 	var y := altura(i) if i >= 0 else 0.0
 	var e: Estado = estados[i] if i >= 0 else Estado.VEM
-	_fogo.visible = e == Estado.TOCANDO
+	_fogo.visible = _pega_fogo(i) or (espera_ouvir(i) and _curta(i - 1) and _pega_fogo(i - 1))
 	_luz_do_erro.visible = e == Estado.ERROU
 	var disco: String = {Estado.ACERTOU: "certo", Estado.ERROU: "errou", Estado.AGUDO: "agudo", Estado.GRAVE: "grave", Estado.SOLTOU_CEDO: "soltou"}.get(e, "")
 	for d in _discos:
-		_discos[d].visible = d == disco
+		_discos[d].visible = d == disco and not _pega_fogo(i)
 	for no in [_fogo, _luz_do_erro] + _discos.values():
-		no.position = (Vector2(LINHA, y) - ORIGEM) * K
+		no.position = (Vector2(LINHA, y) - ORIGEM * no.scale) * K
 	for no in _desenhos:
 		no.queue_redraw()
+
+
+func _curta(i: int) -> bool:
+	return musica.notas[i].dura < 1.0
+
+
+## A nota curta nao tem rastro nem hora marcada de soltar: o fogo dela vai ate a proxima.
+func _pega_fogo(i: int) -> bool:
+	return i >= 0 and (estados[i] == Estado.TOCANDO or (_curta(i) and estados[i] == Estado.ACERTOU))
+
+
+## A nota acabou de chegar na linha e o jogo ainda nao teve tempo de ouvir.
+func espera_ouvir(i: int) -> bool:
+	return i > 0 and estados[i] == Estado.VEM and batida - musica.notas[i].tempo < ESPERA_OUVIR
 
 
 ## A nota que esta na linha: fica nela ate a proxima chegar. -1 antes da primeira.
@@ -116,7 +158,7 @@ func da_vez() -> int:
 
 
 func lugar(tempo: float) -> float:
-	return LINHA + (tempo - batida) * BATIDA
+	return LINHA + (tempo - batida) * _batida
 
 
 func escala(x: float) -> float:
@@ -124,7 +166,11 @@ func escala(x: float) -> float:
 
 
 func altura(i: int) -> float:
-	return PRIMEIRA_LINHA - musica.notas[i].degrau * DEGRAU
+	return _na_pauta(musica.notas[i].degrau)
+
+
+func _na_pauta(degrau: int) -> float:
+	return _primeira_linha - degrau * _degrau
 
 
 ## Leva um ponto da pauta reta para a pauta que encolhe ate o rolo.
@@ -148,7 +194,7 @@ func _que_vem() -> Array:
 
 func _compassos(no: Node2D) -> void:
 	var fim: float = musica.notas[-1].tempo + musica.notas[-1].dura
-	for b in range(maxi(0, floori(batida)), ceili(batida + (ROLO - LINHA) / BATIDA) + 1):
+	for b in range(maxi(0, floori(batida)), ceili(batida + (ROLO - LINHA) / _batida) + 1):
 		if b > fim:
 			break
 		if posmod(b, musica.compasso) == 0:
@@ -157,12 +203,12 @@ func _compassos(no: Node2D) -> void:
 			_risco(no, lugar(b), -1.0, 2.0, 0.45)
 	for i in _trocas():
 		var x := _lugar_da_troca(i)
-		_faixa(no, x, -6.0, 13.0, 102.0, 400.0, TINTA, 2.0)
-		_faixa(no, x, -6.0, 13.0, 102.0, 400.0, FUNDAS[musica.notas[i].corda], -2.0)
+		_faixa(no, x, -6.0, 13.0, _topo, 400.0, TINTA, 2.0)
+		_faixa(no, x, -6.0, 13.0, _topo, 400.0, FUNDAS[musica.notas[i].corda], -2.0)
 
 
 func _risco(no: Node2D, x: float, de: float, largura: float, opaco: float) -> void:
-	_faixa(no, x, de, largura, PRIMEIRA_LINHA - 160.0, PRIMEIRA_LINHA, Color(TINTA, opaco), 0.0)
+	_faixa(no, x, de, largura, _na_pauta(8), _primeira_linha, Color(TINTA, opaco), 0.0)
 
 
 ## Faixa em pe, que so aparece entre a linha de acerto e o rolo.
@@ -172,7 +218,6 @@ func _faixa(no: Node2D, x: float, de: float, largura: float, alto: float, baixo:
 	var b := minf(ROLO, x + (de + largura + folga) * c)
 	if b <= a:
 		return
-	alto = maxf(alto, 106.0)
 	baixo = minf(baixo, 396.0)
 	no.draw_colored_polygon(PackedVector2Array([ponto(a, alto), ponto(b, alto), ponto(b, baixo), ponto(a, baixo)]), cor)
 
@@ -188,14 +233,14 @@ func _trocas() -> Array:
 
 
 func _lugar_da_troca(i: int) -> float:
-	return lugar(musica.notas[i].tempo) - 50.3
+	return lugar(musica.notas[i].tempo) - _troca_antes
 
 
 func _bandeiras(no: Node2D) -> void:
 	for i in _trocas():
 		var x := _lugar_da_troca(i)
 		var peca: Array = _imagens["bandeira_" + NOMES[musica.notas[i].corda]]
-		var onde := ponto(x, 89.0)
+		var onde := ponto(x, _bandeira)
 		# A bandeira sai de tras do rolo.
 		var cabe := clampf(((ATRAS_DO_ROLO - x) / escala(x) - peca[1].position.x) / peca[1].size.x, 0.0, 1.0)
 		var parte := Vector2(cabe, 1.0)
@@ -208,7 +253,7 @@ func _rastros(no: Node2D) -> void:
 	var vez := da_vez()
 	for i in range(musica.notas.size() - 1, -1, -1):
 		var n: Dictionary = musica.notas[i]
-		if n.dura < 1.0:
+		if _curta(i):
 			continue
 		var de := maxf(LINHA, lugar(n.tempo))
 		var trava := lugar(musica.solta_em(i))
@@ -243,11 +288,20 @@ func _tira(no: Node2D, de: float, ate: float, y: float, meia: float, cor: Color)
 func _hastes(no: Node2D) -> void:
 	for i in _que_vem():
 		var x := lugar(musica.notas[i].tempo)
+		_linhas_a_mais(no, i, x)
 		_carimbo(no, _haste(i), ponto(x, altura(i)), escala(x), forca(x))
 
 
 func _haste(i: int) -> String:
-	return "haste_baixo" if musica.notas[i].degrau >= 4 else "haste_cima"
+	var n: Dictionary = musica.notas[i]
+	var baixo: bool = n.degrau > 4 or (n.degrau == 4 and not _curta(i))
+	return _pauta + ("haste_baixo" if baixo else "haste_cima") + ("_bandeirinha" if _curta(i) else "")
+
+
+func _linhas_a_mais(no: Node2D, i: int, x: float) -> void:
+	for degrau in range(-2, musica.notas[i].degrau - 1, -2):
+		var meia := LINHA_A_MAIS * escala(x)
+		no.draw_rect(Rect2(ponto(x, _na_pauta(degrau)) - meia, meia * 2.0), Color(TINTA, forca(x)))
 
 
 func _notas(no: Node2D) -> void:
@@ -269,23 +323,25 @@ func _nota_surgindo(no: Node2D) -> void:
 
 func _nota_da_vez(no: Node2D) -> void:
 	var i := da_vez()
-	if i < 0 or estados[i] in [Estado.ACERTOU, Estado.SOLTOU_CEDO]:
+	if i < 0 or (estados[i] in [Estado.ACERTOU, Estado.SOLTOU_CEDO] and not _pega_fogo(i)):
 		return
 	var onde := Vector2(LINHA, altura(i))
+	_linhas_a_mais(no, i, LINHA)
 	if estados[i] in [Estado.AGUDO, Estado.GRAVE]:
-		_carimbo(no, "lugar_certo", onde, 1.0, 1.0)
-		onde.y += DESVIA if estados[i] == Estado.GRAVE else -DESVIA
+		_carimbo(no, "lugar_certo", onde, _tamanho, 1.0)
+		onde.y += DESVIA * _degrau * (1.0 if estados[i] == Estado.GRAVE else -1.0)
 	var opaco := 0.92 if estados[i] == Estado.ERROU else 1.0
 	_carimbo(no, _haste(i), onde, 1.0, opaco)
 	_cabeca(no, i, onde, 1.0, opaco)
 	if estados[i] == Estado.ERROU:
-		_carimbo(no, "erro_anel", onde, 1.0, 1.0)
+		_carimbo(no, "erro_anel", onde, _tamanho, 1.0)
 
 
 func _cabeca(no: Node2D, i: int, onde: Vector2, tamanho: float, opaco: float) -> void:
 	var n: Dictionary = musica.notas[i]
 	var aberta: bool = n.dura >= 2.0
-	_carimbo(no, "nota_%s_%s" % [NOMES[n.corda], "aberta" if aberta else "cheia"], onde, tamanho, opaco)
+	tamanho *= _tamanho
+	_carimbo(no, "nota_%s_%s" % [NOMES[n.corda], "aberta" if aberta else ("ponto" if n.dura == 1.5 else "cheia")], onde, tamanho, opaco)
 	# A letra e escrita no tamanho final da tela, para nao sair borrada.
 	var t := Transform2D(0.0, Vector2.ONE / K, 0.0, onde + Vector2(0, 13.0 * NOTA * tamanho))
 	Letra.escrever(no, t, str(n.dedo), 36.0 * NOTA * tamanho * K, Color(TINTA if aberta else MARFIM, opaco))

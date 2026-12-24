@@ -10,6 +10,9 @@ const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 
 const QUADRO := Vector2(1920, 1080)
+## Para testar outra musica: o nome da pasta dela depois de "--", como em
+##   ViolinHero.exe -- --musica=ode_a_alegria
+const TROCA_A_MUSICA := "--musica="
 
 var _tela: Control
 
@@ -36,6 +39,10 @@ func _abrir(qual: String) -> void:
 		tela.terminou.connect(abrir_menu.bind("jogar"))
 	elif qual == "jogar":
 		var tela := TelaDeTocar.instantiate()
+		for a in OS.get_cmdline_user_args():
+			var pasta := "res://musicas/" + a.trim_prefix(TROCA_A_MUSICA)
+			if a.begins_with(TROCA_A_MUSICA) and ResourceLoader.exists("%s/%s.json" % [pasta, pasta.get_file()]):
+				tela.pasta_da_musica = pasta
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
 		tela.acabou.connect(func(_porcentagem: int): abrir_menu("jogar"))

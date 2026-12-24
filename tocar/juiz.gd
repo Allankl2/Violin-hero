@@ -94,7 +94,7 @@ func ouviu_tocar(tempo: float, midi: int) -> void:
 func avancar(tempo: float) -> void:
 	while not acabou():
 		if estados[atual] == Estado.VEM:
-			if tempo <= _comeca[atual] + _folga(Margens.NOTA_DEPOIS_S, 0.6):
+			if tempo <= _comeca[atual] + _folga(Margens.NOTA_DEPOIS_S, 0.85):
 				return
 			if _vizinhas_s - _afinado_s >= Margens.NOTA_CONFIRMA_S:
 				_desafinou()

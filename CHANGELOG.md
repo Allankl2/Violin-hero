@@ -15,5 +15,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
+- Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Ainda sem botão: a escolha da música espera a tela aprovada.
+- Nos trechos rápidos, quem começa um pouco tarde ainda acerta a nota, e nada pisca entre uma nota e outra.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
