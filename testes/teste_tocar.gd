@@ -266,6 +266,68 @@ func na_arvore_ode_e_frere_jacques(c: Conferidor, raiz: Window) -> void:
 ## Tempos em batidas. Com queda, a corda segue soando depois de cada trecho, cada vez
 ## mais fraca, e o jogo e avisado de cada toque, como faz o reconhecimento. O trecho pode
 ## dizer tambem o volume e se o toque foi percebido. falso = hora de um toque que nao houve.
+## Nota de meio tempo que falha: nada acende na linha, e o aviso cinza dura 0,45 s.
+func na_arvore_nota_rapida_que_falha_sai_em_cinza(c: Conferidor, raiz: Window) -> void:
+	for nome in [false, true]:
+		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+		tela.pasta_da_musica = "res://musicas/frere_jacques"
+		tela.com_nome = nome
+		tela.microfone = Microfone.new()
+		raiz.add_child(tela)
+		tela.set_process(false)
+		var partitura := tela._partitura
+		var rapida := partitura.rapida
+		var acende := func(): return partitura._luz_do_erro.visible or partitura._discos.values().any(func(d): return d.visible)
+		for i in 14:
+			tela.juiz.estados[i] = Estado.ACERTOU
+		var agora: float = tela.musica.comeco_s + 16.4 * tela.musica.batida_s()
+		tela.mostrar(agora)
+		# Quatro seguidas: um disco so, que nao apaga e muda de altura.
+		for i in range(14, 18):
+			tela.juiz.estados[i] = Estado.ERROU
+			tela.mostrar(agora)
+			c.igual(rapida._simbolos.size(), 1, "um disco so")
+			c.igual(rapida._notas[-1].texto, (["Lá", "Si", "Lá", "Sol"] if nome else ["0", "1", "0", "3"])[i - 14], "o que vai escrito")
+			for passo in 5:
+				agora += 0.075
+				tela.mostrar(agora)
+				c.certo(rapida._forca(rapida._simbolos[0]) > 0.9, "o vermelho nao apaga entre as erradas")
+				c.certo(not acende.call(), "nada acende na linha")
+				c.certo(tela._pecas.aviso_errou.visible, "a faixa diz Errou")
+			c.perto(rapida._altura(rapida._simbolos[0]), partitura.altura(i), 1e-3, "o disco vai para a altura da nova")
+			c.igual(rapida._notas.size(), 1, "a cinza antiga saiu")
+		tela.mostrar(agora + 0.08)
+		c.igual([rapida._simbolos.size(), rapida._notas.size(), rapida.palavra()], [0, 0, Estado.VEM], "some 0,45 s depois da ultima")
+		# Avisos diferentes: o antigo sai em 0,05 s.
+		tela.mostrar(agora - 5.0)
+		partitura._contadas = 14
+		tela.juiz.estados[14] = Estado.AGUDO
+		for i in range(15, 18):
+			tela.juiz.estados[i] = Estado.VEM
+		tela.mostrar(agora)
+		tela.mostrar(agora + 0.2)
+		c.certo(tela._pecas.aviso_agudo.visible, "a faixa diz Agudo")
+		tela.juiz.estados[15] = Estado.GRAVE
+		tela.mostrar(agora + 0.21)
+		c.igual(rapida._simbolos.size(), 2, "o antigo ainda sai")
+		tela.mostrar(agora + 0.27)
+		c.igual(rapida._simbolos.map(func(s): return s.estado), [Estado.GRAVE], "fica o novo")
+		# O erro de uma nota longa toma o lugar, na linha como sempre.
+		tela.juiz.estados[16] = Estado.ACERTOU
+		tela.juiz.estados[17] = Estado.ACERTOU
+		tela.juiz.estados[18] = Estado.ERROU
+		tela.mostrar(tela.musica.comeco_s + 18.5 * tela.musica.batida_s())
+		c.certo(partitura._luz_do_erro.visible and rapida.palavra() == Estado.VEM, "nota longa: como antes")
+		# Voltar no tempo apaga o aviso.
+		partitura._contadas = 15
+		tela.mostrar(agora + 3.0)
+		c.igual(rapida._simbolos.size(), 1, "aviso na tela")
+		tela.mostrar(agora)
+		c.igual(rapida._simbolos.size(), 0, "a musica voltou")
+		tela.microfone.free()
+		tela.free()
+
+
 func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0

@@ -5,6 +5,7 @@ extends Node2D
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
 const Musica := preload("res://tocar/musica.gd")
+const AvisoRapido := preload("res://tocar/aviso_rapido.gd")
 const Estado := preload("res://tocar/juiz.gd").Estado
 
 const PASTA := "res://tocar/desenho"
@@ -19,6 +20,16 @@ const NOTA := 1.1
 ## Nas musicas com nota de meio tempo a nota e menor, e as luzes dela um pouco menos.
 const NOTA_MENOR := 0.8545
 const LUZ_MENOR := 0.8642
+## Com o nome dentro, a nota e mais larga: nota e luz encolhem mais um pouco nas musicas
+## com nota de meio tempo, e a haste nas que descem a corda Sol.
+const COM_NOME := 0.8455 / NOTA_MENOR
+const HASTE_COM_NOME := 0.9894
+## Tamanho do que vai escrito na nota: o numero, o nome de 2 letras e o de 3.
+const LETRA_DO_NUMERO := 36.0
+const LETRA_DO_NOME := {2: 31.0, 3: 27.0}
+## Do meio da nota ate a linha de base, em partes do tamanho da letra.
+const BASE_DA_LETRA := 13.0 / 36.0
+const NOMES_DAS_NOTAS := {"C": "Dó", "D": "Ré", "E": "Mi", "F": "Fá", "G": "Sol", "A": "Lá", "B": "Si"}
 ## A nota aparece aos poucos neste comeco do caminho.
 const APARECE := 41.0
 ## A nota nova leva um instante para ser ouvida. Por esta parte de batida continua na
@@ -46,6 +57,10 @@ var musica: Musica
 var estados: Array = []
 ## Batida da melodia que esta na linha de acerto. Negativa antes de comecar.
 var batida := -4.0
+## Escreve o nome da nota no lugar do numero do dedo.
+var com_nome := false
+## Aviso das notas de meio tempo que nao sairam certas.
+var rapida := AvisoRapido.new()
 
 ## Distancia de uma batida, da 1a linha da pauta e entre duas notas vizinhas da pauta.
 var _batida := 116.0
@@ -58,12 +73,16 @@ var _bandeira := 89.0
 var _troca_antes := 50.3
 ## Comeco do nome das pecas que mudam com a pauta.
 var _pauta := ""
+## Fim do nome das pecas que mudam com o que vai escrito na nota.
+var _escrito := ""
+var _tamanho_da_haste := 1.0
 
 var _imagens := {}
 var _fogo: Node2D
 var _luz_do_erro: Node2D
 var _surgindo: CanvasGroup
 var _discos := {}
+var _contadas := 0  # notas que ja tem resultado
 var _ouvida := -1  # ultima nota que o jogo ouviu tocar, e em que batida
 var _ouvida_em := 0.0
 var _desenhos: Array[Node2D] = []
@@ -80,9 +99,14 @@ func _ready() -> void:
 		_batida = 168.0
 		_tamanho = NOTA_MENOR
 		_troca_antes = 45.0
+	if com_nome:
+		_escrito = "_nome"
+		_troca_antes = 45.3 if musica.tem_meio_tempo() else 58.0
+		_tamanho *= COM_NOME if musica.tem_meio_tempo() else 1.0
+		_tamanho_da_haste = HASTE_COM_NOME if musica.desce_ao_sol() else 1.0
 	var dados := Pecas.dados(PASTA)
 	for peca in dados:
-		if peca.begins_with("nota_") or "haste_" in peca or peca.begins_with("bandeira_") or peca in ["trava", "erro_anel", "lugar_certo"]:
+		if peca.begins_with("nota_") or "haste_" in peca or peca.begins_with("bandeira_") or peca.begins_with("rapida_") or peca.begins_with("erro_anel") or peca.begins_with("lugar_certo") or peca in ["trava", "disco_errou"]:
 			var c: Dictionary = dados[peca][0]
 			var imagem: Texture2D = load("%s/%s.png" % [PASTA, c.imagem])
 			_imagens[peca] = [imagem, Rect2(Vector2(c.x, c.y) / K - ORIGEM, imagem.get_size() / K)]
@@ -98,6 +122,8 @@ func _ready() -> void:
 	_luz_do_erro = _peca("erro_luz")
 	if musica.tem_meio_tempo():
 		_luz_do_erro.scale *= LUZ_MENOR
+		if com_nome:
+			_fogo.scale *= COM_NOME
 	_desenho(_nota_da_vez)
 	_desenho(_notas)
 	_surgindo = CanvasGroup.new()
@@ -105,6 +131,10 @@ func _ready() -> void:
 	_desenho(_nota_surgindo, _surgindo)
 	for d in ["certo", "errou", "agudo", "grave", "soltou"]:
 		_discos[d] = _peca("disco_" + d)
+	rapida.imagens = _imagens
+	rapida.peca_da_nota = "rapida_nota_cinza" + (_escrito if com_nome else "_numero")
+	rapida.tamanho_da_nota = _tamanho
+	add_child(rapida)
 
 
 func _peca(nome: String) -> Node2D:
@@ -123,13 +153,14 @@ func _desenho(como: Callable, dentro_de: Node2D = self) -> void:
 
 
 func atualizar() -> void:
+	_contar_resultados()
 	var i := da_vez()
 	if i > _ouvida and estados[i] in [Estado.TOCANDO, Estado.ACERTOU]:
 		_ouvida = i
 		_ouvida_em = batida
 	i = _de_quem_e_o_aviso(i)
 	var y := altura(i) if i >= 0 else 0.0
-	var e: Estado = estados[i] if i >= 0 else Estado.VEM
+	var e: Estado = estados[i] if i >= 0 and not falhou_rapido(i) else Estado.VEM
 	_fogo.visible = _pega_fogo(i)
 	_luz_do_erro.visible = e == Estado.ERROU
 	var disco: String = {Estado.ACERTOU: "certo", Estado.ERROU: "errou", Estado.AGUDO: "agudo", Estado.GRAVE: "grave", Estado.SOLTOU_CEDO: "soltou"}.get(e, "")
@@ -145,10 +176,25 @@ func _curta(i: int) -> bool:
 	return musica.notas[i].dura < 1.0
 
 
-## O resultado da nota curta segue na linha pelo instante em que a proxima ainda nao foi
-## ouvida. O erro nao: em cima da proxima, parece que foi ela que errou.
+## Nota de meio tempo que saiu errada, aguda, grave ou solta cedo: nada acende na linha, e
+## o aviso vai para a esquerda dela.
+func falhou_rapido(i: int) -> bool:
+	return i >= 0 and _curta(i) and estados[i] in [Estado.ERROU, Estado.AGUDO, Estado.GRAVE, Estado.SOLTOU_CEDO]
+
+
+func _contar_resultados() -> void:
+	rapida.atualizar(batida * musica.batida_s())
+	while _contadas < estados.size() and not estados[_contadas] in [Estado.VEM, Estado.TOCANDO]:
+		if falhou_rapido(_contadas):
+			rapida.falhou(estados[_contadas], altura(_contadas), _texto(_contadas), _letra(_contadas) * _tamanho)
+		elif estados[_contadas] != Estado.ACERTOU:
+			rapida.tirar()
+		_contadas += 1
+
+
+## O visto da nota curta segue na linha pelo instante em que a proxima ainda nao foi ouvida.
 func _de_quem_e_o_aviso(i: int) -> int:
-	if espera_ouvir(i) and _curta(i - 1) and estados[i - 1] != Estado.ERROU:
+	if espera_ouvir(i) and _curta(i - 1) and estados[i - 1] == Estado.ACERTOU:
 		return i - 1
 	return i
 
@@ -307,13 +353,13 @@ func _hastes(no: Node2D) -> void:
 	for i in _que_vem():
 		var x := lugar(musica.notas[i].tempo)
 		_linhas_a_mais(no, i, x)
-		_carimbo(no, _haste(i), ponto(x, altura(i)), escala(x), forca(x))
+		_carimbo(no, _haste(i), ponto(x, altura(i)), escala(x) * _tamanho_da_haste, forca(x))
 
 
 func _haste(i: int) -> String:
 	var n: Dictionary = musica.notas[i]
 	var baixo: bool = n.degrau > 4 or (n.degrau == 4 and not _curta(i))
-	return _pauta + ("haste_baixo" if baixo else "haste_cima") + ("_bandeirinha" if _curta(i) else "")
+	return _pauta + ("haste_baixo" if baixo else "haste_cima") + ("_bandeirinha" if _curta(i) else "") + _escrito
 
 
 func _linhas_a_mais(no: Node2D, i: int, x: float) -> void:
@@ -341,29 +387,39 @@ func _nota_surgindo(no: Node2D) -> void:
 
 func _nota_da_vez(no: Node2D) -> void:
 	var i := da_vez()
-	if i < 0 or (estados[i] in [Estado.TOCANDO, Estado.ACERTOU, Estado.SOLTOU_CEDO] and not _pega_fogo(i)):
+	if i < 0 or falhou_rapido(i) or (estados[i] in [Estado.TOCANDO, Estado.ACERTOU, Estado.SOLTOU_CEDO] and not _pega_fogo(i)):
 		return
 	var onde := Vector2(LINHA, altura(i))
 	_linhas_a_mais(no, i, LINHA)
 	if estados[i] in [Estado.AGUDO, Estado.GRAVE]:
-		_carimbo(no, "lugar_certo", onde, _tamanho, 1.0)
+		_carimbo(no, "lugar_certo" + _escrito, onde, _tamanho, 1.0)
 		onde.y += DESVIA * _degrau * (1.0 if estados[i] == Estado.GRAVE else -1.0)
 		onde.y = minf(onde.y, FAIXA_DE_BAIXO - 32.0 * _tamanho)
 	var opaco := 0.92 if estados[i] == Estado.ERROU else 1.0
-	_carimbo(no, _haste(i), onde, 1.0, opaco)
+	_carimbo(no, _haste(i), onde, _tamanho_da_haste, opaco)
 	_cabeca(no, i, onde, 1.0, opaco)
 	if estados[i] == Estado.ERROU:
-		_carimbo(no, "erro_anel", onde, _tamanho, 1.0)
+		_carimbo(no, "erro_anel" + _escrito, onde, _tamanho, 1.0)
 
 
 func _cabeca(no: Node2D, i: int, onde: Vector2, tamanho: float, opaco: float) -> void:
 	var n: Dictionary = musica.notas[i]
 	var aberta: bool = n.dura >= 2.0
 	tamanho *= _tamanho
-	_carimbo(no, "nota_%s_%s" % [NOMES[n.corda], "aberta" if aberta else ("ponto" if n.dura == 1.5 else "cheia")], onde, tamanho, opaco)
+	_carimbo(no, "nota_%s_%s" % [NOMES[n.corda], "aberta" if aberta else ("ponto" if n.dura == 1.5 else "cheia")] + _escrito, onde, tamanho, opaco)
 	# A letra e escrita no tamanho final da tela, para nao sair borrada.
-	var t := Transform2D(0.0, Vector2.ONE / K, 0.0, onde + Vector2(0, 13.0 * NOTA * tamanho))
-	Letra.escrever(no, t, str(n.dedo), 36.0 * NOTA * tamanho * K, Color(TINTA if aberta else MARFIM, opaco))
+	var letra := _letra(i) * tamanho
+	var t := Transform2D(0.0, Vector2.ONE / K, 0.0, onde + Vector2(0, BASE_DA_LETRA * letra))
+	Letra.escrever(no, t, _texto(i), letra * K, Color(TINTA if aberta else MARFIM, opaco))
+
+
+func _texto(i: int) -> String:
+	var n: Dictionary = musica.notas[i]
+	return NOMES_DAS_NOTAS[n.nota[0]] + ("#" if "#" in n.nota else "") if com_nome else str(n.dedo)
+
+
+func _letra(i: int) -> float:
+	return NOTA * (LETRA_DO_NOME[_texto(i).length()] if com_nome else LETRA_DO_NUMERO)
 
 
 func _carimbo(no: Node2D, peca: String, onde: Vector2, tamanho: float, opaco: float) -> void:

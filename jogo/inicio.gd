@@ -51,7 +51,9 @@ func _abrir(qual: String) -> void:
 func _tocar(pasta_da_musica: String) -> void:
 	var tela := TelaDeTocar.instantiate()
 	tela.pasta_da_musica = pasta_da_musica
-	tela.placar.susto = Opcoes.new().susto()
+	var opcoes := Opcoes.new()
+	tela.placar.susto = opcoes.susto()
+	tela.com_nome = opcoes.nota() == Opcoes.Nota.NOME
 	_trocar(tela)
 	tela.saiu.connect(abrir_menu.bind("jogar"))
 	tela.acabou.connect(_acabou.bind(tela))
