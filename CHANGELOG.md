@@ -24,7 +24,8 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone que demora a mandar o primeiro som, num computador lento, não é mais dado como desligado nem como mudo.
 - Perder: no susto completo, o bote e a tela final com a mancha. Nos outros dois, a cortina fecha enquanto a música some. A porcentagem, tentar de novo e Menu vêm em seguida.
 - Sons: o bote com um gritinho, o pano da cortina, nota certa, nota errada e o clique dos botões.
-- Regra pronta, ainda sem tela: pausa que congela tudo.
+- Esc pausa a música, com Continuar, Começar de novo e Menu. Continuar conta 3, 2, 1 e volta no começo da nota, que vale outra vez.
+- Se o microfone cair com o jogo pausado, a pausa fica, e a música volta de onde parou, com os mesmos pontos.
 - Opções e a lista de microfones não contam cliques nos primeiros 0,3 s, para o que sobrou da tela anterior não marcar nada.
 - Opções mostra o microfone que está ouvindo mesmo, clique duplo na lista usa o microfone, e nomes em outros alfabetos aparecem.
 - Porcentagem final: nota aguda, grave ou solta cedo vale meia nota, como nos pontos.

@@ -90,6 +90,12 @@ func na_arvore_clique_duplo_em_jogar_para_na_escolha(c: Conferidor, raiz: Window
 	jogo.free()
 
 
+## Esc pausa, e Menu e o ultimo botao da pausa.
+func _sair_da_musica(raiz: Window) -> void:
+	for qual in [KEY_ESCAPE, KEY_DOWN, KEY_DOWN, KEY_ENTER]:
+		Teclado.tecla(raiz, qual)
+
+
 ## Tudo dentro de um quadro, como quando o jogo trava por um instante.
 func na_arvore_a_tela_velha_sai_na_hora(c: Conferidor, raiz: Window) -> void:
 	var jogo := _abrir_o_jogo(raiz)
@@ -102,9 +108,9 @@ func na_arvore_a_tela_velha_sai_na_hora(c: Conferidor, raiz: Window) -> void:
 	c.igual(abertas[0], 1, "o segundo Enter nao abre a musica de novo")
 	var tocar: Tocar = jogo._tela
 	c.certo(not escolha.is_inside_tree() and tocar.is_inside_tree(), "so uma tela na arvore")
-	Teclado.tecla(raiz, KEY_ESCAPE)
-	c.certo(not tocar.is_inside_tree(), "depois do Esc a musica nao chega a acabar")
-	c.certo(jogo._tela is Menu, "Esc volta ao menu")
+	_sair_da_musica(raiz)
+	c.certo(not tocar.is_inside_tree(), "depois de sair a musica nao chega a acabar")
+	c.certo(jogo._tela is Menu, "e volta ao menu")
 	jogo.free()
 
 
@@ -118,7 +124,7 @@ func na_arvore_a_escolha_abre_na_ultima_tocada(c: Conferidor, raiz: Window) -> v
 	c.igual(jogo._tela._escolhas.escolhido(), 0, "so passar pelo cartaz nao conta")
 	Teclado.tecla(raiz, KEY_RIGHT)
 	Teclado.tecla(raiz, KEY_ENTER)
-	Teclado.tecla(raiz, KEY_ESCAPE)
+	_sair_da_musica(raiz)
 	Teclado.tecla(raiz, KEY_ENTER)
 	c.igual(jogo._tela._escolhas.escolhido(), 1, "a que foi tocada")
 	jogo.free()

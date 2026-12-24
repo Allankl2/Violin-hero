@@ -1,6 +1,6 @@
 extends Control
 ## Tela de tocar: a partitura corre com a musica, o microfone julga cada nota, e a
-## plateia e quem esta no trono reagem. Esc volta ao menu. Quando a barra da plateia chega a
+## plateia e quem esta no trono reagem. Esc pausa. Quando a barra da plateia chega a
 ## zero, a musica acaba ali: o bote ou a cortina, e depois a porcentagem com os botoes.
 
 signal saiu
@@ -8,7 +8,7 @@ signal saiu
 signal acabou(porcentagem: int)
 ## A barra da plateia chegou a zero. fim = bote ou cortina, pelo susto escolhido.
 signal perdeu(fim: Placar.Fim, porcentagem: int)
-## Pediu a mesma musica outra vez, depois de perder.
+## Pediu a mesma musica outra vez, na pausa ou depois de perder.
 signal de_novo
 
 const Pecas := preload("res://desenho/pecas.gd")
@@ -23,6 +23,7 @@ const Bote := preload("res://perder/bote.gd")
 const Cortina := preload("res://perder/cortina.gd")
 const SemMicrofone := preload("res://pausa/sem_microfone.gd")
 const Volta := preload("res://pausa/volta.gd")
+const Pausa := preload("res://pausa/pausa.gd")
 const Margens := preload("res://ajustes/margens.gd")
 const Susto := Placar.Susto
 const Estado := Juiz.Estado
@@ -118,9 +119,11 @@ var _na_tela := -INF
 var _bote: Bote
 var _cortina: Cortina
 var _perdeu_ha := 0.0
-## A musica parada por falta de microfone, e a contagem para voltar.
+## A musica parada, por falta de microfone ou pela pessoa, e a contagem para voltar.
 var _sem_microfone := SemMicrofone.new()
 var _volta := Volta.new()
+var _pausa: Pausa
+var _diz_na_volta := Volta.Diz.VOLTEI_A_OUVIR
 ## Esperando o microfone abrir, antes de a musica comecar.
 var _espera_abrir := false
 var _ligando_ha := 0.0
@@ -207,7 +210,7 @@ func _comecar_ja() -> void:
 	_relogio.comecar(_agora(), _hora_do_som())
 
 
-## Congela a musica, a partitura e o julgamento. Nao tem tecla ate a tela de pausa existir.
+## Congela a musica, a partitura e o julgamento.
 func pausar() -> void:
 	if _comecou and not _fim:
 		_relogio.pausar(_agora())
@@ -285,6 +288,9 @@ func _vigiar_o_microfone(delta: float) -> void:
 		_ouvindo_ha += delta
 		_ja_ouviu = _ja_ouviu or _ouvindo_ha > ESTALO_S or microfone.leitura.nota >= 0
 	_ligando_ha = _ligando_ha + delta if microfone.estado == Microfone.Estado.LIGANDO else 0.0
+	if _pausa.visible:
+		# Parado de proposito: o microfone so importa quando a pessoa continuar.
+		return
 	if _falta_microfone():
 		if not _sem_microfone.visible:
 			_parar_sem_microfone()
@@ -303,13 +309,37 @@ func _parar_sem_microfone() -> void:
 		_volta.hide()
 		pausar()
 	elif _comecou and not _relogio.pausado:
-		_volta_em = _relogio.segundo(_agora())
-		if not _ja_ouviu and _passou_a_primeira():
-			_volta_em = _segundo_da_nota(0)
-		elif _ultima_leitura > 0.0:
-			# O jogo leva um tempo para notar. Volta para onde ainda ouvia.
-			_volta_em = minf(_volta_em, _relogio.segundo(_ultima_leitura - _atraso()))
+		_volta_em = minf(_relogio.segundo(_agora()), _ouviu_ate())
 		pausar()
+	if not _ja_ouviu and _passou_a_primeira():
+		_volta_em = _segundo_da_nota(0)
+
+
+## O jogo leva um tempo para notar que o microfone caiu. Volta para onde ainda ouvia.
+func _ouviu_ate() -> float:
+	return _relogio.segundo(_ultima_leitura - _atraso()) if _ultima_leitura > 0.0 else INF
+
+
+func _pausar_e_perguntar() -> void:
+	if _volta.visible:
+		# Parou de novo na contagem: a volta segue sendo na mesma nota.
+		_volta.hide()
+		pausar()
+	elif _comecou:
+		_volta_em = minf(_na_tela, _ouviu_ate()) if _surdo() else _na_tela
+		var qual := _nota_da_volta()
+		var no_meio := qual >= 0 and _volta_em > _segundo_da_nota(qual)
+		_diz_na_volta = Volta.Diz.DE_NOVO if no_meio else Volta.Diz.PREPARE
+		pausar()
+	_pausa.abrir()
+
+
+func _continuar_da_pausa() -> void:
+	_pausa.hide()
+	if _falta_microfone():
+		_parar_sem_microfone()
+	elif _comecou:
+		_voltar(_diz_na_volta)
 
 
 func _voltar_a_ouvir() -> void:
@@ -322,13 +352,19 @@ func _voltar_a_ouvir() -> void:
 		_na_tela = -INF
 		_comecar_ja()
 		return
+	_voltar(Volta.Diz.VOLTEI_A_OUVIR)
+
+
+## Volta no comeco da nota, depois de contar.
+func _voltar(diz: Volta.Diz) -> void:
+	_diz_na_volta = diz
 	var qual := _nota_da_volta()
 	if qual < 0:
 		continuar()
 		return
 	_desfazer(qual)
 	if placar.perdeu():
-		# Perdeu antes de o microfone cair.
+		# Perdeu antes de a musica parar.
 		continuar()
 		return
 	_volta_em = _segundo_da_nota(qual)
@@ -363,6 +399,7 @@ func _desfazer(qual: int) -> void:
 
 func _comeca_a_volta() -> void:
 	_acaba_a_volta = _agora() + Volta.NUMEROS * musica.batida_s()
+	_volta.dizer(_diz_na_volta)
 	_volta.mostrar(Volta.NUMEROS)
 
 
@@ -464,9 +501,13 @@ func _preparar_o_fim() -> void:
 	cena.aquecer()
 	cena.fim.saiu.connect(saiu.emit)
 	cena.fim.de_novo.connect(de_novo.emit)
-	for aviso in [_sem_microfone, _volta]:
+	_pausa = Pausa.new(musica.titulo)
+	for aviso in [_sem_microfone, _volta, _pausa]:
 		add_child(aviso)
-	_sem_microfone.saiu.connect(saiu.emit)
+	for aviso in [_sem_microfone, _pausa]:
+		aviso.saiu.connect(saiu.emit)
+	_pausa.de_novo.connect(de_novo.emit)
+	_pausa.continuou.connect(_continuar_da_pausa)
 
 
 func _perder() -> void:
@@ -530,7 +571,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if evento.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		saiu.emit()
+		if _pausa.visible:
+			_continuar_da_pausa()
+		elif _fim or _sem_microfone.visible:
+			saiu.emit()
+		else:
+			_pausar_e_perguntar()
 
 
 ## Poe a tela no segundo pedido da musica.
