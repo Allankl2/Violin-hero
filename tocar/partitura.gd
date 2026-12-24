@@ -17,6 +17,10 @@ const ATRAS_DO_ROLO := 630.0
 const MEIO := 250.0
 const ENCOLHE := 0.16
 const NOTA := 1.1
+## Quanto encolhem a bola, com tudo que a cerca, e o que vai escrito nela. A pauta, o lugar
+## das notas, os avisos e a velocidade nao mudam.
+const BOLA := 0.74
+const LETRA := 0.86
 ## Nas musicas com nota de meio tempo a nota e menor, e as luzes dela um pouco menos.
 const NOTA_MENOR := 0.8545
 const LUZ_MENOR := 0.8642
@@ -120,6 +124,8 @@ func _ready() -> void:
 	_desenho(_hastes)
 	_fogo = _peca("fogo_menor" if musica.tem_meio_tempo() else "fogo")
 	_luz_do_erro = _peca("erro_luz")
+	_fogo.scale *= BOLA
+	_luz_do_erro.scale *= BOLA
 	if musica.tem_meio_tempo():
 		_luz_do_erro.scale *= LUZ_MENOR
 		if com_nome:
@@ -133,7 +139,7 @@ func _ready() -> void:
 		_discos[d] = _peca("disco_" + d)
 	rapida.imagens = _imagens
 	rapida.peca_da_nota = "rapida_nota_cinza" + (_escrito if com_nome else "_numero")
-	rapida.tamanho_da_nota = _tamanho
+	rapida.tamanho_da_nota = _tamanho * BOLA
 	add_child(rapida)
 
 
@@ -201,7 +207,7 @@ func _contar_resultados() -> void:
 	rapida.atualizar(batida * musica.batida_s())
 	while _contadas < estados.size() and not estados[_contadas] in [Estado.VEM, Estado.TOCANDO]:
 		if falhou_rapido(_contadas):
-			rapida.falhou(estados[_contadas], altura(_contadas), _texto(_contadas), _letra(_contadas) * _tamanho, da_vez() > _contadas)
+			rapida.falhou(estados[_contadas], altura(_contadas), _texto(_contadas), _letra(_contadas) * _tamanho * LETRA, da_vez() > _contadas)
 		elif estados[_contadas] != Estado.ACERTOU:
 			rapida.tirar()
 			rapida.calar()
@@ -349,10 +355,10 @@ func _rastros(no: Node2D) -> void:
 		if i == vez:
 			cor = {Estado.TOCANDO: BRANCO, Estado.ERROU: APAGADO, Estado.SOLTOU_CEDO: APAGADO}.get(estados[i], cor)
 		var y := altura(i)
-		_tira(no, de, trava, y, 15.0, TINTA)
-		_tira(no, de, trava, y, 10.0, cor)
+		_tira(no, de, trava, y, 15.0 * BOLA, TINTA)
+		_tira(no, de, trava, y, 10.0 * BOLA, cor)
 		if trava > LINHA and trava < ROLO:
-			_carimbo(no, "trava", ponto(trava, y), escala(trava), forca(trava))
+			_carimbo(no, "trava", ponto(trava, y), escala(trava) * BOLA, forca(trava))
 
 
 ## Rastro deitado na pauta, em pedacos de 29 contados do fim. Cada pedaco so aparece quando sai
@@ -369,7 +375,7 @@ func _hastes(no: Node2D) -> void:
 	for i in _que_vem():
 		var x := lugar(musica.notas[i].tempo)
 		_linhas_a_mais(no, i, x)
-		_carimbo(no, _haste(i), ponto(x, altura(i)), escala(x) * _tamanho_da_haste, forca(x))
+		_carimbo(no, _haste(i), ponto(x, altura(i)), escala(x) * _tamanho_da_haste * BOLA, forca(x))
 
 
 func _haste(i: int) -> String:
@@ -380,7 +386,7 @@ func _haste(i: int) -> String:
 
 func _linhas_a_mais(no: Node2D, i: int, x: float) -> void:
 	for degrau in range(-2, musica.notas[i].degrau - 1, -2):
-		var meia := LINHA_A_MAIS * escala(x)
+		var meia := LINHA_A_MAIS * Vector2(BOLA, 1.0) * escala(x)
 		no.draw_rect(Rect2(ponto(x, _na_pauta(degrau)) - meia, meia * 2.0), Color(TINTA, forca(x)))
 
 
@@ -408,23 +414,23 @@ func _nota_da_vez(no: Node2D) -> void:
 	var onde := Vector2(LINHA, altura(i))
 	_linhas_a_mais(no, i, LINHA)
 	if estados[i] in [Estado.AGUDO, Estado.GRAVE]:
-		_carimbo(no, "lugar_certo" + _escrito, onde, _tamanho, 1.0)
+		_carimbo(no, "lugar_certo" + _escrito, onde, _tamanho * BOLA, 1.0)
 		onde.y += DESVIA * _degrau * (1.0 if estados[i] == Estado.GRAVE else -1.0)
 		onde.y = minf(onde.y, FAIXA_DE_BAIXO - 32.0 * _tamanho)
 	var opaco := 0.92 if estados[i] == Estado.ERROU else 1.0
-	_carimbo(no, _haste(i), onde, _tamanho_da_haste, opaco)
+	_carimbo(no, _haste(i), onde, _tamanho_da_haste * BOLA, opaco)
 	_cabeca(no, i, onde, 1.0, opaco)
 	if estados[i] == Estado.ERROU:
-		_carimbo(no, "erro_anel" + _escrito, onde, _tamanho, 1.0)
+		_carimbo(no, "erro_anel" + _escrito, onde, _tamanho * BOLA, 1.0)
 
 
 func _cabeca(no: Node2D, i: int, onde: Vector2, tamanho: float, opaco: float) -> void:
 	var n: Dictionary = musica.notas[i]
 	var aberta: bool = n.dura >= 2.0
 	tamanho *= _tamanho
-	_carimbo(no, "nota_%s_%s" % [NOMES[n.corda], "aberta" if aberta else ("ponto" if n.dura == 1.5 else "cheia")] + _escrito, onde, tamanho, opaco)
+	_carimbo(no, "nota_%s_%s" % [NOMES[n.corda], "aberta" if aberta else ("ponto" if n.dura == 1.5 else "cheia")] + _escrito, onde, tamanho * BOLA, opaco)
 	# A letra e escrita no tamanho final da tela, para nao sair borrada.
-	var letra := _letra(i) * tamanho
+	var letra := _letra(i) * tamanho * LETRA
 	var t := Transform2D(0.0, Vector2.ONE / K, 0.0, onde + Vector2(0, BASE_DA_LETRA * letra))
 	Letra.escrever(no, t, _texto(i), letra * K, Color(TINTA if aberta else MARFIM, opaco))
 
