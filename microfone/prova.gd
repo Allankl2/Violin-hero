@@ -6,14 +6,12 @@ extends Node
 ## fica preso e este processo, e nao o jogo.
 
 const Entrada := preload("res://microfone/entrada_do_computador.gd")
-const NO_MAXIMO_MS := 4000
-## Logo depois da troca ainda pode sobrar som do microfone de antes.
-const SOBRA_MS := 300
+## So para o caso de o Godot nunca passar para o microfone. Nao diz nada sobre ele.
+const NO_MAXIMO_MS := 10_000
 
 var entrada = Entrada.new()
 
 var _nome: String
-var _chegou_em := -1
 var _comecou := Time.get_ticks_msec()
 
 
@@ -43,16 +41,12 @@ func _process(_delta: float) -> void:
 		get_tree().quit(saida)
 
 
-## Abriu quando chega som deste microfone, mesmo que seja silencio. Zero: ainda nao sabe.
+## Zero: ainda nao sabe. Nao espera chegar som, porque num computador lento um microfone bom
+## demora. Quando o Godot ja passou para este, abrir outra vez diz na hora se ele abre.
 func conferir(agora_ms: int) -> int:
-	var chegaram: int = entrada.disponiveis()
-	entrada.ler(chegaram)
-	if _chegou_em < 0:
-		if entrada.escolhido() == _nome:
-			_chegou_em = agora_ms
-		else:
-			# O Godot recem-aberto, no Linux, as vezes ignora a primeira troca.
-			entrada.escolher(_nome)
-	if _chegou_em >= 0 and agora_ms - _chegou_em > SOBRA_MS and chegaram > 0:
-		return Entrada.SAIU_ABRE
-	return Entrada.SAIU_NAO_ABRE if agora_ms > NO_MAXIMO_MS else 0
+	if entrada.escolhido() == _nome:
+		entrada.desligar()
+		return Entrada.SAIU_ABRE if entrada.ligar() == OK else Entrada.SAIU_NAO_ABRE
+	# O Godot recem-aberto, no Linux, as vezes ignora a primeira troca.
+	entrada.escolher(_nome)
+	return Entrada.SAIU_SEM_SABER if agora_ms > NO_MAXIMO_MS else 0

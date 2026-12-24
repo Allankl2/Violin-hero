@@ -7,6 +7,7 @@ const PEDIDO_DE_PROVA := "--provar-microfone="
 const SAIU_ABRE := 10
 const SAIU_NAO_ABRE := 11
 const SAIU_PADRAO_NAO_ABRE := 12
+const SAIU_SEM_SABER := 13
 
 enum Prova { ESPERANDO, ABRE, NAO_ABRE, PADRAO_NAO_ABRE }
 enum Causa { NAO_SEI, SEM_PERMISSAO, OCUPADO }
@@ -18,8 +19,8 @@ const ERRO_OCUPADO := "0x8889000a"
 ## E_ACCESSDENIED.
 const ERRO_SEM_PERMISSAO := "0x80070005"
 
-## Tempo para o outro processo responder. Ele mesmo desiste antes.
-const PROVA_NO_MAXIMO_MS := 12_000
+## Tempo para o outro processo abrir e responder.
+const PROVA_NO_MAXIMO_MS := 20_000
 
 var canais := Canais.new()
 
@@ -63,6 +64,10 @@ func como_foi_a_prova() -> Prova:
 		return Prova.ABRE
 	var saida := OS.get_process_exit_code(_prova) if _prova > 0 else -1
 	_prova = -1
+	return resposta(saida)
+
+
+static func resposta(saida: int) -> Prova:
 	return {SAIU_NAO_ABRE: Prova.NAO_ABRE, SAIU_PADRAO_NAO_ABRE: Prova.PADRAO_NAO_ABRE}.get(saida, Prova.ABRE)
 
 

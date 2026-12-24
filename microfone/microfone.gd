@@ -31,8 +31,9 @@ const PADRAO := "Default"
 const CONFERIR_LISTA_S := 2.0
 ## Tempo sem chegar som para dizer que o microfone sumiu.
 const PAROU_S := 1.0
-## Ao ligar, alguns microfones demoram mais para mandar o primeiro som.
-const LIGA_S := 3.0
+## Ao ligar, o primeiro som pode demorar, ainda mais num computador lento. O que nao abre a
+## prova ja disse antes.
+const LIGA_S := 8.0
 ## Silencio perfeito por este tempo e bloqueio ou botao de mudo, nao sala quieta.
 const MUDO_S := 2.0
 ## Som mais fraco que isto e aparelho mudo, e nao sala quieta: dois degraus do som de 16
@@ -71,6 +72,7 @@ var _trava := Mutex.new()
 var _parar := false
 var _ultimo_som_us := 0
 var _ultimo_som_vivo_us := 0
+var _primeiro_som_us := 0
 var _ligou_us := 0
 var _desde_a_lista := 0.0
 var _desde_a_tentativa := 0.0
@@ -185,6 +187,7 @@ func _abrir_ja() -> void:
 	var agora: int = entrada.agora_us()
 	_ultimo_som_us = agora
 	_ultimo_som_vivo_us = agora
+	_primeiro_som_us = 0
 	_ligou_us = agora
 	_parar = false
 	_comecar_a_ouvir(entrada.taxa())
@@ -351,6 +354,7 @@ func _vigiar() -> void:
 	_trava.lock()
 	var chegou := _ultimo_som_us
 	var vivo := _ultimo_som_vivo_us
+	var primeiro := _primeiro_som_us
 	_trava.unlock()
 	var agora: int = entrada.agora_us()
 	# O Godot recem-aberto, no Linux, as vezes ignora a primeira troca.
@@ -359,7 +363,7 @@ func _vigiar() -> void:
 	var espera := LIGA_S if chegou <= _ligou_us else PAROU_S
 	if agora - chegou > espera * 1e6:
 		_mudar(Estado.DESCONECTADO)
-	elif agora - vivo > MUDO_S * 1e6:
+	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
 		if estado != Estado.MUDO:
 			causa = entrada.causa()
 		_mudar(Estado.MUDO)
@@ -412,6 +416,8 @@ func _ouvir_sem_parar() -> void:
 		_entrada_db = maxf(linear_to_db(maxf(pico, 1e-6)), _entrada_db - NIVEL_CAI_DB_POR_S * n / taxa)
 		_trava.lock()
 		_ultimo_som_us = agora
+		if _primeiro_som_us == 0:
+			_primeiro_som_us = agora
 		if vivo:
 			_ultimo_som_vivo_us = agora
 		_trava.unlock()

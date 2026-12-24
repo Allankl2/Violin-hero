@@ -8,6 +8,8 @@ var atual := "Default"
 ## com o de agora aberto, e fica preso no que nao abre.
 var de_verdade := "Default"
 var nao_abrem := PackedStringArray()
+## O Godot demora a passar para este.
+var nome_que_nao_troca := ""
 ## Prova cada microfone antes de trocar, como no Windows.
 var prova := false
 var provados := PackedStringArray()
@@ -43,7 +45,7 @@ func ligar() -> Error:
 
 
 func _passar_para_o_escolhido() -> void:
-	if ligado:
+	if ligado and atual != nome_que_nao_troca:
 		de_verdade = atual
 		ligado = not atual in nao_abrem
 

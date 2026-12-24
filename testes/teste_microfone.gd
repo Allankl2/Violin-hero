@@ -343,7 +343,7 @@ func teste_um_que_nao_abre_nao_estraga_os_outros(c: Conferidor) -> void:
 		m._process(0.016)
 		m.escolher("Quebrado")
 		m._process(0.016)
-		m.entrada.passar(3.1)
+		m.entrada.passar(Microfone.LIGA_S + 0.1)
 		m._process(0.016)
 		c.igual(m.estado, Estado.DESCONECTADO, "o que nao abre")
 		m.escolher("USB")
@@ -425,21 +425,48 @@ func teste_permissao_do_windows(c: Conferidor) -> void:
 	c.igual([Entrada.negado([resposta % "Deny"]), Entrada.negado([resposta % "Allow"]), Entrada.negado([""]), Entrada.negado([])], [true, false, false, false], "o que o reg responde")
 
 
-## Quem prova espera o Godot passar para o microfone, e so entao conta o que chega.
+## A prova nao conta o tempo: abre de novo e ve na hora. Um microfone que so manda o primeiro
+## som bem depois tambem passa.
 func teste_o_processo_que_prova(c: Conferidor) -> void:
-	for caso in [["USB", [], Entrada.SAIU_ABRE], ["Quebrado", ["Quebrado"], Entrada.SAIU_NAO_ABRE], ["USB", ["Default"], Entrada.SAIU_NAO_ABRE]]:
+	for caso in [["USB", [], Entrada.SAIU_ABRE], ["Quebrado", ["Quebrado"], Entrada.SAIU_NAO_ABRE]]:
 		var p := Prova.new(caso[0])
 		p.entrada = Falsa.new()
 		p.entrada.nao_abrem = PackedStringArray(caso[1])
-		# Sobra do padrao, antes da troca.
-		p.entrada.fila = _barulho(0.05)
-		p.entrada.escolher(caso[0])
 		p.entrada.ligar()
-		c.igual(p.conferir(0), 0, "o que sobrou do outro nao conta")
-		if p.entrada.ligado:
-			p.entrada.fila = _barulho(0.05)
-		var saida := 0
-		for agora in [400, 4100]:
-			saida = saida if saida != 0 else p.conferir(agora)
-		c.igual(saida, caso[2], "%s, sem abrir: %s" % [caso[0], caso[1]])
+		p.entrada.nome_que_nao_troca = caso[0]
+		c.igual(p.conferir(5000), 0, "o Godot ainda esta no padrao")
+		p.entrada.nome_que_nao_troca = ""
+		p.entrada.escolher(caso[0])
+		c.igual(p.conferir(5100), caso[2], "%s, sem chegar som" % caso[0])
+		p.entrada.nome_que_nao_troca = caso[0]
+		p.entrada.de_verdade = "Default"
+		p.entrada.ligar()
+		c.igual(p.conferir(Prova.NO_MAXIMO_MS + 1), Entrada.SAIU_SEM_SABER, "nunca passou: nao da o microfone como ruim")
 		p.free()
+	c.igual([_resposta(Entrada.SAIU_ABRE), _resposta(Entrada.SAIU_NAO_ABRE), _resposta(Entrada.SAIU_PADRAO_NAO_ABRE), _resposta(Entrada.SAIU_SEM_SABER), _resposta(1)],
+			[Entrada.Prova.ABRE, Entrada.Prova.NAO_ABRE, Entrada.Prova.PADRAO_NAO_ABRE, Entrada.Prova.ABRE, Entrada.Prova.ABRE], "na duvida, o jogo tenta")
+
+
+func _resposta(saida: int) -> Entrada.Prova:
+	return Entrada.resposta(saida)
+
+
+## Num computador lento, o primeiro som demora. Ate la o jogo esta ligando: nao diz que o
+## microfone sumiu, nem que esta mudo.
+func teste_microfone_que_demora(c: Conferidor) -> void:
+	for demora in [1.5, 3.4, 7.5]:
+		var m := _novo("demora")
+		m.ligar()
+		for i in roundi(demora / 0.1):
+			m.entrada.passar(0.1)
+			m._process(0.1)
+			c.igual(m.estado, Estado.LIGANDO, "aos %.1f s de %.1f" % [(i + 1) * 0.1, demora])
+		# Os primeiros pedacos ainda vem em silencio.
+		m.entrada.passar(0.3, _barulho(0.3, 0.0))
+		m._process(0.1)
+		c.igual(m.estado, Estado.LIGANDO, "silencio curto no comeco nao e mudo")
+		m.entrada.passar(0.2, _barulho(0.2))
+		m._process(0.1)
+		c.igual([m.estado, m.entrada.vezes_que_ligou], [Estado.OUVINDO, 1], "ouve, sem abrir de novo")
+		_acabar(m)
+
