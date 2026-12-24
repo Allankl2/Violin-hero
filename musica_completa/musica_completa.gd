@@ -22,8 +22,16 @@ var _escolhas := Escolhas.new()
 
 
 func _ready() -> void:
-	for peca in ["fundo", "nevoa", "luz", "fantasminha"]:
+	for peca in ["fundo", "nevoa"]:
 		add_child(Pecas.criar(PASTA, peca))
+	# A luz passa da borda de cima do cenario, e numa tela mais alta isso aparecia.
+	var quadro := Control.new()
+	quadro.size = Vector2(1920, 1080)
+	quadro.clip_contents = true
+	quadro.mouse_filter = MOUSE_FILTER_IGNORE
+	quadro.add_child(Pecas.criar(PASTA, "luz"))
+	add_child(quadro)
+	add_child(Pecas.criar(PASTA, "fantasminha"))
 	_escrever("Música completa", MEIO, 172.9, 104.6, CLARA, 9.1)
 	_escrever("%d%%" % porcentagem, MEIO, 482.3, 345.8, MAIS_CLARA, 13.6, Color.BLACK)
 	_escrever("da música", MEIO, 577.8, 77.3, CLARA, 9.1)

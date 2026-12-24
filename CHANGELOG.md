@@ -20,6 +20,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Regras prontas, ainda sem tela: guardar as Opções, porcentagem no fim, perder em cada nível de susto e pausa que congela tudo.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
+- Afinador: cliques rápidos em Pular voltam a pular uma corda cada um.
 - Dois Enter com o jogo travado abriam a música duas vezes e desligavam o microfone. Agora abre uma vez só.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.

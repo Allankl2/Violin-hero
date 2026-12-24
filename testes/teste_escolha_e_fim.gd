@@ -81,6 +81,7 @@ func na_arvore_clique_duplo_em_jogar_para_na_escolha(c: Conferidor, raiz: Window
 	Teclado.clique(raiz, onde)
 	Teclado.clique(raiz, onde, true)
 	c.certo(jogo._tela is Escolha, "o segundo clique nao abre o cartaz")
+	c.igual(jogo._tela._escolhas.escolhido(), 0, "nem marca: Enter abre a ultima musica tocada")
 	Teclado.clique(raiz, onde)
 	c.certo(jogo._tela is Tocar, "outro clique abre")
 	jogo.free()
