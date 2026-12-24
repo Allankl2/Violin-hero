@@ -57,13 +57,13 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 - Cada nota certa vale 50 pontos.
 - O multiplicador é x2 com 10 certas seguidas, x3 com 20 e x4 com 30.
-- A porcentagem final é o número de notas certas dividido pelo total da música.
+
+**Decidido:** a porcentagem final é a soma das notas dividida pelo total da música. Certa vale 1, aguda, grave ou solta cedo vale meia, e errada ou não tocada vale zero. Só dá 100% com todas certas.
 
 **Em aberto**
 
 - **Margem de afinação:** quanto a pessoa pode desafinar e ainda acertar. O teste com o violino responde.
 - **Margem de tempo:** quanto antes ou depois da linha a nota ainda vale.
-- **Porcentagem:** se agudo, grave e soltar cedo contam como meia nota.
 
 ## Perder e susto
 

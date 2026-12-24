@@ -142,7 +142,7 @@ func teste_pontos_e_sequencia(c: Conferidor) -> void:
 	c.igual(p.pontos, 3350, "soltar cedo vale metade")
 	p.contar(Estado.ERROU)
 	c.igual([p.pontos, p.seguidas, p.vezes()], [3350, 0, 1], "errar zera a sequencia, nao os pontos")
-	c.igual(p.porcentagem(60), 50, "porcentagem")
+	c.igual(p.porcentagem(60), 52, "30 certas e 2 meias")
 
 
 func teste_barra_da_plateia(c: Conferidor) -> void:

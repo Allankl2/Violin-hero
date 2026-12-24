@@ -27,6 +27,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Regra pronta, ainda sem tela: pausa que congela tudo.
 - Opções e a lista de microfones não contam cliques nos primeiros 0,3 s, para o que sobrou da tela anterior não marcar nada.
 - Opções mostra o microfone que está ouvindo mesmo, clique duplo na lista usa o microfone, e nomes em outros alfabetos aparecem.
+- Porcentagem final: nota aguda, grave ou solta cedo vale meia nota, como nos pontos.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
 - Afinador: cliques rápidos em Pular voltam a pular uma corda cada um.
