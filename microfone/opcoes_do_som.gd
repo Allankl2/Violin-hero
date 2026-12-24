@@ -1,0 +1,32 @@
+extends RefCounted
+## Guarda, entre uma abertura e outra do jogo, o microfone escolhido e o atraso
+## medido. Fica so no computador da pessoa.
+
+const ARQUIVO := "user://opcoes_do_som.cfg"
+
+var _arquivo: String
+var _dados := ConfigFile.new()
+
+
+func _init(arquivo := ARQUIVO) -> void:
+	_arquivo = arquivo
+	_dados.load(arquivo)
+
+
+func microfone() -> String:
+	return _dados.get_value("microfone", "nome", "")
+
+
+func guardar_microfone(nome: String) -> Error:
+	_dados.set_value("microfone", "nome", nome)
+	return _dados.save(_arquivo)
+
+
+## Atraso medido, em segundos, ou -1 se ainda nao foi medido com estes aparelhos.
+func atraso(chave: String) -> float:
+	return _dados.get_value("atraso", chave, -1.0)
+
+
+func guardar_atraso(chave: String, segundos: float) -> Error:
+	_dados.set_value("atraso", chave, segundos)
+	return _dados.save(_arquivo)
