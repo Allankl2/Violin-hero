@@ -24,7 +24,8 @@ const MENU := Rect2(687, 910, 546, 132)
 const MENU_DO_MOTIVO := Rect2(748.4, 900.9, 423.2, 136.5)
 const ESPERA := "A música espera. Nada conta como erro."
 const ANTES := "A música só começa quando ele abrir."
-## Um Enter ou clique que ja vinha a caminho nao abre o Windows.
+## Um Enter ou clique que ja vinha a caminho nao abre o Windows: conta desde que o botao entrou, ou
+## mudou de lugar, no lugar do Menu.
 const TRAVA_S := 0.3
 
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
@@ -36,7 +37,7 @@ var _menu: Button
 var _abrir: Button
 var _mostrando := []
 var _motivo := Motivo.OUTRO
-var _aberto_ha := 0.0
+var _botao_ha := 0.0
 
 
 func _init() -> void:
@@ -52,7 +53,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	_aberto_ha = _aberto_ha + delta if visible else 0.0
+	_botao_ha = _botao_ha + delta if visible and _abrir.visible else 0.0
 
 
 ## antes: a primeira nota ainda nao passou. Pode chamar a cada quadro: so refaz o que mudou.
@@ -61,6 +62,7 @@ func mostrar(motivo: Motivo, antes := false) -> void:
 	if _mostrando == [motivo, antes, abre_o_windows]:
 		return
 	_mostrando = [motivo, antes, abre_o_windows]
+	var onde_estava := _abrir.get_rect()
 	_motivo = motivo
 	_geral.visible = motivo == Motivo.OUTRO
 	for filho in _cartao.get_children():
@@ -68,6 +70,8 @@ func mostrar(motivo: Motivo, antes := false) -> void:
 		filho.queue_free()
 	var anda := _por_o_cartao(POR_MOTIVO[motivo], antes) if not _geral.visible else 0.0
 	_abrir.visible = anda > 0.0
+	if _abrir.get_rect() != onde_estava:
+		_botao_ha = 0.0
 	_onde(_menu, MENU if _geral.visible else Rect2(MENU_DO_MOTIVO.position + Vector2(anda, 0), MENU_DO_MOTIVO.size))
 
 
@@ -89,7 +93,7 @@ func _por_o_cartao(diz: Array, antes: bool) -> float:
 
 
 func _pedir_o_windows() -> void:
-	if _aberto_ha >= TRAVA_S:
+	if _botao_ha >= TRAVA_S:
 		pediu_o_windows.emit(_motivo)
 
 

@@ -67,6 +67,8 @@ const ENTRE_PARAGRAFOS := 79.6
 const LIGANDO_S := 3.0
 ## "Estou te ouvindo" fica ate tanto depois do ultimo som.
 const OUVI_S := 2.0
+## Um Enter ou clique que ja vinha a caminho quando o painel muda sozinho nao abre o Windows.
+const TRAVA_S := 0.3
 
 var microfone: Microfone
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
@@ -81,6 +83,7 @@ var _outra_lista := false
 var _painel := Painel.LIGANDO
 var _agora := 0.0
 var _trocou := 0.0
+var _mudou_o_painel := -INF
 ## O ultimo clicado aqui. O clique duplo usa este, mesmo que a lista tenha andado.
 var _clicado := ""
 var _ouviu := -INF
@@ -137,6 +140,8 @@ func _process(delta: float) -> void:
 	var novo := _qual_painel()
 	if novo != _painel or _outra_lista:
 		_outra_lista = false
+		if novo != _painel:
+			_mudou_o_painel = _agora
 		_painel = novo
 		_mostrar()
 
@@ -249,6 +254,8 @@ func _tem_botao() -> bool:
 
 
 func _abrir_o_windows() -> void:
+	if _agora - _mudou_o_painel < TRAVA_S:
+		return
 	var abriu := microfone.abrir_permissoes_do_sistema() if _painel == Painel.BLOQUEADO else microfone.abrir_som_do_sistema()
 	if abriu != OK:
 		abre_o_windows = false

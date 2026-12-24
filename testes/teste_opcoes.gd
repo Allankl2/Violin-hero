@@ -297,6 +297,9 @@ func na_arvore_o_que_o_painel_diz(c: Conferidor, raiz: Window) -> void:
 	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.NAO_ABRIU, "o padrao nao abre, sem dizer por que")
 	m.entrada.de_verdade = "Outro"
 	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.SEM_SOM, "preso em outro microfone")
+	m.causa = Entrada.Causa.OCUPADO
+	c.igual([agora.call(Estado.NEGADO, -120.0, 0.1), tela._areas[0].visible, tela._sem_lista()], [Painel.SEM_SOM, true, false], "ocupado e o escolhido, nao o do Windows: a lista segue acesa")
+	m.causa = Entrada.Causa.NAO_SEI
 	m.entrada.de_verdade = "Default"
 	c.igual(agora.call(Estado.DESCONECTADO, -120.0, 0.1), Painel.SEM_SOM, "esta na lista e nao manda nada")
 	# Emudeceu depois de ouvir: ja diz.
@@ -319,6 +322,9 @@ func na_arvore_lista_apagada(c: Conferidor, raiz: Window) -> void:
 			m.estado = Estado.NEGADO
 			tela._process(1.0)
 			var texto := "ocupado %s, %d microfones" % [ocupado, quantos]
+			if not ocupado:
+				Teclado.tecla(raiz, KEY_ENTER)
+				c.igual(tela.abre_o_windows, true, texto + ": o Enter que vinha a caminho nao abre o Windows")
 			var testando := tela._testando
 			for tecla in [KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT]:
 				Teclado.tecla(raiz, tecla)
@@ -351,6 +357,7 @@ func na_arvore_botao_que_abre_o_windows(c: Conferidor, raiz: Window) -> void:
 	Teclado.tecla(raiz, KEY_LEFT)
 	c.certo(not tela._no_botao, "e volta para a lista")
 	Teclado.tecla(raiz, KEY_RIGHT)
+	tela._process(0.3)
 	Teclado.tecla(raiz, KEY_ENTER)
 	c.certo(not tela.abre_o_windows and not tela._area_do_botao.visible and not tela._no_botao, "nao abriu: o botao sai")
 	c.igual(m.escolhido(), Microfone.PADRAO, "Enter no botao nao escolhe o microfone")
