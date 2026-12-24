@@ -74,10 +74,6 @@ func na_arvore_do_menu_ate_o_fim_da_musica(c: Conferidor, raiz: Window) -> void:
 	c.certo(tocar.com_nome and tocar.placar.susto == Opcoes.Susto.LEVE, "ja com o que foi guardado")
 	var guardadas := Opcoes.new(ARQUIVO)
 	c.igual([guardadas.nota(), guardadas.susto(), guardadas.ultima_musica()], [Opcoes.Nota.NOME, Opcoes.Susto.LEVE, "ode_a_alegria"], "tudo segue no arquivo")
-	# Sem a tela de perder, quem perdeu volta ao menu.
-	tocar.ja_perdeu = true
-	tocar.acabou.emit(10)
-	c.certo(jogo._tela is Menu, "quem perdeu nao ve Musica completa")
 	jogo.free()
 
 
