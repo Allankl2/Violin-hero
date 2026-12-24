@@ -84,10 +84,16 @@ const NOTA_CONFIRMA_S := 0.06
 ## Tempo ouvindo a nota desafinada para dizer que saiu aguda ou grave. Mais longo, para
 ## a pessoa ajustar o dedo.
 const NOTA_DESAFINADA_S := 0.22
-## Nota repetida sem toque novo: o som precisa seguir este tempo depois da linha, sem
-## enfraquecer isto. A corda que so ressoa enfraquece antes.
-const NOTA_SEGUE_S := 0.12
-const NOTA_ENFRAQUECE_DB := 5.0
+## Nota repetida sem toque novo percebido. A corda que so ressoa cai sem parar; a nota
+## tocada pode comecar mais fraca, mas se mantem. Cair mais que isto, em dB por segundo,
+## e so resto. A queda e medida nesta parte final do som, com pelo menos o minimo.
+const RESTO_CAI_DB_POR_S := 20.0
+const RESTO_OLHA_S := 0.2
+const RESTO_OLHA_MINIMO_S := 0.15
+## Mesmo com toque novo percebido, se o volume nao sobe isto e cai mais que isto desde o
+## toque, foi a corda ressoando que pareceu um toque.
+const TOQUE_SOBE_DB := 3.0
+const TOQUE_CAI_DB_POR_S := 25.0
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
 ## musica tambem esconde a nota por instantes.
 const NOTA_SOLTA_S := 0.3

@@ -74,6 +74,22 @@ func teste_nota_repetida_precisa_ser_tocada(c: Conferidor) -> void:
 	c.igual(j.estados[1], Estado.ACERTOU, "parou e tocou de novo")
 	j = _tocar([[69, 0.0, 0.0, 0.95], [66, 0.0, 1.0, 2.0]], [69, 69])
 	c.igual(j.estados[1], Estado.ERROU, "a segunda com outra nota")
+	for desvio in [45.0, -45.0]:
+		j = _tocar([[69, desvio, 0.0, 0.95]], [69, 69], 45.0)
+		c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou, depois de uma desafinada")
+
+
+## Com pausa curta, o reconhecimento pode nao perceber o arco novo. O volume conta quem foi.
+func teste_nota_repetida_mais_fraca_vale(c: Conferidor) -> void:
+	for fraca in [-23.0, -26.0, -32.0]:
+		var j := _tocar([[69, 0.0, 0.0, 0.94], [69, 0.0, 1.0, 2.0, fraca, false]], [69, 69], 45.0)
+		c.igual(j.estados[1], Estado.ACERTOU, "a segunda, %d dB mais fraca" % (-20.0 - fraca))
+
+
+## A corda que so ressoa as vezes parece um toque, mas o volume continua caindo.
+func teste_toque_falso_na_corda_que_ressoa(c: Conferidor) -> void:
+	var j := _tocar([[69, 0.0, 0.0, 0.95]], [69, 69], 45.0, 1.05)
+	c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou")
 
 
 func teste_pontos_e_sequencia(c: Conferidor) -> void:
@@ -167,8 +183,9 @@ func na_arvore_a_tela_mostra_o_que_aconteceu(c: Conferidor, raiz: Window) -> voi
 
 ## Toca trechos [midi, cents, de, ate] sobre uma musica com estas notas de 1 batida.
 ## Tempos em batidas. Com queda, a corda segue soando depois de cada trecho, cada vez
-## mais fraca, e o jogo e avisado de cada toque, como faz o reconhecimento.
-func _tocar(trechos: Array, notas: Array = [69], queda := 0.0) -> Juiz:
+## mais fraca, e o jogo e avisado de cada toque, como faz o reconhecimento. O trecho pode
+## dizer tambem o volume e se o toque foi percebido. falso = hora de um toque que nao houve.
+func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0
 	for i in notas.size():
@@ -185,13 +202,16 @@ func _tocar(trechos: Array, notas: Array = [69], queda := 0.0) -> Juiz:
 				trecho = i
 		if trecho >= 0:
 			hz = Notas.nota_para_hz(trechos[trecho][0] + trechos[trecho][1] / 100.0)
-			volume = -20.0
-			if trecho != tocando and queda > 0.0:
+			volume = trechos[trecho][4] if trechos[trecho].size() > 4 else -20.0
+			if trecho != tocando and queda > 0.0 and (trechos[trecho].size() < 6 or trechos[trecho][5]):
 				j.ouviu_tocar(t * m.batida_s(), trechos[trecho][0])
 		else:
 			volume -= queda * LEITURA_S if queda > 0.0 else 100.0
 			hz = hz if volume > -55.0 else 0.0
 		tocando = trecho
+		if t >= falso:
+			j.ouviu_tocar(t * m.batida_s(), notas[-1])
+			falso = INF
 		j.ler(t * m.batida_s(), hz, volume, volume > -34.0)
 		t += LEITURA_S / m.batida_s()
 	return j
