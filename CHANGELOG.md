@@ -24,6 +24,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone que demora a mandar o primeiro som, num computador lento, não é mais dado como desligado nem como mudo.
 - Perder: no susto completo, o bote e a tela final com a mancha. Nos outros dois, a cortina fecha enquanto a música some. A porcentagem, tentar de novo e Menu vêm em seguida.
 - Regra pronta, ainda sem tela: pausa que congela tudo.
+- Opções não conta cliques nos primeiros 0,3 s, para o que sobrou da tela anterior não marcar nada.
 - Opções mostra o microfone que está ouvindo mesmo, clique duplo na lista usa o microfone, e nomes em outros alfabetos aparecem.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
@@ -31,6 +32,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Dois Enter com o jogo travado abriam a música duas vezes e desligavam o microfone. Agora abre uma vez só.
 - Nota de meio tempo que sai errada, aguda, grave ou solta cedo aparece em cinza à esquerda da linha, e nada acende em cima da próxima.
 - O aviso da nota rápida não some mais antes da hora quando o relógio do som oscila.
+- A palavra da falha fica 0,45 s. Se a nota curta seguinte ainda não tem resultado, a faixa espera vazia, sem um "Acertou" relâmpago.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.

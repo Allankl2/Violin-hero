@@ -219,6 +219,26 @@ func na_arvore_clique_duplo_em_opcoes_no_menu(c: Conferidor, raiz: Window) -> vo
 	DirAccess.remove_absolute(ARQUIVO)
 
 
+## Tres cliques no mesmo microfone: o terceiro ja cai em Opcoes, em cima de um susto.
+func na_arvore_clique_que_sobrou_nao_marca(c: Conferidor, raiz: Window) -> void:
+	DirAccess.remove_absolute(ARQUIVO)
+	var tela := _abrir_opcoes(raiz, _microfone([REALTEK]))
+	tela.opcoes.guardar_susto(Opcoes.Susto.SEM)
+	tela._marcar()
+	tela._aberta_ha = 0.0
+	Teclado.clique(raiz, Vector2(600, 600), true)
+	# Um quadro que travou nao gasta o tempo.
+	tela._process(2.0)
+	Teclado.clique(raiz, Vector2(600, 600))
+	c.igual(_marcados(tela), [Botao.NUMERO, Botao.SEM_SUSTO], "nada mudou")
+	for i in 20:
+		tela._process(1.0 / 60.0)
+	Teclado.clique(raiz, Vector2(600, 600))
+	c.igual(_marcados(tela), [Botao.NUMERO, Botao.COMPLETO], "depois de 0,3 s, marca")
+	_fechar(tela)
+	DirAccess.remove_absolute(ARQUIVO)
+
+
 ## O nome inteiro nao encosta em nenhuma linha do painel.
 func na_arvore_nome_comprido_nao_encosta(c: Conferidor, raiz: Window) -> void:
 	var longo := "Microfone (Universal Audio Volt 276 Studio Edition USB Interface)"
@@ -391,6 +411,7 @@ func _abrir_opcoes(raiz: Window, m: Microfone) -> TelaDeOpcoes:
 	tela.microfone = m
 	raiz.add_child(tela)
 	tela.set_process(false)
+	tela._aberta_ha = 1.0
 	return tela
 
 

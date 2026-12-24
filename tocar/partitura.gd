@@ -155,7 +155,6 @@ func _desenho(como: Callable, dentro_de: Node2D = self) -> void:
 func atualizar() -> void:
 	_contar_resultados()
 	var i := da_vez()
-	rapida.indecisa = i >= 0 and _curta(i) and estados[i] in [Estado.VEM, Estado.TOCANDO]
 	if i > _ouvida and estados[i] in [Estado.TOCANDO, Estado.ACERTOU]:
 		_ouvida = i
 		_ouvida_em = batida
@@ -177,6 +176,12 @@ func atualizar() -> void:
 
 func _curta(i: int) -> bool:
 	return musica.notas[i].dura < 1.0
+
+
+## Depois da palavra de uma falha, a faixa fica vazia ate a nota curta da vez ter o
+## resultado dela. Um "Acertou" ali apareceria e sumiria num instante.
+func faixa_vazia(i: int) -> bool:
+	return _curta(i) and estados[i] in [Estado.VEM, Estado.TOCANDO] and rapida.falou_depois_de(musica.notas[i].tempo * musica.batida_s())
 
 
 ## Nota de meio tempo que saiu errada, aguda, grave ou solta cedo: nada acende na linha, e

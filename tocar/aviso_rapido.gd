@@ -15,9 +15,6 @@ const SAI_LOGO_S := 0.05
 const VEM_DE := 20.0
 ## O relogio da tela pode recuar uns milesimos. So mais que isto e a musica voltando.
 const VOLTOU_S := 0.1
-## Com a nota da vez ainda sem resultado, a palavra espera mais um pouco, para o "Acertou"
-## nao aparecer e sumir num instante.
-const ESPERA_S := 0.1
 ## Meio tempo de caminho antes da linha: onde a nota estaria se seguisse andando.
 const NOTA_X := 130.0
 const MARFIM := Color("efece4")
@@ -32,8 +29,6 @@ const SIMBOLOS := {
 
 var tamanho_da_nota := 1.0
 var peca_da_nota := ""
-## A nota curta que esta na linha ainda nao teve resultado.
-var indecisa := false
 ## Nome da peca -> [imagem, onde ela fica em volta do ponto].
 var imagens := {}
 
@@ -100,7 +95,12 @@ func calar() -> void:
 
 ## O que a faixa de baixo diz. VEM quando nao ha aviso.
 func palavra() -> Estado:
-	return _palavra if _agora < _palavra_ate + (ESPERA_S if indecisa else 0.0) else Estado.VEM
+	return _palavra if _agora < _palavra_ate else Estado.VEM
+
+
+## A palavra entrou pelo tempo da nota que comeca nesta hora.
+func falou_depois_de(hora: float) -> bool:
+	return _palavra != Estado.VEM and _palavra_ate > hora
 
 
 ## A partitura vai parar de andar: o aviso que ainda estava surgindo aparece todo.
