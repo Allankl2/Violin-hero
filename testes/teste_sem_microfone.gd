@@ -120,6 +120,10 @@ func na_arvore_segue_mudo(c: Conferidor, raiz: Window) -> void:
 	tela.comecar()
 	tela._process(0.016)
 	c.certo(tela._som.playing, "a musica comeca")
+	tela.microfone.estado = Liga.OUVINDO
+	tela._vigiar_o_microfone(2.1)
+	tela._ultima_leitura = Tela._agora()
+	tela.microfone.estado = Liga.MUDO
 	var atraso: float = tela._atraso() / tela.musica.batida_s()
 	_por_no_tempo(tela, 0.98 + atraso)
 	tela._vigiar_o_microfone(0.016)
@@ -265,6 +269,7 @@ func _no_meio(raiz: Window, tempo: float) -> Tela:
 	tela._relogio._zero = Tela._agora() - s
 	tela._som.play(s)
 	tela._na_tela = -INF
+	tela._ja_ouviu = true
 	tela._ultima_leitura = Tela._agora() + tela._atraso()
 	tela.microfone.leitura = {"nota": 69, "hz": 0.0, "cents": 0.0, "volume_db": -60.0, "certeza": 0.0, "tocando": false, "hora": tela._ultima_leitura, "entrada_db": -60.0}
 	return tela
