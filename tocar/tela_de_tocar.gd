@@ -68,6 +68,9 @@ const LIGANDO_S := 3.0
 const TROCANDO_S := 0.5
 ## Sem chegar som por este tempo, o microfone pode ter caido.
 const SURDO_S := 0.3
+## O aparelho mudo pode dar um estalo ao abrir. So depois de uma nota, ou de chegar som por
+## mais que isto, o jogo sabe que ele ouve.
+const ESTALO_S := 2.5
 const REACAO_S := 1.5
 const ENTRE_REACOES_S := 3.0
 const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
@@ -122,6 +125,7 @@ var _volta := Volta.new()
 var _espera_abrir := false
 var _ligando_ha := 0.0
 var _ja_ouviu := false
+var _ouvindo_ha := 0.0
 var _volta_em := 0.0
 var _acaba_a_volta := 0.0
 ## Como estava tudo antes de cada nota julgada, para desfazer as que a parada estragou.
@@ -277,7 +281,9 @@ func _passou_a_primeira() -> bool:
 
 
 func _vigiar_o_microfone(delta: float) -> void:
-	_ja_ouviu = _ja_ouviu or microfone.estado == Microfone.Estado.OUVINDO
+	if microfone.estado == Microfone.Estado.OUVINDO:
+		_ouvindo_ha += delta
+		_ja_ouviu = _ja_ouviu or _ouvindo_ha > ESTALO_S or microfone.leitura.nota >= 0
 	_ligando_ha = _ligando_ha + delta if microfone.estado == Microfone.Estado.LIGANDO else 0.0
 	if _falta_microfone():
 		if not _sem_microfone.visible:
@@ -298,11 +304,11 @@ func _parar_sem_microfone() -> void:
 		pausar()
 	elif _comecou and not _relogio.pausado:
 		_volta_em = _relogio.segundo(_agora())
-		if _ultima_leitura > 0.0:
+		if not _ja_ouviu and _passou_a_primeira():
+			_volta_em = _segundo_da_nota(0)
+		elif _ultima_leitura > 0.0:
 			# O jogo leva um tempo para notar. Volta para onde ainda ouvia.
 			_volta_em = minf(_volta_em, _relogio.segundo(_ultima_leitura - _atraso()))
-		elif _passou_a_primeira():
-			_volta_em = _segundo_da_nota(0)
 		pausar()
 
 
@@ -311,7 +317,7 @@ func _voltar_a_ouvir() -> void:
 		# Nenhuma nota ainda: comeca do zero, com a contagem da propria musica.
 		_som.stream_paused = false
 		_relogio = RelogioDaMusica.new()
-		juiz.refazer(0)
+		_desfazer(0)
 		juiz.retomar(0.0)
 		_na_tela = -INF
 		_comecar_ja()
