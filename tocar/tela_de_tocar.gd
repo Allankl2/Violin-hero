@@ -124,6 +124,8 @@ var _sem_microfone := SemMicrofone.new()
 var _volta := Volta.new()
 var _pausa: Pausa
 var _diz_na_volta := Volta.Diz.VOLTEI_A_OUVIR
+## Pausou com a musica andando, e falta ver em que nota ela volta.
+var _parou_na_nota := false
 ## Esperando o microfone abrir, antes de a musica comecar.
 var _espera_abrir := false
 var _ligando_ha := 0.0
@@ -328,9 +330,7 @@ func _pausar_e_perguntar() -> void:
 		pausar()
 	elif _comecou:
 		_volta_em = minf(_na_tela, _ouviu_ate()) if _surdo() else _na_tela
-		var qual := _nota_da_volta()
-		var no_meio := qual >= 0 and _volta_em > _segundo_da_nota(qual)
-		_diz_na_volta = Volta.Diz.DE_NOVO if no_meio else Volta.Diz.PREPARE
+		_parou_na_nota = true
 		pausar()
 	_pausa.abrir()
 
@@ -340,6 +340,12 @@ func _continuar_da_pausa() -> void:
 	if _falta_microfone():
 		_parar_sem_microfone()
 	elif _comecou:
+		if _parou_na_nota:
+			# So agora: ate aqui ainda chegava o que foi tocado antes de parar.
+			var qual := _nota_da_volta()
+			var no_meio := qual >= 0 and _volta_em > _segundo_da_nota(qual)
+			_diz_na_volta = Volta.Diz.DE_NOVO if no_meio else Volta.Diz.PREPARE
+		_parou_na_nota = false
 		_voltar(_diz_na_volta)
 
 
@@ -377,10 +383,11 @@ func _segundo_da_nota(qual: int) -> float:
 	return musica.comeco_s + musica.notas[qual].tempo * musica.batida_s()
 
 
-## A nota interrompida, ou a que vem quando a parada caiu entre duas. -1 depois da ultima.
+## A nota interrompida, ou a que vem quando a parada caiu entre duas. A que ainda nao tinha
+## resultado volta tambem: sem o resto do som dela, viraria erro. -1 depois da ultima.
 func _nota_da_volta() -> int:
-	for i in musica.notas.size():
-		if _volta_em < musica.comeco_s + musica.solta_em(i) * musica.batida_s():
+	for i in mini(juiz.atual + 1, musica.notas.size()):
+		if i == juiz.atual or _volta_em < musica.comeco_s + musica.solta_em(i) * musica.batida_s():
 			return i
 	return -1
 
@@ -437,7 +444,7 @@ func _hora_do_som() -> float:
 func _ouvir() -> void:
 	if microfone.estado == Microfone.Estado.OUVINDO:
 		_leu(microfone.leitura)
-	else:
+	elif not _relogio.pausado:
 		var hora := _agora() - _atraso()
 		if _relogio.vale(hora):
 			juiz.avancar(_relogio.segundo(hora))

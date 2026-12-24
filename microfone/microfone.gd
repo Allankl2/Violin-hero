@@ -52,12 +52,16 @@ const TROCA_S := 1.0
 const NIVEL_DE_DB := -60.0
 const NIVEL_ATE_DB := -6.0
 const NIVEL_CAI_DB_POR_S := 270.0
-## Som guardado que passa disso e sobra de quando o microfone foi trocado.
+## Som guardado que passa disso, alem do que estava faltando, e sobra de quando o microfone foi
+## trocado.
 const SOBRA_S := 0.25
+## O som que falta ainda pode chegar, mais tarde. Mais que isto se perdeu.
+const FALTANDO_NO_MAXIMO_S := 1.0
 ## Faltando mais som que isto entre um bloco e outro, espera um instante: se ele nao vier
 ## junto com o proximo, se perdeu. Falta menor o relogio do som percebe sozinho.
 const FALTA_S := 0.08
-const ESPERA_O_ATRASADO_US := 30_000
+const ESPERA_O_ATRASADO_US := 80_000
+const OLHA_O_ATRASADO_US := 5_000
 ## Um bloco grande e lido em pedacos deste tamanho, com uma leitura por pedaco.
 const ENTRE_LEITURAS_S := 0.0116
 
@@ -410,6 +414,7 @@ static func _sem_nenhum(nomes: PackedStringArray) -> bool:
 func _ouvir_sem_parar() -> void:
 	var taxa: float = entrada.taxa()
 	var antes: int = entrada.agora_us()
+	var faltando := 0.0
 	while true:
 		_trava.lock()
 		var parar := _parar
@@ -424,19 +429,26 @@ func _ouvir_sem_parar() -> void:
 		var bloco: PackedFloat32Array = entrada.ler(n)
 		var faltou := false
 		if (agora - antes) / 1e6 > n / taxa + FALTA_S:
-			OS.delay_usec(ESPERA_O_ATRASADO_US)
-			agora = entrada.agora_us()
-			bloco.append_array(entrada.ler(entrada.disponiveis()))
-			n = bloco.size()
-			faltou = (agora - antes) / 1e6 > n / taxa + FALTA_S
+			faltou = true
+			for i in ESPERA_O_ATRASADO_US / OLHA_O_ATRASADO_US:
+				OS.delay_usec(OLHA_O_ATRASADO_US)
+				agora = entrada.agora_us()
+				bloco.append_array(entrada.ler(entrada.disponiveis()))
+				n = bloco.size()
+				faltou = (agora - antes) / 1e6 > n / taxa + FALTA_S
+				if not faltou:
+					break
 		if bloco.is_empty():
 			# O microfone trocou entre a conta e a leitura.
 			continue
 		# Logo depois de ligar ou trocar, o Godot pode entregar de uma vez o que
 		# sobrou do microfone anterior. Isso nao e som de agora.
-		var sobra := n / taxa > (agora - antes) / 1e6 + SOBRA_S
+		var passou := (agora - antes) / 1e6
+		var sobra := n / taxa > passou + faltando + SOBRA_S
+		var acabou_de_abrir := agora - _ligou_us < TROCA_S * 1e6
+		faltando = 0.0 if acabou_de_abrir or sobra else clampf(faltando + passou - n / taxa, 0.0, FALTANDO_NO_MAXIMO_S)
 		antes = agora
-		if agora - _ligou_us < TROCA_S * 1e6 and entrada.escolhido() != _em_uso:
+		if acabou_de_abrir and entrada.escolhido() != _em_uso:
 			continue
 		if sobra:
 			_som_cortado()
