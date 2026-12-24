@@ -112,6 +112,60 @@ func na_arvore_enter_confirma_e_a_pergunta_sai(c: Conferidor, raiz: Window) -> v
 	tela.free()
 
 
+## Clicar na faixa vale o Enter, so quando ela pede Enter.
+func na_arvore_clique_na_faixa(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	_soltar_a_trava(tela)
+	var area: Button = tela._afinar._area_da_faixa
+	var lugares := [Vector2(60, 900), Vector2(960, 970), Vector2(1860, 1040)]
+	tela._escolher(LA)
+	for caso in [[0.0, Estado.SILENCIO], [294.0, Estado.OUTRA], [350.0, Estado.LONGE], [436.0, Estado.PERTO], [440.0, Estado.CERTO]]:
+		_tocar(tela, 0.0, 0.7)
+		_tocar(tela, caso[0], 0.9)
+		c.igual([tela.regras.estado, area.visible], [caso[1], false], "%.0f Hz" % caso[0])
+		var antes: Array = [tela.regras._apertou_enter.duplicate(), tela.regras.corda]
+		for onde in lugares:
+			Teclado.clique(raiz, onde)
+		c.igual([tela.regras._apertou_enter, tela.regras.corda, tela._pronto], antes + [null], "%.0f Hz: clicar nao faz nada" % caso[0])
+	for onde in lugares:
+		tela.regras.recomecar()
+		tela._escolher(LA)
+		_tocar(tela, 250.0, 1.0)
+		c.igual([area.visible, area.mouse_default_cursor_shape], [true, Control.CURSOR_POINTING_HAND], "a mao na pergunta")
+		Teclado.clique(raiz, onde)
+		_tocar(tela, 250.0, 0.5)
+		c.igual([tela.regras.estado, tela.regras.girar], [Estado.LONGE, Tela.Afinador.Girar.SUBIR], "clique confirma em %s" % onde)
+	for corda in 4:
+		tela._escolher(corda)
+		_tocar(tela, _hz(corda, 0.0), 1.8)
+	Teclado.clique(raiz, lugares[1])
+	c.certo(tela._pronto != null, "clique termina")
+	tela.free()
+
+
+## Quem clicou ou apertou Enter antes de ler a pergunta nao confirma nada.
+func na_arvore_sobra_nao_confirma(c: Conferidor, raiz: Window) -> void:
+	for clique in [false, true]:
+		var tela := _abrir(raiz)
+		_soltar_a_trava(tela)
+		tela._escolher(LA)
+		while tela.regras.estado != Estado.CONFIRMA:
+			_tocar(tela, 250.0, 1.0 / 60.0)
+		var apertar := func() -> void:
+			if clique:
+				Teclado.clique(raiz, Vector2(960, 970))
+			else:
+				_tecla(raiz, KEY_ENTER)
+		for i in 17:
+			apertar.call()
+			c.certo(not tela.regras._apertou_enter[LA] and tela.regras.girar == Tela.Afinador.Girar.NADA, "%d quadros depois da pergunta" % i)
+			_tocar(tela, 250.0, 1.0 / 60.0)
+		_tocar(tela, 250.0, 0.1)
+		apertar.call()
+		c.certo(tela.regras._apertou_enter[LA], "depois de 0,3 s vale")
+		tela.free()
+
+
 func na_arvore_nada_passa_sozinho_ate_o_fim(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	var fim := [0]
@@ -174,9 +228,7 @@ func na_arvore_esc_e_setas(c: Conferidor, raiz: Window) -> void:
 
 func na_arvore_mouse(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
-	for filho in tela.get_children():
-		if filho is Trava:
-			filho.aberta_ha = 1.0
+	_soltar_a_trava(tela)
 	Teclado.clique(raiz, Vector2(1660, 500))
 	c.igual(tela.regras.corda, MI, "clique no cartao Mi")
 	for corda in [SOL, RE, LA, MI, RE]:
@@ -246,6 +298,12 @@ func _abrir(raiz: Window) -> Tela:
 	tela.tree_exiting.connect(tela.microfone.free)
 	raiz.add_child(tela)
 	return tela
+
+
+func _soltar_a_trava(tela: Tela) -> void:
+	for filho in tela.get_children():
+		if filho is Trava:
+			filho.aberta_ha = 1.0
 
 
 func _hz(corda: int, cents: float) -> float:

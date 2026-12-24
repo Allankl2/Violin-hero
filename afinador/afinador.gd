@@ -223,7 +223,8 @@ func _qual(tempo: float) -> Estado:
 	var a := absf(cents)
 	parece_a_corda = -1
 	if tempo < _vizinha_ate:
-		if absf(cents - _da_corda) > PULO_CENTS:
+		# A vizinha nunca soa tao perto: esta e a corda escolhida.
+		if a > PERTO_CENTS and absf(cents - _da_corda) > PULO_CENTS:
 			return Estado.CONFIRMA
 		_vizinha_ate = -10.0
 	for i in CORDAS.size():

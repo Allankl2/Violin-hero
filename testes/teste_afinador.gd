@@ -102,6 +102,16 @@ func teste_a_vizinha_confirma_a_corda(c: Conferidor) -> void:
 	c.igual([a.estado, a.girar], [Estado.OUTRA, Girar.NADA], "se fica na Re, avisa")
 
 
+## Tocou outra corda por engano e depois a certa: nao fica perguntando.
+func teste_pulou_para_a_corda_certa(c: Conferidor) -> void:
+	for caso in [[69.0, Estado.CERTO], [68.6, Estado.PERTO], [69.5, Estado.PERTO]]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var t := tocar(a, 0.0, 1.0, 64.0)
+		tocar(a, t, 0.9, caso[0])
+		c.igual(a.estado, caso[1], "foi para %.1f" % caso[0])
+
+
 func teste_a_vizinha_confirma_de_muito_longe(c: Conferidor) -> void:
 	var a := Afinador.new()
 	a.escolher_corda(0)

@@ -35,6 +35,9 @@ var _qual := QualCorda.new()
 var _afinar := Afinar.new(regras)
 var _pronto: Pronto
 var _ultima_hora := -1.0
+## Ha quanto tempo a tela esta neste aviso.
+var _aviso := Estado.SILENCIO
+var _aviso_ha := 0.0
 
 
 func _ready() -> void:
@@ -44,6 +47,7 @@ func _ready() -> void:
 	add_child(_afinar)
 	_qual.escolheu.connect(_escolher)
 	_afinar.trocou_de_corda.connect(_escolher)
+	_afinar.apertou_a_faixa.connect(_responder)
 	for tela in [_qual, _afinar]:
 		tela.saiu.connect(saiu.emit)
 	if microfone == null:
@@ -71,6 +75,7 @@ func _por_o_cenario() -> void:
 func _process(delta: float) -> void:
 	if _pronto == null:
 		_ouvir()
+		_contar_o_aviso(delta)
 		_mostrar(delta)
 
 
@@ -102,6 +107,25 @@ func _escolher(corda: int) -> void:
 	_afinar.comecar()
 
 
+func _contar_o_aviso(delta: float) -> void:
+	# Num quadro travado, os cliques dele so chegam depois.
+	_aviso_ha += minf(delta, 0.05)
+	if regras.estado != _aviso:
+		_aviso = regras.estado
+		_aviso_ha = 0.0
+
+
+## Enter, ou o clique na faixa que pede Enter. Um que sobrou de antes de o aviso aparecer nao
+## vale: ele deixaria o jogo mandar apertar uma corda que ninguem confirmou.
+func _responder() -> void:
+	if regras.estado != _aviso or _aviso_ha < TravaDeClique.S:
+		return
+	if regras.estado == Estado.TUDO:
+		_comemorar()
+	else:
+		regras.confirmar()
+
+
 func _comemorar() -> void:
 	_afinar.hide()
 	_pronto = Pronto.new()
@@ -118,10 +142,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif _qual.visible:
 		fiz = _qual.teclar(evento)
 	elif evento.is_action_pressed("ui_accept"):
-		if regras.estado == Estado.TUDO:
-			_comemorar()
-		else:
-			regras.confirmar()
+		_responder()
 	else:
 		fiz = _afinar.teclar(evento)
 	if fiz and is_inside_tree():

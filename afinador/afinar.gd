@@ -3,6 +3,8 @@ extends "res://afinador/quadro.gd"
 ## Mostra o que as regras de afinador.gd dizem.
 
 signal trocou_de_corda(corda: int)
+## Clicou na faixa de baixo quando ela pede Enter.
+signal apertou_a_faixa
 signal saiu
 
 const Margens := preload("res://ajustes/margens.gd")
@@ -11,6 +13,9 @@ const Estado := Afinador.Estado
 const ENTRE_FICHAS := 382.17
 const FICHA := Rect2(373.1, 36.4, 364.0, 122.8)
 const MENU := Rect2(36.4, 36.4, 309.4, 122.8)
+const FAIXA := Rect2(36.4, 882.7, 1847.2, 177.4)
+## So nestes a faixa pede Enter. Nos outros, clicar nela nao faz nada.
+const PEDE_ENTER := [Estado.CONFIRMA, Estado.TUDO]
 ## O violino so aparece dentro do quadrinho dele.
 const QUADRINHO := Rect2(1328.5, 191.1, 555.1, 400.4)
 const NOME_NA_CRAVELHA := [Vector2(1530.4, 424.9), Vector2(1530.4, 391.4), Vector2(1681.8, 436.0), Vector2(1681.8, 469.4)]
@@ -62,6 +67,7 @@ var _interrogacao := _letra(131.9, 1010.0, 109.2, TINTA, MEIO)
 var _palavra := _letra(227.5, 1010.0, 113.7, FORTE)
 var _ordem := _letra(723.4, 964.5, 75.1, CLARA)
 var _dica := _letra(723.4, 1032.8, 56.9, CLARA)
+var _area_da_faixa: Button
 var _desde_o_numero := NUMERO_S
 var _hz_visto := 0.0
 var _cents_vistos := 0.0
@@ -119,6 +125,7 @@ func _init(regras_: Afinador) -> void:
 	_anel = _peca("anel_ficha")
 	for i in 4:
 		_botao("Corda " + Afinador.CORDAS[i].nome, Rect2(FICHA.position + Vector2(ENTRE_FICHAS * i, 0), FICHA.size), trocou_de_corda.emit.bind(i), false)
+	_area_da_faixa = _botao("Enter", FAIXA, apertou_a_faixa.emit)
 	_botao("Menu", MENU, saiu.emit)
 
 
@@ -257,6 +264,7 @@ static func _lugar_na_pista(cents: float) -> float:
 
 func _mostrar_a_faixa() -> void:
 	var r := regras
+	_area_da_faixa.visible = r.estado in PEDE_ENTER
 	var nome := r.nome_da_corda()
 	match r.estado:
 		Estado.SILENCIO:
@@ -275,7 +283,7 @@ func _mostrar_a_faixa() -> void:
 		Estado.CERTO:
 			_falar("certo", "Afinada", "A corda %s está certa" % nome, "Setas escolhem outra corda. Esc sai")
 		Estado.TUDO:
-			_falar("certo", "Tudo certo", "As quatro cordas estão afinadas", "Enter termina. Setas conferem outra corda")
+			_falar("certo", "Tudo certo", "As quatro cordas estão afinadas", "Clique aqui ou aperte Enter para terminar")
 		Estado.PAROU:
 			_falar("pergunta", "Parou", "O número da corda %s não mudou" % nome, "Volte a que girou. Gire só a que está acesa")
 		Estado.PERTO:
