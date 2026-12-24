@@ -76,12 +76,17 @@ func falhou(estado: Estado, y: float, texto: String, tamanho_do_texto: float, no
 	_palavra_ate = _agora + DURA_S
 
 
-## Outro aviso, ou o visto da proxima nota, tomou o lugar deste.
+## Outro aviso, ou o visto da proxima nota, tomou o lugar deste. A palavra na faixa de baixo
+## fica ate o fim do tempo dela.
 func tirar() -> void:
 	for a in _notas + _simbolos:
 		if a.ate > _agora + SAI_LOGO_S:
 			a.ate = _agora + SAI_LOGO_S
 			a.sai = SAI_LOGO_S
+
+
+## A palavra tambem sai: outra falha vai dizer a sua na faixa.
+func calar() -> void:
 	_palavra = Estado.VEM
 
 
