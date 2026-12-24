@@ -92,8 +92,8 @@
  "placa_mi": [
   {
    "imagem": "placa_mi",
-   "x": 0,
-   "y": 264
+   "x": 9,
+   "y": 282
   }
  ],
  "ficha_sol_pendente": [
@@ -307,8 +307,8 @@
  "violino_mi": [
   {
    "imagem": "violino_mi",
-   "x": 519,
-   "y": 135
+   "x": 576,
+   "y": 192
   }
  ],
  "seta_sobe_re": [
@@ -542,8 +542,8 @@
  "seta_sobe_mi": [
   {
    "imagem": "seta_sobe_mi",
-   "x": 912,
-   "y": 423,
+   "x": 927,
+   "y": 450,
    "anima": [
     {
      "dura": 1.0,
@@ -551,7 +551,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": false,
      "sempre": true,
-     "matriz": [2.57062, 0, 0, 2.57062, 1037.30047, 574.45308],
+     "matriz": [2.27488, 0, 0, 2.27488, 1037.34597, 582.36967],
      "origem": [0, 0],
      "formas": [
       [
@@ -580,8 +580,8 @@
  "seta_desce_mi": [
   {
    "imagem": "seta_desce_mi",
-   "x": 885,
-   "y": 423,
+   "x": 903,
+   "y": 450,
    "anima": [
     {
      "dura": 1.0,
@@ -589,7 +589,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": false,
      "sempre": true,
-     "matriz": [-2.57062, 0, 0, 2.57062, 1037.30047, 574.45308],
+     "matriz": [-2.27488, 0, 0, 2.27488, 1037.34597, 582.36967],
      "origem": [0, 0],
      "formas": [
       [
@@ -1088,38 +1088,13 @@
  "pronto_violinista": [
   {
    "imagem": "pronto_violinista_0",
-   "x": 78,
-   "y": 588,
-   "anima": [
-    {
-     "dura": 1.0,
-     "espera": 0.0,
-     "curva": "ease-in-out",
-     "vai_e_volta": true,
-     "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
-     "origem": [0.0, 0.0],
-     "formas": [
-      [
-       0.0,
-       [
-        ["rotate", -5.0]
-       ]
-      ],
-      [
-       1.0,
-       [
-        ["rotate", 5.0]
-       ]
-      ]
-     ]
-    }
-   ]
+   "x": 0,
+   "y": 714
   },
   {
    "imagem": "pronto_violinista_1",
-   "x": 21,
-   "y": 444,
+   "x": 75,
+   "y": 579,
    "anima": [
     {
      "dura": 1.0,
@@ -1127,7 +1102,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1140,29 +1115,6 @@
        1.0,
        [
         ["rotate", 5.0]
-       ]
-      ]
-     ]
-    },
-    {
-     "dura": 0.5,
-     "espera": 0.0,
-     "curva": "ease-in-out",
-     "vai_e_volta": true,
-     "sempre": true,
-     "matriz": [0.55289, 0, 0, 0.55289, -25.86086, 239.02485],
-     "origem": [0, 0],
-     "formas": [
-      [
-       0.0,
-       [
-        ["translate", -24.0, 10.7]
-       ]
-      ],
-      [
-       1.0,
-       [
-        ["translate", 24.0, -10.7]
        ]
       ]
      ]
@@ -1171,8 +1123,8 @@
   },
   {
    "imagem": "pronto_violinista_2",
-   "x": 63,
-   "y": 414,
+   "x": 18,
+   "y": 441,
    "anima": [
     {
      "dura": 1.0,
@@ -1180,7 +1132,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1193,6 +1145,29 @@
        1.0,
        [
         ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.53314, 0, 0, 0.53314, -26.07471, 243.16257],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
        ]
       ]
      ]
@@ -1201,8 +1176,8 @@
   },
   {
    "imagem": "pronto_violinista_3",
-   "x": 27,
-   "y": 450,
+   "x": 60,
+   "y": 411,
    "anima": [
     {
      "dura": 1.0,
@@ -1210,7 +1185,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1223,29 +1198,6 @@
        1.0,
        [
         ["rotate", 5.0]
-       ]
-      ]
-     ]
-    },
-    {
-     "dura": 0.5,
-     "espera": 0.0,
-     "curva": "ease-in-out",
-     "vai_e_volta": true,
-     "sempre": true,
-     "matriz": [0.55289, 0, 0, 0.55289, -25.86086, 239.02485],
-     "origem": [0, 0],
-     "formas": [
-      [
-       0.0,
-       [
-        ["translate", -24.0, 10.7]
-       ]
-      ],
-      [
-       1.0,
-       [
-        ["translate", 24.0, -10.7]
        ]
       ]
      ]
@@ -1254,8 +1206,8 @@
   },
   {
    "imagem": "pronto_violinista_4",
-   "x": 141,
-   "y": 462,
+   "x": 24,
+   "y": 444,
    "anima": [
     {
      "dura": 1.0,
@@ -1263,7 +1215,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1276,6 +1228,29 @@
        1.0,
        [
         ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.53314, 0, 0, 0.53314, -26.07471, 243.16257],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
        ]
       ]
      ]
@@ -1284,8 +1259,8 @@
   },
   {
    "imagem": "pronto_violinista_5",
-   "x": 30,
-   "y": 474,
+   "x": 135,
+   "y": 456,
    "anima": [
     {
      "dura": 1.0,
@@ -1293,7 +1268,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1306,29 +1281,6 @@
        1.0,
        [
         ["rotate", 5.0]
-       ]
-      ]
-     ]
-    },
-    {
-     "dura": 0.5,
-     "espera": 0.0,
-     "curva": "ease-in-out",
-     "vai_e_volta": true,
-     "sempre": true,
-     "matriz": [0.55289, 0, 0, 0.55289, -25.86086, 239.02485],
-     "origem": [0, 0],
-     "formas": [
-      [
-       0.0,
-       [
-        ["translate", -24.0, 10.7]
-       ]
-      ],
-      [
-       1.0,
-       [
-        ["translate", 24.0, -10.7]
        ]
       ]
      ]
@@ -1337,8 +1289,8 @@
   },
   {
    "imagem": "pronto_violinista_6",
-   "x": 294,
-   "y": 492,
+   "x": 30,
+   "y": 471,
    "anima": [
     {
      "dura": 1.0,
@@ -1346,7 +1298,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1359,6 +1311,29 @@
        1.0,
        [
         ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.53314, 0, 0, 0.53314, -26.07471, 243.16257],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
        ]
       ]
      ]
@@ -1367,8 +1342,8 @@
   },
   {
    "imagem": "pronto_violinista_7",
-   "x": 60,
-   "y": 510,
+   "x": 282,
+   "y": 486,
    "anima": [
     {
      "dura": 1.0,
@@ -1376,7 +1351,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1389,29 +1364,6 @@
        1.0,
        [
         ["rotate", 5.0]
-       ]
-      ]
-     ]
-    },
-    {
-     "dura": 0.5,
-     "espera": 0.0,
-     "curva": "ease-in-out",
-     "vai_e_volta": true,
-     "sempre": true,
-     "matriz": [0.55289, 0, 0, 0.55289, -25.86086, 239.02485],
-     "origem": [0, 0],
-     "formas": [
-      [
-       0.0,
-       [
-        ["translate", -24.0, 10.7]
-       ]
-      ],
-      [
-       1.0,
-       [
-        ["translate", 24.0, -10.7]
        ]
       ]
      ]
@@ -1420,38 +1372,8 @@
   },
   {
    "imagem": "pronto_violinista_8",
-   "x": 132,
-   "y": 261,
-   "anima": [
-    {
-     "dura": 1.0,
-     "espera": 0.0,
-     "curva": "ease-in-out",
-     "vai_e_volta": true,
-     "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
-     "origem": [0.0, 0.0],
-     "formas": [
-      [
-       0.0,
-       [
-        ["rotate", -5.0]
-       ]
-      ],
-      [
-       1.0,
-       [
-        ["rotate", 5.0]
-       ]
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "imagem": "pronto_violinista_9",
    "x": 57,
-   "y": 372,
+   "y": 504,
    "anima": [
     {
      "dura": 1.0,
@@ -1459,7 +1381,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1482,7 +1404,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [0.55289, 0, 0, 0.55289, -25.86086, 239.02485],
+     "matriz": [0.53314, 0, 0, 0.53314, -26.07471, 243.16257],
      "origem": [0, 0],
      "formas": [
       [
@@ -1502,9 +1424,9 @@
    ]
   },
   {
-   "imagem": "pronto_violinista_10",
-   "x": 384,
-   "y": 438,
+   "imagem": "pronto_violinista_9",
+   "x": 126,
+   "y": 264,
    "anima": [
     {
      "dura": 1.0,
@@ -1512,7 +1434,90 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.54787, 0, 0, 2.54787, 222.93839, 800.75829],
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "pronto_violinista_10",
+   "x": 54,
+   "y": 372,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.53314, 0, 0, 0.53314, -26.07471, 243.16257],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "pronto_violinista_11",
+   "x": 369,
+   "y": 435,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.45687, 0, 0, 2.45687, 213.83886, 784.83412],
      "origem": [0.0, 0.0],
      "formas": [
       [
@@ -1535,8 +1540,8 @@
  "pronto_sol": [
   {
    "imagem": "pronto_sol_0",
-   "x": 510,
-   "y": 252,
+   "x": 561,
+   "y": 210,
    "anima": [
     {
      "dura": 0.34,
@@ -1544,7 +1549,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.42047, 0, 0, 2.42047, 586.91943, 482.09289],
+     "matriz": [2.33403, 0, 0, 2.33403, 636.96682, 430.58957],
      "origem": [0.0, 6.0],
      "formas": [
       [
@@ -1567,15 +1572,15 @@
   },
   {
    "imagem": "pronto_sol_1",
-   "x": 444,
-   "y": 438
+   "x": 501,
+   "y": 390
   }
  ],
  "pronto_re": [
   {
    "imagem": "pronto_re_0",
-   "x": 777,
-   "y": 252,
+   "x": 831,
+   "y": 210,
    "anima": [
     {
      "dura": 0.34,
@@ -1583,7 +1588,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.42047, 0, 0, 2.42047, 855.35545, 482.09289],
+     "matriz": [2.33403, 0, 0, 2.33403, 907.67773, 430.58957],
      "origem": [0.0, 6.0],
      "formas": [
       [
@@ -1606,15 +1611,15 @@
   },
   {
    "imagem": "pronto_re_1",
-   "x": 702,
-   "y": 438
+   "x": 762,
+   "y": 390
   }
  ],
  "pronto_la": [
   {
    "imagem": "pronto_la_0",
-   "x": 1047,
-   "y": 252,
+   "x": 1104,
+   "y": 210,
    "anima": [
     {
      "dura": 0.34,
@@ -1622,7 +1627,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.42047, 0, 0, 2.42047, 1123.79147, 482.09289],
+     "matriz": [2.33403, 0, 0, 2.33403, 1178.38863, 430.58957],
      "origem": [0.0, 6.0],
      "formas": [
       [
@@ -1645,15 +1650,15 @@
   },
   {
    "imagem": "pronto_la_1",
-   "x": 981,
-   "y": 432
+   "x": 1041,
+   "y": 384
   }
  ],
  "pronto_mi": [
   {
    "imagem": "pronto_mi_0",
-   "x": 1314,
-   "y": 252,
+   "x": 1374,
+   "y": 210,
    "anima": [
     {
      "dura": 0.34,
@@ -1661,7 +1666,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.42047, 0, 0, 2.42047, 1392.22749, 482.09289],
+     "matriz": [2.33403, 0, 0, 2.33403, 1449.09953, 430.58957],
      "origem": [0.0, 6.0],
      "formas": [
       [
@@ -1684,15 +1689,15 @@
   },
   {
    "imagem": "pronto_mi_1",
-   "x": 1230,
-   "y": 414
+   "x": 1293,
+   "y": 366
   }
  ],
  "pronto_mascote": [
   {
    "imagem": "pronto_mascote",
-   "x": 1551,
-   "y": 414,
+   "x": 1605,
+   "y": 510,
    "anima": [
     {
      "dura": 0.5,
@@ -1700,7 +1705,7 @@
      "curva": "ease-in-out",
      "vai_e_volta": true,
      "sempre": true,
-     "matriz": [2.95735, 0, 0, 2.95735, 1546.91943, 796.20853],
+     "matriz": [2.50237, 0, 0, 2.50237, 1604.70148, 832.60664],
      "origem": [0, 0],
      "formas": [
       [
