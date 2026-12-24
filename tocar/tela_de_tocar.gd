@@ -45,6 +45,8 @@ const LUZ_A := [0.10, 0.42, 0.66]
 const LUZ_B := [0.0, 0.40, 1.0]
 const VELAS := [3, 2, 0]
 const TROCA_DE_NIVEL_S := 0.6
+## Nas musicas que descem a corda Sol a pauta e mais alta, e a plateia sobe junto.
+const SOBE_COM_A_PAUTA := Vector2(0, -38.5)
 ## Quem esta no trono reage por este tempo. Para gostar de novo precisa do descanso; o
 ## erro nao espera, e tira o sorriso na hora.
 const REACAO_S := 1.5
@@ -69,11 +71,13 @@ var _pontos := _letra(466, 346, 25)
 var _seguidas := _letra(466, 373, 21)
 var _som := AudioStreamPlayer.new()
 var _nivel := 0.0
+var _sobe := Vector2.ZERO
 var _hora_de_comecar := 0.0  # relogio do computador quando a musica estava no zero
 var _ultima_leitura := -1.0
 var _cara := ""
 var _cara_ate := -10.0
 var _cara_desde := -10.0
+var _erros_seguidos := 0
 var _ja_perdeu := false
 var _fim := false
 
@@ -85,6 +89,8 @@ static func _letra(x: float, y: float, tamanho: float) -> Node2D:
 func _ready() -> void:
 	if musica == null:
 		musica = Musica.abrir(pasta_da_musica)
+	if musica.desce_ao_sol():
+		_sobe = SOBE_COM_A_PAUTA
 	juiz = Juiz.new(musica)
 	juiz.mudou.connect(_julgou)
 	for p in ["fundo", "nevoa", "sombras", "olhos", "luz_a", "luz_b", "lustre", "vela_0", "fumaca_0", "vela_1", "fumaca_1", "vela_2", "fumaca_2"]:
@@ -95,8 +101,8 @@ func _ready() -> void:
 		no._tempo = _cabecas.size() * 0.7  # cada cabeca balanca num tempo
 		add_child(no)
 		_cabecas.append(no)
-	for p in ["trono_ouvindo", "trono_gostou", "trono_nao_gostou", "trono_quase", "trono_placa"]:
-		_por(p)
+	for p in ["ouvindo", "gostou", "nao_gostou", "quase", "placa"]:
+		_por("trono_" + p, "trono_%s_%s" % [musica.trono, p])
 	_partitura.musica = musica
 	_partitura.estados = juiz.estados
 	add_child(_partitura)
@@ -180,8 +186,13 @@ func _julgou(qual: int, estado: Estado) -> void:
 		return
 	placar.contar(estado)
 	var longa: bool = musica.notas[qual].dura >= 2.0
+	_erros_seguidos = _erros_seguidos + 1 if estado == Estado.ERROU else 0
 	if estado == Estado.ERROU:
-		_reagir("trono_nao_gostou")
+		# Em musica rapida um erro so tira o sorriso; dois seguidos trazem a cara feia.
+		if _erros_seguidos >= (2 if musica.tem_meio_tempo() else 1):
+			_reagir("trono_nao_gostou")
+		elif _cara == "trono_gostou":
+			_cara_ate = -10.0
 	elif estado == Estado.ACERTOU and (longa or placar.seguidas == 4 or (placar.seguidas > 4 and (placar.seguidas - 4) % 8 == 0)):
 		_reagir("trono_gostou")
 	if placar.perdeu() and not _ja_perdeu:
@@ -223,7 +234,7 @@ func _mostrar_plateia() -> void:
 		var tamanho := lerpf(a[2], b[2], quanto) / MASCARA_ESCALA
 		var onde := Vector2(lerpf(a[0], b[0], quanto), lerpf(a[1], b[1], quanto))
 		_cabecas[i].scale = Vector2.ONE * tamanho
-		_cabecas[i].position = (PALCO * onde - PALCO * MASCARA * tamanho) * K
+		_cabecas[i].position = (PALCO * onde - PALCO * MASCARA * tamanho) * K + _sobe
 		_cabecas[i].modulate.a = lerpf(a[3], b[3], quanto)
 	_pecas.luz_a.modulate.a = lerpf(LUZ_A[de], LUZ_A[ate], quanto)
 	_pecas.luz_b.modulate.a = lerpf(LUZ_B[de], LUZ_B[ate], quanto)
@@ -266,9 +277,10 @@ func _mostrar_faixa() -> void:
 			_bolinhas[b].position = (Vector2(onde[0], onde[1]) + FAIXA - Partitura.ORIGEM) * K
 	var aviso := ""
 	if vez >= 0:
-		match juiz.estados[vez]:
+		var mostra := vez - 1 if _partitura.espera_ouvir(vez) else vez
+		match juiz.estados[mostra]:
 			Estado.TOCANDO:
-				aviso = "segure" if notas[vez].dura > 1.0 else "acertou"
+				aviso = "segure" if notas[mostra].dura > 1.0 else "acertou"
 			Estado.ACERTOU:
 				aviso = "acertou"
 			Estado.AGUDO:
@@ -303,6 +315,6 @@ func _desenhar_barras() -> void:
 		_barras.draw_style_box(caixa, Rect2((Vector2(727.0 + 12.6 * i, 376.0 - alto) + FAIXA) * K, Vector2(9, alto) * K))
 
 
-func _por(peca: String) -> void:
-	_pecas[peca] = Pecas.criar(PASTA, peca)
+func _por(peca: String, desenho := peca) -> void:
+	_pecas[peca] = Pecas.criar(PASTA, desenho)
 	add_child(_pecas[peca])

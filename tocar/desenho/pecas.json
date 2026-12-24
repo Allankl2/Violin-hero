@@ -564,14 +564,14 @@
    ]
   }
  ],
- "trono_ouvindo": [
+ "trono_jane_ouvindo": [
   {
-   "imagem": "trono_ouvindo_0",
+   "imagem": "trono_jane_ouvindo_0",
    "x": 1365,
    "y": 243
   },
   {
-   "imagem": "trono_ouvindo_1",
+   "imagem": "trono_jane_ouvindo_1",
    "x": 1521,
    "y": 351,
    "anima": [
@@ -601,19 +601,19 @@
    ]
   },
   {
-   "imagem": "trono_ouvindo_2",
+   "imagem": "trono_jane_ouvindo_2",
    "x": 1533,
    "y": 702
   }
  ],
- "trono_gostou": [
+ "trono_jane_gostou": [
   {
-   "imagem": "trono_gostou_0",
+   "imagem": "trono_jane_gostou_0",
    "x": 1437,
    "y": 345
   },
   {
-   "imagem": "trono_gostou_1",
+   "imagem": "trono_jane_gostou_1",
    "x": 1533,
    "y": 342,
    "anima": [
@@ -644,14 +644,14 @@
    ]
   }
  ],
- "trono_nao_gostou": [
+ "trono_jane_nao_gostou": [
   {
-   "imagem": "trono_nao_gostou_0",
+   "imagem": "trono_jane_nao_gostou_0",
    "x": 1365,
    "y": 243
   },
   {
-   "imagem": "trono_nao_gostou_1",
+   "imagem": "trono_jane_nao_gostou_1",
    "x": 1458,
    "y": 354,
    "anima": [
@@ -681,14 +681,14 @@
    ]
   }
  ],
- "trono_quase": [
+ "trono_jane_quase": [
   {
-   "imagem": "trono_quase_0",
+   "imagem": "trono_jane_quase_0",
    "x": 1500,
    "y": 345
   },
   {
-   "imagem": "trono_quase_1",
+   "imagem": "trono_jane_quase_1",
    "x": 1548,
    "y": 678,
    "anima": [
@@ -719,7 +719,7 @@
    ]
   },
   {
-   "imagem": "trono_quase_2",
+   "imagem": "trono_jane_quase_2",
    "x": 1503,
    "y": 297,
    "anima": [
@@ -773,7 +773,7 @@
    ]
   },
   {
-   "imagem": "trono_quase_3",
+   "imagem": "trono_jane_quase_3",
    "x": 1518,
    "y": 681,
    "anima": [
@@ -804,9 +804,9 @@
    ]
   }
  ],
- "trono_placa": [
+ "trono_jane_placa": [
   {
-   "imagem": "trono_placa",
+   "imagem": "trono_jane_placa",
    "x": 1536,
    "y": 843
   }
@@ -1391,6 +1391,619 @@
    "imagem": "aviso_soltou",
    "x": 1221,
    "y": 924
+  }
+ ],
+ "com_sol_pergaminho": [
+  {
+   "imagem": "com_sol_pergaminho",
+   "x": 10,
+   "y": 210
+  }
+ ],
+ "com_sol_pauta": [
+  {
+   "imagem": "com_sol_pauta",
+   "x": 20,
+   "y": 274
+  }
+ ],
+ "com_sol_rolo": [
+  {
+   "imagem": "com_sol_rolo",
+   "x": 1412,
+   "y": 247
+  }
+ ],
+ "com_sol_linha": [
+  {
+   "imagem": "com_sol_linha",
+   "x": 467,
+   "y": 197
+  }
+ ],
+ "nota_sol_ponto": [
+  {
+   "imagem": "nota_sol_ponto",
+   "x": 813,
+   "y": 380
+  }
+ ],
+ "nota_re_ponto": [
+  {
+   "imagem": "nota_re_ponto",
+   "x": 813,
+   "y": 380
+  }
+ ],
+ "nota_la_ponto": [
+  {
+   "imagem": "nota_la_ponto",
+   "x": 813,
+   "y": 380
+  }
+ ],
+ "nota_mi_ponto": [
+  {
+   "imagem": "nota_mi_ponto",
+   "x": 813,
+   "y": 380
+  }
+ ],
+ "com_sol_haste_cima": [
+  {
+   "imagem": "com_sol_haste_cima",
+   "x": 956,
+   "y": 226
+  }
+ ],
+ "com_sol_haste_baixo": [
+  {
+   "imagem": "com_sol_haste_baixo",
+   "x": 832,
+   "y": 448
+  }
+ ],
+ "com_sol_haste_cima_bandeirinha": [
+  {
+   "imagem": "com_sol_haste_cima_bandeirinha",
+   "x": 956,
+   "y": 226
+  }
+ ],
+ "com_sol_haste_baixo_bandeirinha": [
+  {
+   "imagem": "com_sol_haste_baixo_bandeirinha",
+   "x": 832,
+   "y": 417
+  }
+ ],
+ "fogo_menor": [
+  {
+   "imagem": "fogo_menor_0",
+   "x": 751,
+   "y": 296
+  },
+  {
+   "imagem": "fogo_menor_1",
+   "x": 786,
+   "y": 309,
+   "anima": [
+    {
+     "dura": 0.34,
+     "espera": -0.1,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 841.7526066350711, 473.17630331753554],
+     "origem": [0, 10.5958],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 0.92],
+        ["skewX", -3.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 0.94, 1.12],
+        ["skewX", 4.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "fogo_menor_2",
+   "x": 869,
+   "y": 290,
+   "anima": [
+    {
+     "dura": 0.34,
+     "espera": -0.25,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 919.0526066350711, 436.77630331753556],
+     "origem": [0, 9.45128],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 0.92],
+        ["skewX", -3.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 0.94, 1.12],
+        ["skewX", 4.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "trono_beethoven_ouvindo": [
+  {
+   "imagem": "trono_beethoven_ouvindo_0",
+   "x": 1385,
+   "y": 251
+  },
+  {
+   "imagem": "trono_beethoven_ouvindo_1",
+   "x": 1479,
+   "y": 391,
+   "anima": [
+    {
+     "dura": 2.6,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1457.5, 350.1],
+     "origem": [235.6, 370.7],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -2.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_beethoven_ouvindo_2",
+   "x": 1529,
+   "y": 712
+  }
+ ],
+ "trono_beethoven_gostou": [
+  {
+   "imagem": "trono_beethoven_gostou_0",
+   "x": 1504,
+   "y": 349
+  },
+  {
+   "imagem": "trono_beethoven_gostou_1",
+   "x": 1457,
+   "y": 360,
+   "anima": [
+    {
+     "dura": 0.32,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1457.5, 350.1],
+     "origem": [221, 362.2],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", 0, 0.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 0, -12.0],
+        ["rotate", 1.5]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_beethoven_gostou_2",
+   "x": 1452,
+   "y": 537
+  }
+ ],
+ "trono_beethoven_nao_gostou": [
+  {
+   "imagem": "trono_beethoven_nao_gostou_0",
+   "x": 1385,
+   "y": 249
+  },
+  {
+   "imagem": "trono_beethoven_nao_gostou_1",
+   "x": 1487,
+   "y": 422,
+   "anima": [
+    {
+     "dura": 0.5,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1457.5, 350.1],
+     "origem": [238.4, 380.6],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", 3.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", -3.5]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "trono_beethoven_quase": [
+  {
+   "imagem": "trono_beethoven_quase_0",
+   "x": 1504,
+   "y": 349
+  },
+  {
+   "imagem": "trono_beethoven_quase_1",
+   "x": 1544,
+   "y": 676,
+   "anima": [
+    {
+     "dura": 1.1,
+     "espera": -0.4,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1434.4, 295.3],
+     "origem": [249.5, 608.5],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 1.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 1.035, 1.035],
+        ["translate", 0, -2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_beethoven_quase_2",
+   "x": 1458,
+   "y": 341,
+   "anima": [
+    {
+     "dura": 1.1,
+     "espera": -0.4,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1434.4, 295.3],
+     "origem": [249.5, 608.5],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 1.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 1.035, 1.035],
+        ["translate", 0, -2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_beethoven_quase_3",
+   "x": 1514,
+   "y": 695,
+   "anima": [
+    {
+     "dura": 1.1,
+     "espera": -0.4,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1434.4, 295.3],
+     "origem": [249.5, 608.5],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 1.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 1.035, 1.035],
+        ["translate", 0, -2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "trono_beethoven_placa": [
+  {
+   "imagem": "trono_beethoven_placa",
+   "x": 1561,
+   "y": 848
+  }
+ ],
+ "trono_jacques_ouvindo": [
+  {
+   "imagem": "trono_jacques_ouvindo_0",
+   "x": 1385,
+   "y": 251
+  },
+  {
+   "imagem": "trono_jacques_ouvindo_1",
+   "x": 1526,
+   "y": 470,
+   "anima": [
+    {
+     "dura": 2.6,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1457.5, 350.1],
+     "origem": [238.8, 383.8],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -2.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_jacques_ouvindo_2",
+   "x": 1523,
+   "y": 723
+  }
+ ],
+ "trono_jacques_gostou": [
+  {
+   "imagem": "trono_jacques_gostou_0",
+   "x": 1461,
+   "y": 349
+  },
+  {
+   "imagem": "trono_jacques_gostou_1",
+   "x": 1541,
+   "y": 448,
+   "anima": [
+    {
+     "dura": 0.32,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1457.5, 350.1],
+     "origem": [218.6, 362.1],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", 0, 0.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 0, -12.0],
+        ["rotate", 1.5]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_jacques_gostou_2",
+   "x": 1439,
+   "y": 569
+  }
+ ],
+ "trono_jacques_nao_gostou": [
+  {
+   "imagem": "trono_jacques_nao_gostou_0",
+   "x": 1385,
+   "y": 249
+  },
+  {
+   "imagem": "trono_jacques_nao_gostou_1",
+   "x": 1531,
+   "y": 471,
+   "anima": [
+    {
+     "dura": 0.5,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1457.5, 350.1],
+     "origem": [236.1, 385.4],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", 3.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", -3.5]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "trono_jacques_quase": [
+  {
+   "imagem": "trono_jacques_quase_0",
+   "x": 1504,
+   "y": 349
+  },
+  {
+   "imagem": "trono_jacques_quase_1",
+   "x": 1538,
+   "y": 660,
+   "anima": [
+    {
+     "dura": 1.1,
+     "espera": -0.4,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1434.4, 295.3],
+     "origem": [249.5, 608.5],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 1.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 1.035, 1.035],
+        ["translate", 0, -2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_jacques_quase_2",
+   "x": 1510,
+   "y": 428,
+   "anima": [
+    {
+     "dura": 1.1,
+     "espera": -0.4,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1434.4, 295.3],
+     "origem": [249.5, 608.5],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 1.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 1.035, 1.035],
+        ["translate", 0, -2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "trono_jacques_quase_3",
+   "x": 1507,
+   "y": 707,
+   "anima": [
+    {
+     "dura": 1.1,
+     "espera": -0.4,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1434.4, 295.3],
+     "origem": [249.5, 608.5],
+     "formas": [
+      [
+       0.0,
+       [
+        ["scale", 1.0, 1.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["scale", 1.035, 1.035],
+        ["translate", 0, -2.4]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "trono_jacques_placa": [
+  {
+   "imagem": "trono_jacques_placa",
+   "x": 1530,
+   "y": 848
   }
  ]
 }
