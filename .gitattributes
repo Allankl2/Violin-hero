@@ -4,3 +4,5 @@
 *.wav binary
 *.mp3 binary
 *.ogg binary
+*.gif binary
+*.otf binary

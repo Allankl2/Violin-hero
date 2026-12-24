@@ -1,6 +1,6 @@
 # Violin Hero
 
-Jogo de computador que roda no navegador. Você toca um violino de verdade e acerta as notas que correm na partitura. Se errar demais, a plateia pega você.
+Jogo de computador feito em Godot. Você toca um violino de verdade e acerta as notas que correm na partitura. Se errar demais, a plateia pega você.
 
 **Situação:** no começo do desenvolvimento. Ainda não há nada para jogar.
 
