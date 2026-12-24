@@ -191,6 +191,7 @@ func _contar_resultados() -> void:
 			rapida.falhou(estados[_contadas], altura(_contadas), _texto(_contadas), _letra(_contadas) * _tamanho, da_vez() > _contadas)
 		elif estados[_contadas] != Estado.ACERTOU:
 			rapida.tirar()
+			rapida.calar()
 		_contadas += 1
 
 

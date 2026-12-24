@@ -310,6 +310,7 @@ func na_arvore_nota_rapida_que_falha_sai_em_cinza(c: Conferidor, raiz: Window) -
 		tela.juiz.estados[15] = Estado.GRAVE
 		tela.mostrar(agora + 0.21)
 		c.igual(rapida._simbolos.size(), 2, "o antigo ainda sai")
+		c.certo(tela._pecas.aviso_grave.visible, "a palavra nova entra na hora")
 		tela.mostrar(agora + 0.27)
 		c.igual(rapida._simbolos.map(func(s): return s.estado), [Estado.GRAVE], "fica o novo")
 		# O erro de uma nota longa toma o lugar, na linha como sempre.
@@ -356,11 +357,15 @@ func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> voi
 			tela.mostrar(visto)
 		c.certo(visto < hora.call(16.45) + 0.4, "o visto entrou com a cinza na tela")
 		c.igual([rapida._simbolos.size(), rapida._notas.size()], [1, 1], "a cinza e o simbolo ainda saem")
-		c.certo(tela._pecas.aviso_acertou.visible and rapida.palavra() == Estado.VEM, "a palavra troca com o visto")
 		tela.mostrar(visto + 0.03)
 		c.perto(rapida._forca(rapida._notas[0]), 0.4, 0.01, "some em 0,05 s")
 		tela.mostrar(visto + 0.06)
-		c.igual([rapida._simbolos.size(), rapida._notas.size()], [0, 0], "sumiu tudo")
+		c.igual([rapida._simbolos.size(), rapida._notas.size()], [0, 0], "a cinza e o simbolo sumiram")
+		var fim: float = hora.call(16.45) + 0.45
+		tela.mostrar(fim - 0.01)
+		c.certo(rapida.palavra() == falha and not tela._pecas.aviso_acertou.visible, "a palavra fica 0,45 s inteiros")
+		tela.mostrar(fim + 0.01)
+		c.certo(rapida.palavra() == Estado.VEM and tela._pecas.aviso_acertou.visible, "so depois vem Acertou")
 		# Decidida com a proxima ja na linha: surge no lugar.
 		tela.mostrar(hora.call(15.0))
 		tela.juiz.estados[15] = Estado.VEM
