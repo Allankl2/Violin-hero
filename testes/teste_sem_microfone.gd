@@ -49,7 +49,7 @@ func teste_o_juiz_refaz_a_nota(c: Conferidor) -> void:
 
 
 func na_arvore_sem_microfone_a_musica_nao_comeca(c: Conferidor, raiz: Window) -> void:
-	for motivo in [Liga.SEM_MICROFONE, Liga.NEGADO, Liga.DESCONECTADO, Liga.MUDO]:
+	for motivo in [Liga.SEM_MICROFONE, Liga.NEGADO, Liga.DESCONECTADO]:
 		var tela := _abrir(raiz, motivo)
 		tela.comecar()
 		tela._process(0.016)
@@ -83,6 +83,69 @@ func na_arvore_espera_o_microfone_abrir(c: Conferidor, raiz: Window) -> void:
 	for i in 20:
 		tela._process(0.1)
 	c.igual([tela._som.stream_paused, tela._sem_microfone.visible], [true, true], "nao abriu: para")
+	_fechar(tela)
+
+
+## O microfone corta o som fraco: so chega zero ate a pessoa tocar a primeira nota.
+func na_arvore_zeros_ate_a_primeira_nota(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.LIGANDO)
+	tela.microfone._primeiro_som_us = 1
+	tela.comecar()
+	var avisou := false
+	for i in 40:
+		tela._process(0.1)
+		avisou = avisou or tela._sem_microfone.visible
+	c.igual([avisou, tela._som.playing], [false, true], "aberto e em silencio, por 4 s: nao e falta de microfone")
+	tela.microfone.estado = Liga.MUDO
+	for tempo in [-9.0, -5.0, -1.0, 0.1]:
+		_por_no_tempo(tela, tempo)
+		tela._vigiar_o_microfone(0.016)
+		c.igual([tela._sem_microfone.visible, tela._som.stream_paused], [false, false], "tempo %.1f, so zeros" % tempo)
+	tela.microfone.estado = Liga.OUVINDO
+	for i in 20:
+		_por_no_tempo(tela, 0.1 + 0.05 * i)
+		var hora: float = Tela._agora() + tela._atraso()
+		tela.microfone.leitura = {"nota": 69, "hz": 440.0, "cents": 0.0, "volume_db": -20.0, "certeza": 1.0, "tocando": true, "hora": hora, "entrada_db": -20.0}
+		tela._vigiar_o_microfone(0.016)
+		tela._ouvir()
+		avisou = avisou or tela._sem_microfone.visible or tela._volta.visible
+	c.igual([avisou, tela.juiz.estados[0], tela.placar.julgadas], [false, Estado.ACERTOU, 1], "tocou: a primeira vale, sem parar nada")
+	_fechar(tela)
+
+
+## Mudo de verdade: avisa quando a primeira nota passa inteira, e ela nao fica como erro.
+func na_arvore_segue_mudo(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.MUDO)
+	var antes := tela.placar.guardar()
+	tela.comecar()
+	tela._process(0.016)
+	c.certo(tela._som.playing, "a musica comeca")
+	var atraso: float = tela._atraso() / tela.musica.batida_s()
+	_por_no_tempo(tela, 0.98 + atraso)
+	tela._vigiar_o_microfone(0.016)
+	tela._ouvir()
+	c.igual([tela.juiz.estados[0], tela._sem_microfone.visible], [Estado.ERROU, false], "a nota ainda nao acabou")
+	_por_no_tempo(tela, 1.02 + atraso)
+	tela._vigiar_o_microfone(0.016)
+	c.igual([tela._sem_microfone.visible, tela._relogio.pausado], [true, true], "acabou, e nada chegou")
+	for i in 20:
+		tela._process(1.0)
+	c.igual([tela._sem_microfone.visible, tela.placar.julgadas], [true, 1], "espera o tempo que for")
+	tela.microfone.estado = Liga.OUVINDO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, tela._volta.visible, tela._partitura.batida], [false, true, 0.0], "volta na primeira nota")
+	c.igual([tela.placar.guardar(), tela.juiz.estados[0], tela.juiz.atual], [antes, Estado.VEM, 0], "sem o erro")
+	_fechar(tela)
+
+
+## O microfone que caiu volta, mas so manda som quando a pessoa toca.
+func na_arvore_volta_em_silencio(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	tela.microfone.estado = Liga.DESCONECTADO
+	tela._process(0.016)
+	tela.microfone.estado = Liga.MUDO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, tela._volta.visible], [false, true], "abriu: conta e volta")
 	_fechar(tela)
 
 
@@ -138,6 +201,26 @@ func na_arvore_volta_no_comeco_da_nota(c: Conferidor, raiz: Window) -> void:
 	_fechar(tela)
 
 
+## O erro que faria perder so conta se veio antes de o microfone cair.
+func na_arvore_perder_e_ficar_sem_microfone(c: Conferidor, raiz: Window) -> void:
+	for perdeu_antes in [false, true]:
+		var tela := _no_meio(raiz, 6.5)
+		tela.placar.usou_a_chance = true
+		tela.placar.plateia = 5
+		tela._relogio.pausar(Tela._agora())
+		var quais := [5, 6] if perdeu_antes else [6, 7]
+		tela._julgou(quais[0], Estado.ERROU)
+		tela._julgou(quais[1], Estado.ACERTOU)
+		c.igual([tela.placar.plateia, tela.ja_perdeu], [0, false], "acabou a plateia, com o jogo parado")
+		tela._volta_em = tela._segundo_da_nota(6) + 0.1
+		tela.microfone.estado = Liga.DESCONECTADO
+		tela._process(0.016)
+		tela.microfone.estado = Liga.OUVINDO
+		tela._process(0.016)
+		c.igual([tela.ja_perdeu, tela._volta.visible, tela.placar.plateia], [perdeu_antes, not perdeu_antes, 0 if perdeu_antes else 5], "perdeu antes: %s" % perdeu_antes)
+		_fechar(tela)
+
+
 ## Entre duas notas, volta na que vem. Depois da ultima, segue ate o fim.
 func na_arvore_volta_na_nota_certa(c: Conferidor, raiz: Window) -> void:
 	var tela := _no_meio(raiz, 6.5)
@@ -185,6 +268,11 @@ func _no_meio(raiz: Window, tempo: float) -> Tela:
 	tela._ultima_leitura = Tela._agora() + tela._atraso()
 	tela.microfone.leitura = {"nota": 69, "hz": 0.0, "cents": 0.0, "volume_db": -60.0, "certeza": 0.0, "tocando": false, "hora": tela._ultima_leitura, "entrada_db": -60.0}
 	return tela
+
+
+func _por_no_tempo(tela: Tela, tempo: float) -> void:
+	tela._relogio._zero = Tela._agora() - tela._segundo_da_nota(0) - tempo * tela.musica.batida_s()
+	tela._na_tela = -INF
 
 
 func _fechar(tela: Tela) -> void:

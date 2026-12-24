@@ -470,3 +470,61 @@ func teste_microfone_que_demora(c: Conferidor) -> void:
 		c.igual([m.estado, m.entrada.vezes_que_ligou], [Estado.OUVINDO, 1], "ouve, sem abrir de novo")
 		_acabar(m)
 
+
+## Fone sem fio que falha: parte do som se perde, e o jogo continua sabendo a hora de cada nota.
+func teste_som_que_se_perde(c: Conferidor) -> void:
+	var m := _novo("perde")
+	m.ligar()
+	m.entrada.passar(1.0, _barulho(1.0))
+	for falta in [0.3, 3.0]:
+		m.entrada.passar(falta)
+		m.entrada.passar(0.2, _barulho(0.2))
+		m._process(0.016)
+		c.igual(m.estado, Estado.OUVINDO, "voltou")
+		c.perto(m.leitura.hora, m.entrada.agora_us() / 1e6, 0.06, "faltou %.1f s: a hora e a de agora" % falta)
+	_acabar(m)
+
+
+## O computador trava, e o som guardado chega depois, inteiro ou em pedacos: nada se perde.
+func teste_som_que_se_atrasa(c: Conferidor) -> void:
+	for pedaco in [44100, 4410]:
+		var m := _novo("atrasa")
+		m.ligar()
+		m.entrada.passar(1.0, _barulho(1.0))
+		m.entrada.passar(0.99)
+		var som := _barulho(1.0)
+		for i in range(0, 44100, pedaco):
+			m.entrada.passar(0.01 if i == 0 else 0.0)
+			_entregar(m, som.slice(i, i + pedaco))
+		# A conta de um segundo inteiro de som demora.
+		for i in 300:
+			m._process(0.0)
+			if m.leitura.hora > 2.5:
+				break
+			OS.delay_msec(10)
+		c.perto(m.leitura.hora, m.entrada.agora_us() / 1e6, 0.06, "em pedacos de %d" % pedaco)
+		_acabar(m)
+
+
+## Uma gravacao com um buraco no meio diria um atraso errado.
+func teste_gravacao_com_buraco_recomeca(c: Conferidor) -> void:
+	var m := _novo("gravacao")
+	m.ligar()
+	m.entrada.passar(0.5, _barulho(0.5))
+	m.guardar_som(1.0)
+	m.entrada.passar(0.6, _barulho(0.6))
+	m.entrada.passar(0.4)
+	m.entrada.passar(0.6, _barulho(0.6))
+	c.certo(m.pegar_som_guardado().is_empty(), "o que veio antes do buraco nao conta")
+	m.entrada.passar(0.6, _barulho(0.6))
+	c.certo(not m.pegar_som_guardado().is_empty(), "inteira, serve")
+	_acabar(m)
+
+
+static func _entregar(m: Microfone, som: PackedFloat32Array) -> void:
+	m.entrada._trava.lock()
+	m.entrada.fila.append_array(som)
+	m.entrada._trava.unlock()
+	while m.entrada.disponiveis() > 0:
+		OS.delay_usec(500)
+	OS.delay_msec(10)

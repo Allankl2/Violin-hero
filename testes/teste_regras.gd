@@ -181,6 +181,23 @@ func na_arvore_perder_espera_a_pausa_acabar(c: Conferidor, raiz: Window) -> void
 	_fechar(tela)
 
 
+## O erro que faz perder e o acerto seguinte chegam na mesma pausa: perdeu do mesmo jeito.
+func na_arvore_acerto_depois_nao_salva(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Susto.COMPLETO)
+	tela.comecar()
+	tela.placar.julgadas = 10
+	tela.placar.usou_a_chance = true
+	tela.placar.plateia = 5
+	tela.pausar()
+	tela._julgou(0, Estado.ERROU)
+	var pontos: int = tela.placar.pontos
+	tela._julgou(1, Estado.ACERTOU)
+	c.igual([tela.placar.plateia, tela.placar.pontos, tela.ja_perdeu], [0, pontos, false], "parado, espera")
+	tela.continuar()
+	c.certo(tela.ja_perdeu, "na volta, perde")
+	_fechar(tela)
+
+
 ## Uma vez so, com a porcentagem. Ninguem julga mais nada, e a musica nao "chega ao fim".
 func na_arvore_perder_para_de_julgar(c: Conferidor, raiz: Window) -> void:
 	for susto in Susto.values():
