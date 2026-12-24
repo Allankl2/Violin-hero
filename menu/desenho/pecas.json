@@ -1,0 +1,592 @@
+{
+ "fundo": [
+  {
+   "imagem": "fundo",
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "violinista": [
+  {
+   "imagem": "violinista_0",
+   "x": 285,
+   "y": 708,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_1",
+   "x": 210,
+   "y": 528,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.69536, 0, 0, 0.69536, 149.58867, 268.29031],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_2",
+   "x": 261,
+   "y": 489,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_3",
+   "x": 216,
+   "y": 534,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.69536, 0, 0, 0.69536, 149.58867, 268.29031],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_4",
+   "x": 363,
+   "y": 549,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_5",
+   "x": 222,
+   "y": 567,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.69536, 0, 0, 0.69536, 149.58867, 268.29031],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_6",
+   "x": 552,
+   "y": 588,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_7",
+   "x": 258,
+   "y": 609,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.69536, 0, 0, 0.69536, 149.58867, 268.29031],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_8",
+   "x": 348,
+   "y": 300,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_9",
+   "x": 255,
+   "y": 438,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    },
+    {
+     "dura": 0.5,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [0.69536, 0, 0, 0.69536, 149.58867, 268.29031],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -24.0, 10.7]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 24.0, -10.7]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "violinista_10",
+   "x": 666,
+   "y": 522,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, 462.49845, 974.77104],
+     "origem": [0.0, 0.0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["rotate", -5.0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["rotate", 5.0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "nevoa": [
+  {
+   "imagem": "nevoa_0",
+   "x": -462,
+   "y": 825,
+   "anima": [
+    {
+     "dura": 9.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, -96.8872, 0],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -46.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 46.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "nevoa_1",
+   "x": 729,
+   "y": 846,
+   "anima": [
+    {
+     "dura": 12.0,
+     "espera": -4.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.76924, 0, 0, 2.76924, -96.8872, 0],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -46.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 46.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "letreiro": [
+  {
+   "imagem": "letreiro",
+   "x": 27,
+   "y": 72
+  }
+ ],
+ "botao_jogar": [
+  {
+   "imagem": "botao_jogar",
+   "x": 984,
+   "y": 60
+  }
+ ],
+ "botao_afinador": [
+  {
+   "imagem": "botao_afinador_0",
+   "x": 987,
+   "y": 471
+  },
+  {
+   "imagem": "botao_afinador_1",
+   "x": 1098,
+   "y": 507,
+   "anima": [
+    {
+     "dura": 0.3,
+     "espera": 0.0,
+     "curva": "linear",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [2.05194, 0, 0, 2.05194, 1180.20856, 593.74409],
+     "origem": [0, 0],
+     "opacidades": [
+      [0.0, 0.7],
+      [1.0, 1.0]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "botao_afinador_2",
+   "x": 1344,
+   "y": 516
+  }
+ ],
+ "botao_opcoes": [
+  {
+   "imagem": "botao_opcoes",
+   "x": 987,
+   "y": 732
+  }
+ ],
+ "anel_grande": [
+  {
+   "imagem": "anel_grande",
+   "x": 960,
+   "y": 36
+  }
+ ],
+ "teclas": [
+  {
+   "imagem": "teclas",
+   "x": 1077,
+   "y": 987
+  }
+ ],
+ "anel_medio": [
+  {
+   "imagem": "anel_medio",
+   "x": 960,
+   "y": 444
+  }
+ ]
+}
