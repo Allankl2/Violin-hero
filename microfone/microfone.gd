@@ -9,6 +9,9 @@ signal estado_mudou(estado: Estado)
 ## Um acontecimento do violino. Veja reconhecedor.gd. O campo "hora" e o relogio do
 ## computador, em segundos, de quando o som chegou ao jogo.
 signal aconteceu(evento: Dictionary)
+## Cada leitura do som, em ordem com os acontecimentos. O som pode chegar aos solavancos, com
+## varias leituras no mesmo quadro: quem julga uma nota precisa de todas.
+signal leu(leitura: Dictionary)
 ## A lista de microfones do computador mudou.
 signal lista_mudou(nomes: PackedStringArray)
 
@@ -55,6 +58,8 @@ const SOBRA_S := 0.25
 ## junto com o proximo, se perdeu. Falta menor o relogio do som percebe sozinho.
 const FALTA_S := 0.08
 const ESPERA_O_ATRASADO_US := 30_000
+## Um bloco grande e lido em pedacos deste tamanho, com uma leitura por pedaco.
+const ENTRE_LEITURAS_S := 0.0116
 
 var estado := Estado.DESLIGADO
 ## Por que nao abriu, ou por que so chega silencio, quando da para saber.
@@ -87,7 +92,7 @@ var _entrada_db := -120.0
 var _taxa := 44100.0
 var _reconhecedor: Reconhecedor
 var _relogio: Relogio
-var _eventos: Array[Dictionary] = []
+var _novidades: Array[Dictionary] = []  # acontecimentos e leituras, em ordem
 var _leitura_nova := leitura
 var _sem_leitura := leitura
 var _guardado := PackedFloat32Array()
@@ -490,7 +495,7 @@ func _comecar_a_ouvir(taxa: float) -> void:
 	_entrada_db = -120.0
 	_esquecer_o_que_ouviu()
 	_som_cortado()
-	_eventos.clear()
+	_novidades.clear()
 
 
 func _esquecer_o_que_ouviu() -> void:
@@ -501,15 +506,13 @@ func _esquecer_o_que_ouviu() -> void:
 ## Roda na linha de execucao do som.
 func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	_relogio.chegou(bloco.size(), agora_us)
-	var novos := _reconhecedor.ouvir(bloco)
-	for e in novos:
-		e["hora"] = _relogio.hora(e.tempo)
-	var r := _reconhecedor
-	var agora := {
-		"nota": r.nota, "hz": r.hz if r.nota >= 0 else 0.0, "cents": r.desvio_cents if r.nota >= 0 else 0.0,
-		"volume_db": r.volume_db, "certeza": r.certeza, "tocando": r.tocando, "hora": _relogio.hora(r.tempo),
-		"entrada_db": _entrada_db, "duas": r.duas,
-	}
+	var novidades: Array[Dictionary] = []
+	var pedaco := int(_taxa * ENTRE_LEITURAS_S)
+	for i in range(0, bloco.size(), pedaco):
+		for e in _reconhecedor.ouvir(bloco.slice(i, i + pedaco)):
+			e["hora"] = _relogio.hora(e.tempo)
+			novidades.append(e)
+		novidades.append(_ler_agora())
 	_trava.lock()
 	if _guardado.size() < _guardar_ate:
 		# Com um buraco no meio nao serve para medir: comeca outra vez.
@@ -519,9 +522,18 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 			_primeira_guardada = _relogio.amostras() - bloco.size()
 		_guardado.append_array(bloco)
 		_hora_do_guardado = _relogio.hora(_primeira_guardada / _taxa)
-	_eventos.append_array(novos)
-	_leitura_nova = agora
+	_novidades.append_array(novidades)
+	_leitura_nova = novidades[-1]
 	_trava.unlock()
+
+
+func _ler_agora() -> Dictionary:
+	var r := _reconhecedor
+	return {
+		"nota": r.nota, "hz": r.hz if r.nota >= 0 else 0.0, "cents": r.desvio_cents if r.nota >= 0 else 0.0,
+		"volume_db": r.volume_db, "certeza": r.certeza, "tocando": r.tocando, "hora": _relogio.hora(r.tempo),
+		"entrada_db": _entrada_db, "duas": r.duas,
+	}
 
 
 ## Roda na linha de execucao do som. O reconhecimento recomeca do zero.
@@ -536,9 +548,12 @@ func _som_cortado() -> void:
 ## Roda na linha principal, uma vez por quadro.
 func _entregar() -> void:
 	_trava.lock()
-	var eventos := _eventos
-	_eventos = []
+	var novidades := _novidades
+	_novidades = []
 	leitura = _leitura_nova
 	_trava.unlock()
-	for e in eventos:
-		aconteceu.emit(e)
+	for n in novidades:
+		if n.has("tipo"):
+			aconteceu.emit(n)
+		else:
+			leu.emit(n)

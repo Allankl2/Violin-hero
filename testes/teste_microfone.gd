@@ -9,6 +9,9 @@ const Entrada := preload("res://microfone/entrada_do_computador.gd")
 const Prova := preload("res://microfone/prova.gd")
 const Violino := preload("res://testes/violino_simulado.gd")
 const Opcoes := preload("res://microfone/opcoes_do_som.gd")
+const Notas := preload("res://microfone/notas.gd")
+const Musica := preload("res://tocar/musica.gd")
+const Juiz := preload("res://tocar/juiz.gd")
 const Estado := Microfone.Estado
 
 
@@ -528,6 +531,39 @@ func teste_som_que_se_atrasa(c: Conferidor) -> void:
 				break
 			OS.delay_msec(10)
 		c.perto(m.leitura.hora, m.entrada.agora_us() / 1e6, 0.06, "em pedacos de %d" % pedaco)
+		_acabar(m)
+
+
+## O computador entrega o som aos solavancos, com varias leituras de uma vez. Todas chegam a
+## quem julga, em ordem, e as notas saem certas como no som que chega liso.
+func teste_som_em_blocos_grandes(c: Conferidor) -> void:
+	var musica := Musica.abrir("res://musicas/estrelinha")
+	var b: float = musica.batida_s()
+	var v := Violino.new(44100.0, 7.5 * b + 0.5)
+	for i in 6:
+		v.nota(0.5 + musica.notas[i].tempo * b, 0.95 * musica.notas[i].dura * b, Notas.nota_para_hz(musica.notas[i].midi))
+	for bloco in [0.12, 0.4]:
+		var m := _novo("blocos")
+		var juiz := Juiz.new(musica)
+		var horas := []
+		m.ligar()
+		var zero: float = m.entrada.agora_us() / 1e6 + 0.5 - musica.comeco_s
+		m.aconteceu.connect(func(e: Dictionary): if e.tipo == "tocou": juiz.ouviu_tocar(e.hora - zero, e.nota))
+		m.leu.connect(func(l: Dictionary):
+			horas.append(l.hora)
+			juiz.ler(l.hora - zero, l.hz, l.volume_db, l.tocando))
+		var n := int(bloco * 44100)
+		for i in range(0, v.som.size(), n):
+			m.entrada.passar(bloco)
+			_entregar(m, v.som.slice(i, i + n))
+			OS.delay_msec(5)
+			m._process(0.0)
+		var maior := 0.0
+		for i in range(1, horas.size()):
+			c.certo(horas[i] >= horas[i - 1] - 0.001, "em ordem")
+			maior = maxf(maior, horas[i] - horas[i - 1])
+		c.certo(maior < 0.03, "blocos de %.2f s: sem buraco entre as leituras (o maior foi de %.3f s)" % [bloco, maior])
+		c.igual(juiz.estados.slice(0, 6), [2, 2, 2, 2, 2, 2], "blocos de %.2f s: notas certas" % bloco)
 		_acabar(m)
 
 

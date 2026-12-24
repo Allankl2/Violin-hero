@@ -192,6 +192,7 @@ func _ready() -> void:
 		add_child(microfone)
 		microfone.ligar()
 	microfone.aconteceu.connect(_aconteceu)
+	microfone.leu.connect(_leu)
 	mostrar(0.0)
 
 
@@ -434,17 +435,21 @@ func _hora_do_som() -> float:
 
 
 func _ouvir() -> void:
-	var leitura := microfone.leitura
 	if microfone.estado == Microfone.Estado.OUVINDO:
-		if leitura.hora != _ultima_leitura:
-			_ultima_leitura = leitura.hora
-			var hora: float = leitura.hora - _atraso()
-			if _relogio.vale(hora):
-				juiz.ler(_relogio.segundo(hora), leitura.hz, leitura.volume_db, leitura.tocando)
+		_leu(microfone.leitura)
 	else:
 		var hora := _agora() - _atraso()
 		if _relogio.vale(hora):
 			juiz.avancar(_relogio.segundo(hora))
+
+
+func _leu(leitura: Dictionary) -> void:
+	if not _comecou or _fim or microfone.estado != Microfone.Estado.OUVINDO or leitura.hora == _ultima_leitura:
+		return
+	_ultima_leitura = leitura.hora
+	var hora: float = leitura.hora - _atraso()
+	if _relogio.vale(hora):
+		juiz.ler(_relogio.segundo(hora), leitura.hz, leitura.volume_db, leitura.tocando)
 
 
 ## O som parou de chegar agora ha pouco. O microfone pode ter caido, e o jogo ja vai saber.
