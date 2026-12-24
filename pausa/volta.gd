@@ -16,7 +16,7 @@ func _init() -> void:
 	_peca("bola")
 	_numero = _escrever("", 209.3, 668.8, 282.1, FORTE)
 	_faixas = {
-		Diz.VOLTEI_A_OUVIR: [_peca("faixa"), _peca("microfone"), _escrever("Voltei a ouvir", 1051.0, 1019.1, 91.0)],
+		Diz.VOLTEI_A_OUVIR: [_peca("faixa"), _peca("microfone"), _escrever("Voltei a ouvir", 1055.5, 987.3, 75.1), _escrever("de novo, do começo da nota", 1055.5, 1044.2, 50.0)],
 		Diz.DE_NOVO: [_peca("faixa"), _escrever("De novo, do começo da nota", 1014.6, 987.3, 75.1), _escrever("ela vale outra vez", 1014.6, 1044.2, 50.0)],
 		Diz.PREPARE: [_peca("faixa_curta"), _escrever("Prepare o arco", 960.0, 1014.6, 86.4)],
 	}

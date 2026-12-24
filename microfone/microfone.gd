@@ -30,6 +30,9 @@ enum Estado {
 	DESCONECTADO,  ## estava ouvindo e o som parou de chegar
 }
 
+## Por que o microfone falha, para a tela dizer o que resolve. OUTRO: desligado, mudo ou preso.
+enum Motivo { OUTRO, SEM_PERMISSAO, OCUPADO, NAO_ABRIU }
+
 const PADRAO := "Default"
 const CONFERIR_LISTA_S := 2.0
 ## Tempo sem chegar som para dizer que o microfone sumiu.
@@ -294,6 +297,15 @@ func texto_do_estado() -> String:
 		Estado.DESCONECTADO:
 			return "O microfone parou de responder. Conecte de novo ou escolha outro."
 	return ""
+
+
+func motivo() -> Motivo:
+	if estado in [Estado.NEGADO, Estado.MUDO] and causa == Entrada.Causa.SEM_PERMISSAO:
+		return Motivo.SEM_PERMISSAO
+	# O jogo passa pelo padrao do Windows para chegar nos outros: trocar na lista nao resolve.
+	if estado == Estado.NEGADO and entrada.escolhido() == PADRAO:
+		return Motivo.OCUPADO if causa == Entrada.Causa.OCUPADO else Motivo.NAO_ABRIU
+	return Motivo.OUTRO
 
 
 ## Abre a pagina do Windows com os aparelhos e o volume de entrada.
