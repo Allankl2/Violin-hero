@@ -184,13 +184,21 @@ func pausar() -> void:
 func continuar() -> void:
 	_som.stream_paused = false
 	_relogio.continuar(_agora())
+	# O ultimo erro pode ter chegado com o jogo parado.
+	if placar.perdeu() and not ja_perdeu:
+		_perder()
 
 
 func _process(delta: float) -> void:
 	if ja_perdeu:
 		_seguir_o_fim(delta)
 		return
-	if _relogio.pausado or _fim:
+	if _fim:
+		return
+	if _relogio.pausado:
+		# Ainda chega o que foi tocado antes de parar.
+		_ouvir()
+		mostrar(_na_tela)
 		return
 	if not _som.playing:
 		if _comecou:
@@ -231,12 +239,14 @@ func _ouvir() -> void:
 			if _relogio.vale(hora):
 				juiz.ler(_relogio.segundo(hora), leitura.hz, leitura.volume_db, leitura.tocando)
 	else:
-		juiz.avancar(_relogio.segundo(_agora() - _atraso()))
+		var hora := _agora() - _atraso()
+		if _relogio.vale(hora):
+			juiz.avancar(_relogio.segundo(hora))
 
 
 func _aconteceu(evento: Dictionary) -> void:
 	var hora: float = evento.hora - _atraso()
-	if evento.tipo == "tocou" and _som.playing and _relogio.vale(hora):
+	if evento.tipo == "tocou" and _comecou and not _fim and _relogio.vale(hora):
 		juiz.ouviu_tocar(_relogio.segundo(hora), evento.nota)
 
 
@@ -262,7 +272,7 @@ func _julgou(qual: int, estado: Estado) -> void:
 			_cara_ate = -10.0
 	elif estado == Estado.ACERTOU and (longa or placar.seguidas == 4 or (placar.seguidas > 4 and (placar.seguidas - 4) % 8 == 0)):
 		_reagir("trono_gostou")
-	if placar.perdeu() and not ja_perdeu:
+	if placar.perdeu() and not ja_perdeu and not _relogio.pausado:
 		_perder()
 
 

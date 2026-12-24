@@ -71,15 +71,28 @@ func teste_relogio_para_na_pausa(c: Conferidor) -> void:
 	r.pausar(115.0)
 	r.acertar(150.0, 3.0, 0.1)
 	c.perto(r.segundo(160.0), 10.0, 1e-9, "parado")
-	c.certo(not r.vale(109.9), "som ouvido na pausa nao vale")
+	c.certo(r.vale(109.9) and not r.vale(110.1), "vale o que foi tocado antes de parar, e nada na pausa")
+	c.perto(r.segundo(109.9), 9.9, 1e-9, "no segundo em que foi tocado")
 	r.continuar(170.0)
 	r.continuar(175.0)
 	c.perto(r.segundo(172.0), 12.0, 1e-9, "volta do mesmo ponto")
 	c.certo(r.vale(170.1) and not r.vale(169.9), "so vale o som de depois da volta")
+	c.certo(r.vale(109.8), "e o de antes da pausa, que chegou tarde")
+	c.perto(r.segundo(109.8), 9.8, 1e-9, "ainda no segundo dele")
 	r.acertar(172.0, 12.02, 0.1)
 	c.perto(r.segundo(172.0), 12.008, 1e-6, "diferenca pequena, aos poucos")
 	r.acertar(172.0, 12.5, 0.1)
 	c.perto(r.segundo(172.0), 12.5, 1e-6, "diferenca grande, de uma vez")
+	c.perto(r.segundo(109.8), 9.8, 1e-9, "o acerto de depois nao mexe no que passou")
+	# Tres pausas curtas seguidas, antes de o som da primeira chegar.
+	r = Relogio.new()
+	r.comecar(0.0)
+	for i in 3:
+		r.pausar(10.0 + 0.1 * i)
+		r.continuar(10.05 + 0.1 * i)
+	for caso in [[9.99, true, 9.99], [10.02, false, 10.0], [10.07, true, 10.02], [10.12, false, 10.05], [10.17, true, 10.07], [10.3, true, 10.15]]:
+		c.igual(r.vale(caso[0]), caso[1], "vale aos %.2f" % caso[0])
+		c.perto(r.segundo(caso[0]), caso[2], 1e-6, "segundo aos %.2f" % caso[0])
 
 
 func _abrir(raiz: Window, susto := Susto.COMPLETO) -> Tela:
@@ -119,6 +132,52 @@ func na_arvore_pausa_congela_tudo(c: Conferidor, raiz: Window) -> void:
 	tela.continuar()
 	c.certo(not tela._som.stream_paused, "a musica volta")
 	c.perto(tela._relogio.segundo(Tela._agora()), tela._relogio._parou_em, 0.02, "do mesmo ponto")
+	_fechar(tela)
+
+
+## O som do violino leva um tempo para chegar. O fim da nota tocado antes de pausar chega com o
+## jogo parado, e conta. O que e tocado com o jogo parado, nao.
+func na_arvore_o_som_a_caminho_vale_na_pausa(c: Conferidor, raiz: Window) -> void:
+	for atraso in [0.06, 0.15, 0.25]:
+		var tela := _abrir(raiz)
+		DirAccess.remove_absolute("user://teste_pausa.cfg")
+		tela.microfone.opcoes = load("res://microfone/opcoes_do_som.gd").new("user://teste_pausa.cfg")
+		tela.microfone.opcoes.guardar_atraso(tela.microfone.chave_do_atraso(), atraso)
+		tela.microfone.estado = Microfone.Estado.OUVINDO
+		tela.comecar()
+		tela._som.stop()
+		# A musica esta 0,01 s depois do fim da folga da primeira nota, e o jogo para.
+		var agora := Tela._agora()
+		var nota: float = tela.musica.comeco_s
+		tela._relogio._zero = agora - nota - 0.36
+		tela.pausar()
+		var ouvir := func(segundo: float) -> void:
+			tela.microfone.leitura = {"nota": 69, "hz": 440.0, "cents": 0.0, "volume_db": -20.0, "certeza": 1.0, "tocando": true, "hora": agora - 0.36 + segundo + atraso, "entrada_db": -20.0}
+			tela._process(0.001)
+		for i in 14:
+			ouvir.call(0.2 + 0.011 * i)
+		c.igual(tela.juiz.estados[0], Estado.TOCANDO, "com %.2f s de atraso, a nota conta" % atraso)
+		var antes: float = tela.juiz._antes
+		for i in 20:
+			ouvir.call(0.4 + 0.05 * i)
+		c.igual([tela.juiz._antes, tela.juiz.estados[0], tela.placar.julgadas], [antes, Estado.TOCANDO, 0], "o que e tocado na pausa nao conta")
+		_fechar(tela)
+	DirAccess.remove_absolute("user://teste_pausa.cfg")
+
+
+## O ultimo erro chega com o jogo parado. O bote espera a pessoa voltar.
+func na_arvore_perder_espera_a_pausa_acabar(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	tela.comecar()
+	tela._process(0.016)
+	tela.pausar()
+	for i in 30:
+		if not tela.placar.perdeu():
+			tela._julgou(i, Estado.ERROU)
+	tela._process(0.5)
+	c.certo(not tela.ja_perdeu, "parado, nada acontece")
+	tela.continuar()
+	c.certo(tela.ja_perdeu, "na volta, perde")
 	_fechar(tela)
 
 
