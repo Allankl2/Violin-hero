@@ -47,7 +47,7 @@ const TROCA_S := 1.0
 ## A barrinha de entrada: de quanto a quanto, e quanto ela cai por segundo.
 const NIVEL_DE_DB := -60.0
 const NIVEL_ATE_DB := -6.0
-const NIVEL_CAI_DB_POR_S := 40.0
+const NIVEL_CAI_DB_POR_S := 270.0
 ## Som guardado que passa disso e sobra de quando o microfone foi trocado.
 const SOBRA_S := 0.25
 
@@ -103,9 +103,14 @@ func nome_atual() -> String:
 	return _em_uso
 
 
+## O que a pessoa escolheu, esteja ou nao no computador. PADRAO se ela nunca escolheu.
+func escolhido() -> String:
+	return PADRAO if opcoes.microfone().is_empty() else opcoes.microfone()
+
+
 ## O escolhido nao esta no computador, e o padrao ouve no lugar dele ate ele voltar.
 func falta_o_escolhido() -> bool:
-	return not opcoes.microfone().is_empty() and not opcoes.microfone() in _lista
+	return escolhido() != PADRAO and not escolhido() in _lista
 
 
 ## De 0 a 1, para a barrinha de entrada. Mexe com qualquer som, nao so com violino.
@@ -239,15 +244,17 @@ func texto_do_estado() -> String:
 
 
 ## Abre a pagina do Windows com os aparelhos e o volume de entrada.
-func abrir_som_do_sistema() -> void:
-	if OS.get_name() == "Windows":
-		OS.shell_open("ms-settings:sound")
+func abrir_som_do_sistema() -> Error:
+	return OS.shell_open("ms-settings:sound") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
 
 
 ## Abre a pagina do Windows em que se libera o microfone.
-func abrir_permissoes_do_sistema() -> void:
-	if OS.get_name() == "Windows":
-		OS.shell_open("ms-settings:privacy-microphone")
+func abrir_permissoes_do_sistema() -> Error:
+	return OS.shell_open("ms-settings:privacy-microphone") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
+
+
+static func tem_paginas_do_sistema() -> bool:
+	return OS.get_name() == "Windows"
 
 
 ## A pessoa pode ter ido ao Windows liberar a permissao ou ligar o microfone. O mudo

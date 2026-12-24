@@ -1,14 +1,14 @@
 {
- "fundo_escuro": [
+ "fundo_opcoes": [
   {
-   "imagem": "fundo_escuro",
+   "imagem": "fundo_opcoes",
    "x": -209,
    "y": 0
   }
  ],
- "nevoa_escura": [
+ "nevoa_opcoes": [
   {
-   "imagem": "nevoa_escura_0",
+   "imagem": "nevoa_opcoes_0",
    "x": -500,
    "y": 898,
    "anima": [
@@ -38,7 +38,76 @@
    ]
   },
   {
-   "imagem": "nevoa_escura_1",
+   "imagem": "nevoa_opcoes_1",
+   "x": 621,
+   "y": 920,
+   "anima": [
+    {
+     "dura": 12.0,
+     "espera": -4.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1563.7, 1035.7],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "fundo_microfone": [
+  {
+   "imagem": "fundo_microfone",
+   "x": -209,
+   "y": 0
+  }
+ ],
+ "nevoa_microfone": [
+  {
+   "imagem": "nevoa_microfone_0",
+   "x": -500,
+   "y": 898,
+   "anima": [
+    {
+     "dura": 9.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 262.2, 1008.0],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "nevoa_microfone_1",
    "x": 621,
    "y": 920,
    "anima": [

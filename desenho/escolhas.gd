@@ -35,6 +35,15 @@ func por(nome: String, onde: Rect2, anel: Node2D) -> void:
 		areas[i].focus_neighbor_bottom = eu if deitado else depois
 
 
+## Para onde as setas levam a partir deste botao, quando nao e so uma fila.
+func vizinhos(qual: int, cima: int, baixo: int, esquerda: int, direita: int) -> void:
+	var eu := areas[qual]
+	eu.focus_neighbor_top = eu.get_path_to(areas[cima])
+	eu.focus_neighbor_bottom = eu.get_path_to(areas[baixo])
+	eu.focus_neighbor_left = eu.get_path_to(areas[esquerda])
+	eu.focus_neighbor_right = eu.get_path_to(areas[direita])
+
+
 func escolher(qual: int) -> void:
 	areas[qual].grab_focus()
 

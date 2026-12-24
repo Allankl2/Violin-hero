@@ -18,7 +18,9 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
-- Regras prontas, ainda sem tela: guardar as Opções, porcentagem no fim, perder em cada nível de susto e pausa que congela tudo.
+- Opções: número ou nome na nota, três níveis de susto, e o microfone. Medir o atraso aparece, e abre quando a tela dele existir.
+- Qual microfone: a lista do computador, com uma barra que mexe na hora e o que fazer quando não chega som.
+- Regras prontas, ainda sem tela: perder em cada nível de susto e pausa que congela tudo.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
 - Dois Enter com o jogo travado abriam a música duas vezes e desligavam o microfone. Agora abre uma vez só.

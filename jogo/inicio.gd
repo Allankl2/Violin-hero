@@ -10,6 +10,8 @@ const EscolhaDaMusica := preload("res://escolha_da_musica/escolha_da_musica.tscn
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
+const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
+const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
 
 const QUADRO := Vector2(1920, 1080)
@@ -34,7 +36,6 @@ func abrir_menu(escolhido: String) -> void:
 	menu.escolheu.connect(_abrir)
 
 
-## Opcoes espera a tela dela.
 func _abrir(qual: String) -> void:
 	if qual == "afinador":
 		var tela := TelaDoAfinador.instantiate()
@@ -47,6 +48,25 @@ func _abrir(qual: String) -> void:
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
 		tela.escolheu.connect(_tocar)
+	else:
+		_abrir_opcoes(0)
+
+
+## Volta do microfone com o botao dele escolhido.
+func _abrir_opcoes(botao: int) -> void:
+	var tela := TelaDeOpcoes.instantiate()
+	tela.opcoes = _opcoes
+	tela.comeca_em = botao
+	_trocar(tela)
+	tela.saiu.connect(abrir_menu.bind("opcoes"))
+	tela.abriu_o_microfone.connect(_abrir_microfone)
+
+
+func _abrir_microfone() -> void:
+	var de_onde: int = _tela.Botao.MICROFONE
+	var tela := TelaDoMicrofone.instantiate()
+	_trocar(tela)
+	tela.saiu.connect(_abrir_opcoes.bind(de_onde))
 
 
 func _tocar(pasta_da_musica: String) -> void:
