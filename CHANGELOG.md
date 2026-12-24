@@ -12,7 +12,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tela de tocar com a Estrelinha: partitura, notas julgadas pelo microfone, pontos, plateia e quem está no trono.
 - Afinador: não pisca mais com música alta, e fala perto do microfone quase nunca conta como corda.
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
+- Tocar: nota repetida mais fraca vale como tocada, a corda que só ressoa conta menos vezes, e o rastro da nota sai do rolo como no desenho.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
-- Tocar: nota repetida mais fraca vale como tocada, a corda que só ressoa conta menos vezes, e o rastro da nota sai do rolo como no desenho.
