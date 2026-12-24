@@ -77,11 +77,17 @@ const NOTA_VIZINHA_CENTS := 80.0
 ## Quanto antes e depois da linha a nota ainda vale.
 const NOTA_ANTES_S := 0.2
 const NOTA_DEPOIS_S := 0.35
+## Som desafinado ate aqui, depois da linha, ainda pode ser o resto da nota anterior.
+const NOTA_RESTO_S := 0.1
 ## Tempo ouvindo a nota afinada para valer como certa.
 const NOTA_CONFIRMA_S := 0.06
 ## Tempo ouvindo a nota desafinada para dizer que saiu aguda ou grave. Mais longo, para
 ## a pessoa ajustar o dedo.
 const NOTA_DESAFINADA_S := 0.22
+## Nota repetida sem toque novo: o som precisa seguir este tempo depois da linha, sem
+## enfraquecer isto. A corda que so ressoa enfraquece antes.
+const NOTA_SEGUE_S := 0.25
+const NOTA_ENFRAQUECE_DB := 5.0
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
 ## musica tambem esconde a nota por instantes.
 const NOTA_SOLTA_S := 0.3

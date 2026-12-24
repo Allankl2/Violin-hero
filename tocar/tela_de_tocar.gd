@@ -119,6 +119,7 @@ func _ready() -> void:
 		microfone = Microfone.new()
 		add_child(microfone)
 		microfone.ligar()
+	microfone.aconteceu.connect(_aconteceu)
 	mostrar(0.0)
 
 
@@ -157,9 +158,14 @@ func _ouvir() -> void:
 	if microfone.estado == Microfone.Estado.OUVINDO:
 		if leitura.hora != _ultima_leitura:
 			_ultima_leitura = leitura.hora
-			juiz.ler(leitura.hora - _atraso() - _hora_de_comecar, leitura.hz)
+			juiz.ler(leitura.hora - _atraso() - _hora_de_comecar, leitura.hz, leitura.volume_db, leitura.tocando)
 	else:
 		juiz.avancar(_relogio() - _atraso() - _hora_de_comecar)
+
+
+func _aconteceu(evento: Dictionary) -> void:
+	if evento.tipo == "tocou" and _som.playing:
+		juiz.ouviu_tocar(evento.hora - _atraso() - _hora_de_comecar, evento.nota)
 
 
 ## Tempo entre o jogo tocar algo e ouvir a resposta pelo microfone.
