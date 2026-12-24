@@ -69,11 +69,21 @@ static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho
 	for i in frase.length():
 		var letra := Transform2D(0.0, Vector2.ONE * tamanho_ / inteiro, 0.0, Vector2(x + largura(frase.left(i), tamanho_), volta))
 		alvo.draw_set_transform_matrix(onde * letra)
-		if contorno_ > 0.0:
+		if not FONTE.has_char(frase.unicode_at(i)):
+			_de_outra_fonte(alvo, frase[i], inteiro, cor_, contorno_)
+		elif contorno_ > 0.0:
 			alvo.draw_char_outline(fonte(), Vector2.ZERO, frase[i], inteiro, roundi(contorno_ * CONTORNO_DO_GODOT), cor_)
 		else:
 			alvo.draw_char(fonte(), Vector2.ZERO, frase[i], inteiro, cor_)
 	alvo.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Russo, japones e outros, como em nomes de microfone: a letra vem de uma fonte do computador.
+static func _de_outra_fonte(alvo: CanvasItem, letra: String, tamanho_: int, cor_: Color, contorno_: float) -> void:
+	if contorno_ > 0.0:
+		alvo.draw_string_outline(FONTE, Vector2.ZERO, letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_, roundi(contorno_ * CONTORNO_DO_GODOT), cor_)
+	else:
+		alvo.draw_string(FONTE, Vector2.ZERO, letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_, cor_)
 
 
 ## Largura medida na letra normal: engrossar no Godot tambem afasta as letras, e no

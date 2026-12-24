@@ -24,6 +24,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone que demora a mandar o primeiro som, num computador lento, não é mais dado como desligado nem como mudo.
 - Perder: no susto completo, o bote e a tela final com a mancha. Nos outros dois, a cortina fecha enquanto a música some. A porcentagem, tentar de novo e Menu vêm em seguida.
 - Regra pronta, ainda sem tela: pausa que congela tudo.
+- Opções mostra o microfone que está ouvindo mesmo, clique duplo na lista usa o microfone, e nomes em outros alfabetos aparecem.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
 - Afinador: cliques rápidos em Pular voltam a pular uma corda cada um.

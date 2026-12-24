@@ -72,6 +72,8 @@ var _outra_lista := false
 var _painel := Painel.LIGANDO
 var _agora := 0.0
 var _trocou := 0.0
+## O ultimo clicado aqui. O clique duplo usa este, mesmo que a lista tenha andado.
+var _clicado := ""
 var _ouviu := -INF
 var _lista := Node2D.new()
 var _texto := Node2D.new()
@@ -101,6 +103,7 @@ func _ready() -> void:
 		add_child(no)
 	for i in POR_VEZ:
 		_areas.append(_botao("Microfone", Rect2(CARTAO.position + Vector2(0, ENTRE_CARTOES * i), CARTAO.size), _clicou.bind(i)))
+		_areas[i].gui_input.connect(_clicou_duas_vezes)
 	_area_do_botao = _botao("Abrir o Windows", BOTAO, _abrir_o_windows)
 	_botao("Opções", BOTAO_OPCOES, _voltar)
 	if microfone == null:
@@ -203,15 +206,22 @@ func _voltar() -> void:
 	saiu.emit()
 
 
-## O primeiro clique testa. Outro clique nele usa.
+## O primeiro clique testa. Outro clique nele usa, e o clique duplo tambem.
 func _clicou(lugar: int) -> void:
 	if _painel == Painel.NENHUM or _primeiro() + lugar >= _itens.size():
 		return
 	var nome := _itens[_primeiro() + lugar]
+	_clicado = nome
 	if nome == _testando and not _no_botao:
 		_usar()
 	else:
 		_testar(nome)
+
+
+## So vale se o primeiro clique tambem foi num microfone, e nao na tela de antes.
+func _clicou_duas_vezes(evento: InputEvent) -> void:
+	if evento is InputEventMouseButton and evento.double_click and evento.button_index == MOUSE_BUTTON_LEFT and _clicado == _testando and not _no_botao:
+		_usar()
 
 
 func _tem_botao() -> bool:
@@ -329,7 +339,11 @@ func _mostrar_o_painel() -> void:
 	var aparelho := Microfone.partes_do_nome(_testando)[0]
 	var comprido: bool = _painel != Painel.NENHUM and not _tem_botao() and Letra.caber(aparelho, 63.7, NOME_CABE) != aparelho
 	var y := 586.9
-	for paragrafo in diz[2].slice(-1) if comprido and _painel == Painel.OUVINDO else diz[2]:
+	# O nome inteiro ocupa o lugar de um paragrafo, como no desenho.
+	var paragrafos: Array = diz[2]
+	if comprido:
+		paragrafos = paragrafos.slice(-1) if _painel == Painel.OUVINDO else paragrafos.slice(0, 1)
+	for paragrafo in paragrafos:
 		for i in paragrafo.size():
 			_escrever(_texto, paragrafo[i], Vector2(PAINEL_X, y + LINHA * i), 50.0)
 		y += LINHA * (paragrafo.size() - 1) + ENTRE_PARAGRAFOS
