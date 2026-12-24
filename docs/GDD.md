@@ -8,7 +8,7 @@ Violin Hero é um jogo de computador em que a pessoa toca um violino de verdade 
 
 1. **Jogar sem fone:** o preparo do som usa o fone. Falta dizer como fica para quem não tem.
 
-O teste com o violino, no Chrome do computador, destrava a tela de tocar. O resto já pode ser programado, e tela nova só vira código depois de aprovada.
+A tela de tocar já está no jogo, com a Estrelinha. Falta o teste com violino de verdade no Windows, que ajuda a definir as margens de acerto. Tela nova só vira código depois de aprovada.
 
 Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugestão** é proposta da equipe e pode mudar. **Em aberto** ainda não tem resposta.
 
@@ -121,7 +121,7 @@ A primeira versão tem três músicas de iniciante, já escolhidas.
 - A dificuldade vem da música e da margem de acerto, sem mudar o jeito de ler a partitura.
 - Depois destas, viriam Na Gruta do Rei da Montanha, de Grieg (média), e a Primavera, de Vivaldi (difícil).
 
-**Em aberto:** os efeitos sonoros do bote, da cortina, do acerto e do erro ainda não existem. Os que tocam durante a música não podem confundir o microfone.
+**Em aberto:** os efeitos sonoros do bote, da cortina, do acerto, do erro e do clique do menu estão prontos, falta o dono do jogo ouvir e aprovar. Os que tocam durante a música não podem confundir o microfone.
 
 As melodias estão em domínio público no Brasil. O acompanhamento foi feito para o jogo, com sons de licença livre que pede crédito.
 
@@ -130,6 +130,8 @@ As melodias estão em domínio público no Brasil. O acompanhamento foi feito pa
 As 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computador. O desenho, as cores e as regras continuam valendo.
 
 **Decidido:** as telas de computador também foram aprovadas em 24/12/2026. São a escolha da música, Opções, a pausa, o bote, o fim da música, os avisos do afinador e o preparo do som.
+
+**Leitura do PO:** a aprovação inclui o aviso de jogo sem microfone, mostrado junto com o preparo do som. Sem microfone, a música para e nada conta como erro.
 
 ```mermaid
 flowchart LR
@@ -171,11 +173,11 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 ## O que o computador precisa ouvir
 
-O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simulado, numa página de teste. No Godot, essa parte precisa ser refeita e medida de novo.
+O teste com violino de verdade ainda não foi feito. O reconhecimento da nota já existe no Godot, mas só foi medido com som gerado e com violino gravado. A nota repetida ainda é o ponto mais fraco.
 
 - **A nota certa:** uma por vez. As três músicas vão do Lá grave (220 Hz) ao Fá sustenido agudo (740 Hz), e o afinador desce até 196 Hz.
 - **A mesma nota repetida:** a Estrelinha repete quase tudo em pares. O jogo precisa perceber cada novo toque do arco.
-- **O violino, e não a música:** com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
+- **O violino, e não a música:** na página de teste, antes do Godot, com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
 
 **Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
@@ -202,8 +204,8 @@ O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simu
 
 | Risco | O que se sabe | O que fazer |
 | --- | --- | --- |
-| O computador não ouvir bem com a música tocando | Só há teste simulado, e o volume pesa muito | Testar com violino antes de programar a tela de tocar |
-| O reconhecimento da nota não funcionar tão bem no Godot | Hoje ele só existe numa página de teste | Refazer e provar no Godot logo no começo, com os mesmos sons da página |
+| O computador não ouvir bem com a música tocando | Só há teste simulado, e o volume pesa muito | Testar com violino de verdade no Windows, com e sem fone |
+| O reconhecimento da nota não funcionar tão bem no Godot | Já funciona com som gerado, mas ainda falha com violino gravado | Provar com violino de verdade no Windows |
 | Terror num jogo que pode atrair crianças | O [guia de classificação de 2025](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/classind-audio-visual-2025-vs-10-nova-faixa.pdf) trata presença de sangue na faixa de 12 anos e medo leve na de 10. A [lei de proteção de crianças na internet](https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm) também alcança jogos que elas provavelmente acessem | Definir a idade do público e fazer a classificação antes de publicar. A mancha de sangue pode sair, se for preciso |
 | Luzes que piscam | A regra das telas é nada piscar, com no máximo 3 trocas por segundo | Conferir em cada animação |
 | Pouco tempo para ler a nota | A pessoa vê 3,3 segundos à frente na Estrelinha, 2,0 no Frère Jacques e 1,7 na Ode | Testar com iniciante |
