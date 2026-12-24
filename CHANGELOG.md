@@ -8,6 +8,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - O jogo passa a ser um programa de computador em Godot, e não mais uma página no navegador.
 - Projeto Godot que abre numa tela vazia, com testes que rodam com um comando.
 - Menu com as peças do design aprovado, com mouse, setas e Enter.
+- Escolha da música, com três cartazes, e a tela Música completa, com a porcentagem e Tocar de novo.
 - Afinador das quatro cordas com o desenho aprovado, aberto pelo menu e ouvindo o microfone.
 - Tela de tocar com a Estrelinha: partitura, notas julgadas pelo microfone, pontos, plateia e quem está no trono.
 - Afinador: não pisca mais com música alta, e fala perto do microfone quase nunca conta como corda.
@@ -17,7 +18,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
 - Regras prontas, ainda sem tela: guardar as Opções, porcentagem no fim, perder em cada nível de susto e pausa que congela tudo.
-- Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Ainda sem botão: a escolha da música espera a tela aprovada.
+- Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - Nota de meio tempo que sai errada, aguda, grave ou solta cedo aparece em cinza à esquerda da linha, e nada acende em cima da próxima.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.

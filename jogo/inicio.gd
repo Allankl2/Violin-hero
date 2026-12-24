@@ -6,14 +6,14 @@ extends Control
 ## cor do fundo em cima e embaixo. Onde o cenario acaba ele escurece ate essa cor.
 
 const Menu := preload("res://menu/menu.tscn")
+const EscolhaDaMusica := preload("res://escolha_da_musica/escolha_da_musica.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
+const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
 
 const QUADRO := Vector2(1920, 1080)
-## Para testar outra musica: o nome da pasta dela depois de "--", como em
-##   ViolinHero.exe -- --musica=ode_a_alegria
-const TROCA_A_MUSICA := "--musica="
+
 
 var _tela: Control
 var _lados := Node2D.new()
@@ -34,8 +34,7 @@ func abrir_menu(escolhido: String) -> void:
 	menu.escolheu.connect(_abrir)
 
 
-## Jogar abre a Estrelinha enquanto a escolha da musica nao existe. Opcoes espera a tela
-## dela. No fim da musica volta ao menu, ate a tela de musica completa existir.
+## Opcoes espera a tela dela.
 func _abrir(qual: String) -> void:
 	if qual == "afinador":
 		var tela := TelaDoAfinador.instantiate()
@@ -43,18 +42,34 @@ func _abrir(qual: String) -> void:
 		tela.saiu.connect(abrir_menu.bind("afinador"))
 		tela.terminou.connect(abrir_menu.bind("jogar"))
 	elif qual == "jogar":
-		var tela := TelaDeTocar.instantiate()
-		var opcoes := Opcoes.new()
-		tela.placar.susto = opcoes.susto()
-		tela.com_nome = opcoes.nota() == Opcoes.Nota.NOME
-		for a in OS.get_cmdline_user_args():
-			var pasta := "res://musicas/" + a.trim_prefix(TROCA_A_MUSICA)
-			if a.begins_with(TROCA_A_MUSICA) and ResourceLoader.exists("%s/%s.json" % [pasta, pasta.get_file()]):
-				tela.pasta_da_musica = pasta
+		var tela := EscolhaDaMusica.instantiate()
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
-		tela.acabou.connect(func(_porcentagem: int): abrir_menu("jogar"))
-		tela.comecar()
+		tela.escolheu.connect(_tocar)
+
+
+func _tocar(pasta_da_musica: String) -> void:
+	var tela := TelaDeTocar.instantiate()
+	tela.pasta_da_musica = pasta_da_musica
+	var opcoes := Opcoes.new()
+	tela.placar.susto = opcoes.susto()
+	tela.com_nome = opcoes.nota() == Opcoes.Nota.NOME
+	_trocar(tela)
+	tela.saiu.connect(abrir_menu.bind("jogar"))
+	tela.acabou.connect(_acabou.bind(tela))
+	tela.comecar()
+
+
+## Quem perdeu no meio volta ao menu, ate as telas de perder existirem.
+func _acabou(porcentagem: int, tocada: Control) -> void:
+	if tocada.ja_perdeu:
+		abrir_menu("jogar")
+		return
+	var tela := MusicaCompleta.instantiate()
+	tela.porcentagem = porcentagem
+	_trocar(tela)
+	tela.saiu.connect(abrir_menu.bind("jogar"))
+	tela.de_novo.connect(_tocar.bind(tocada.pasta_da_musica))
 
 
 func _trocar(nova: Control) -> void:

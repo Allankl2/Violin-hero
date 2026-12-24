@@ -328,6 +328,49 @@ func na_arvore_nota_rapida_que_falha_sai_em_cinza(c: Conferidor, raiz: Window) -
 		tela.free()
 
 
+## A nota certa que vem depois de uma cinza: queima com a cinza na tela, e o visto tira a cinza.
+func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> void:
+	for falha in [Estado.ERROU, Estado.AGUDO, Estado.GRAVE, Estado.SOLTOU_CEDO]:
+		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+		tela.pasta_da_musica = "res://musicas/frere_jacques"
+		tela.microfone = Microfone.new()
+		raiz.add_child(tela)
+		tela.set_process(false)
+		var partitura := tela._partitura
+		var rapida := partitura.rapida
+		# A nota 14 fica na linha do tempo 16 ao 16,5.
+		var hora := func(tempo: float) -> float: return tela.musica.comeco_s + tempo * tela.musica.batida_s()
+		for i in 14:
+			tela.juiz.estados[i] = Estado.ACERTOU
+		tela.mostrar(hora.call(16.3))
+		tela.juiz.estados[14] = falha
+		tela.mostrar(hora.call(16.45))
+		c.igual([rapida._notas[0].vem_de, rapida._simbolos[0].vem_de], [20.0, 20.0], "antes da proxima chegar, vem da linha")
+		tela.juiz.estados[15] = Estado.TOCANDO
+		tela.mostrar(hora.call(16.6))
+		c.certo(partitura._fogo.visible and rapida.palavra() == falha, "a proxima so queima, e a cinza fica")
+		tela.juiz.estados[15] = Estado.ACERTOU
+		var visto: float = hora.call(16.6)
+		while not partitura._discos.certo.visible and visto < hora.call(17.0):
+			visto += 0.01
+			tela.mostrar(visto)
+		c.certo(visto < hora.call(16.45) + 0.4, "o visto entrou com a cinza na tela")
+		c.igual([rapida._simbolos.size(), rapida._notas.size()], [1, 1], "a cinza e o simbolo ainda saem")
+		c.certo(tela._pecas.aviso_acertou.visible and rapida.palavra() == Estado.VEM, "a palavra troca com o visto")
+		tela.mostrar(visto + 0.03)
+		c.perto(rapida._forca(rapida._notas[0]), 0.4, 0.01, "some em 0,05 s")
+		tela.mostrar(visto + 0.06)
+		c.igual([rapida._simbolos.size(), rapida._notas.size()], [0, 0], "sumiu tudo")
+		# Decidida com a proxima ja na linha: surge no lugar.
+		tela.mostrar(hora.call(15.0))
+		tela.juiz.estados[15] = Estado.VEM
+		partitura._contadas = 14
+		tela.mostrar(hora.call(16.52))
+		c.igual([rapida._notas[0].vem_de, rapida._simbolos[0].vem_de], [0.0, 0.0], "com a proxima na linha, surge no lugar")
+		tela.microfone.free()
+		tela.free()
+
+
 func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0
