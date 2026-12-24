@@ -10,14 +10,13 @@ const SOBE := 4
 const DESCE := 6
 ## As primeiras notas da musica nao descontam.
 const SEM_DESCONTO := 4
-## Na primeira vez que chegaria a zero, a barra para aqui.
-const ULTIMA_CHANCE := 10
 
 var pontos := 0
 var seguidas := 0
 var certas := 0
 var julgadas := 0
 var plateia := 70
+## Uma vez por musica, o erro que zeraria a barra deixa ela onde esta.
 var usou_a_chance := false
 
 
@@ -33,11 +32,12 @@ func contar(estado: Estado) -> void:
 			pontos += PONTOS_DA_NOTA * vezes() / 2
 		Estado.ERROU:
 			seguidas = 0
-			if julgadas > SEM_DESCONTO:
-				plateia -= DESCE
-			if plateia <= 0:
-				plateia = 0 if usou_a_chance else ULTIMA_CHANCE
+			if julgadas <= SEM_DESCONTO:
+				return
+			if plateia <= DESCE and not usou_a_chance:
 				usou_a_chance = true
+			else:
+				plateia = maxi(0, plateia - DESCE)
 
 
 ## O multiplicador.

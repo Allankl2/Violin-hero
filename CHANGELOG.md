@@ -14,5 +14,6 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
+- A última chance da plateia deixa a barra onde está, em vez de subir para 10.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
