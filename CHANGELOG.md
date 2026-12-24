@@ -11,6 +11,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Afinador das quatro cordas com o desenho aprovado, aberto pelo menu e ouvindo o microfone.
 - Tela de tocar com a Estrelinha: partitura, notas julgadas pelo microfone, pontos, plateia e quem está no trono.
 - Afinador: não pisca mais com música alta, e fala perto do microfone quase nunca conta como corda.
+- Microfone: o escolhido fica guardado e volta sozinho quando é reconectado. Som que chega só no canal da direita também é ouvido, e o jogo tenta abrir de novo um microfone que não abriu.
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
 - Tocar: nota repetida mais fraca vale como tocada, a corda que só ressoa conta menos vezes, e o rastro da nota sai do rolo como no desenho.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.

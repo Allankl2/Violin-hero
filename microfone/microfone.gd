@@ -35,6 +35,19 @@ const PAROU_S := 1.0
 const LIGA_S := 3.0
 ## Silencio perfeito por este tempo e bloqueio ou botao de mudo, nao sala quieta.
 const MUDO_S := 2.0
+## Som mais fraco que isto e aparelho mudo, e nao sala quieta: dois degraus do som de 16
+## bits. Ha aparelho que manda esse chiado no lugar do silencio.
+const SILENCIO_TOTAL := 2.5 / 32768.0
+## Sem som ou sem permissao, tenta abrir de novo a cada tanto. O Godot nao tenta sozinho.
+const TENTA_DE_NOVO_S := 5.0
+## Quem anda depressa pela lista nao abre cada microfone do caminho.
+const ESPERA_PARA_ABRIR_S := 0.15
+## O Godot abre primeiro o microfone de antes, e troca em seguida.
+const TROCA_S := 1.0
+## A barrinha de entrada: de quanto a quanto, e quanto ela cai por segundo.
+const NIVEL_DE_DB := -60.0
+const NIVEL_ATE_DB := -6.0
+const NIVEL_CAI_DB_POR_S := 40.0
 ## Som guardado que passa disso e sobra de quando o microfone foi trocado.
 const SOBRA_S := 0.25
 
@@ -42,10 +55,14 @@ var estado := Estado.DESLIGADO
 var entrada = Entrada.new()
 var opcoes := Opcoes.new()
 ## Leitura mais recente, para mostrar na tela: nota, hz, cents, volume_db, certeza,
-## tocando e hora. nota = -1 quando nao ha som de violino.
-var leitura := {"nota": -1, "hz": 0.0, "cents": 0.0, "volume_db": -120.0, "certeza": 0.0, "tocando": false, "hora": 0.0}
+## tocando e hora. nota = -1 quando nao ha som de violino. entrada_db e o volume que chega
+## do aparelho, seja que som for.
+var leitura := {"nota": -1, "hz": 0.0, "cents": 0.0, "volume_db": -120.0, "certeza": 0.0, "tocando": false, "hora": 0.0, "entrada_db": -120.0}
 
 var _lista := PackedStringArray()
+var _em_uso := PADRAO
+var _experimentado := ""
+var _abre_em := 0.0
 var _linha: Thread
 var _trava := Mutex.new()
 var _parar := false
@@ -53,11 +70,14 @@ var _ultimo_som_us := 0
 var _ultimo_som_vivo_us := 0
 var _ligou_us := 0
 var _desde_a_lista := 0.0
+var _desde_a_tentativa := 0.0
+var _entrada_db := -120.0
 var _taxa := 44100.0
 var _reconhecedor: Reconhecedor
 var _relogio: Relogio
 var _eventos: Array[Dictionary] = []
 var _leitura_nova := leitura
+var _sem_leitura := leitura
 var _guardado := PackedFloat32Array()
 var _guardar_ate := 0
 var _primeira_guardada := 0
@@ -65,7 +85,7 @@ var _hora_do_guardado := -1.0
 
 
 func _ready() -> void:
-	_lista = entrada.listar()
+	_lista = _nomes()
 
 
 func _exit_tree() -> void:
@@ -74,27 +94,80 @@ func _exit_tree() -> void:
 
 ## Nomes que a pessoa pode escolher. O primeiro e sempre o padrao do sistema.
 func listar() -> PackedStringArray:
-	_lista = entrada.listar()
+	_lista = _nomes()
 	return _lista
 
 
+## O microfone em uso. PADRAO quando e o que o sistema usa.
 func nome_atual() -> String:
-	return entrada.escolhido()
+	return _em_uso
+
+
+## O escolhido nao esta no computador, e o padrao ouve no lugar dele ate ele voltar.
+func falta_o_escolhido() -> bool:
+	return not opcoes.microfone().is_empty() and not opcoes.microfone() in _lista
+
+
+## De 0 a 1, para a barrinha de entrada. Mexe com qualquer som, nao so com violino.
+func nivel() -> float:
+	if not estado in [Estado.OUVINDO, Estado.MUDO]:
+		return 0.0
+	return clampf(inverse_lerp(NIVEL_DE_DB, NIVEL_ATE_DB, leitura.entrada_db), 0.0, 1.0)
+
+
+## Dois aparelhos com o mesmo nome viram um so: o Godot escolhe pelo nome, e so alcanca o
+## primeiro.
+func _nomes() -> PackedStringArray:
+	var r := PackedStringArray()
+	for nome in entrada.listar():
+		if not nome in r:
+			r.append(nome)
+	return r
+
+
+func _qual_ligar(nomes: PackedStringArray) -> String:
+	for nome in [_experimentado, opcoes.microfone()]:
+		if not nome.is_empty() and nome in nomes:
+			return nome
+	return PADRAO
+
+
+## Aparelho e tipo, para mostrar em duas linhas. O Windows entrega os dois juntos, como em
+## "Microfone (Realtek(R) Audio)". Sem os dois, o tipo fica vazio.
+static func partes_do_nome(nome: String) -> PackedStringArray:
+	var abre := nome.find(" (")
+	if abre <= 0 or not nome.ends_with(")"):
+		return [nome, ""]
+	return [nome.substr(abre + 2, nome.length() - abre - 3), nome.left(abre)]
 
 
 ## Liga o microfone guardado ou, se ele nao estiver no computador, o padrao.
 func ligar() -> void:
 	desligar()
-	var nomes := listar()
-	if _sem_nenhum(nomes):
+	if _sem_nenhum(listar()):
 		_mudar(Estado.SEM_MICROFONE)
 		return
-	var guardado := opcoes.microfone()
-	entrada.escolher(guardado if guardado in nomes else PADRAO)
 	_mudar(Estado.LIGANDO)
+	_abrir()
+
+
+func desligar() -> void:
+	_fechar()
+	_mudar(Estado.DESLIGADO)
+
+
+func _abrir() -> void:
+	_abre_em = 0.0
+	_desde_a_tentativa = 0.0
+	_em_uso = _qual_ligar(_lista)
+	entrada.escolher(_em_uso)
 	if entrada.ligar() != OK:
+		# Sem desligar, o Godot acha que ja esta ligado e nao tenta mais.
+		entrada.desligar()
 		_mudar(Estado.NEGADO)
 		return
+	if estado == Estado.NEGADO:
+		_mudar(Estado.LIGANDO)
 	var agora: int = entrada.agora_us()
 	_ultimo_som_us = agora
 	_ultimo_som_vivo_us = agora
@@ -105,7 +178,8 @@ func ligar() -> void:
 	_linha.start(_ouvir_sem_parar, Thread.PRIORITY_HIGH)
 
 
-func desligar() -> void:
+func _fechar() -> void:
+	_abre_em = 0.0
 	if _linha:
 		_trava.lock()
 		_parar = true
@@ -113,14 +187,38 @@ func desligar() -> void:
 		_linha.wait_to_finish()
 		_linha = null
 		entrada.desligar()
-	_mudar(Estado.DESLIGADO)
 
 
 ## Troca o microfone e lembra da escolha.
 func escolher(nome: String) -> void:
 	opcoes.guardar_microfone(nome)
-	if estado != Estado.DESLIGADO:
+	_experimentado = ""
+	if estado != Estado.DESLIGADO and _qual_ligar(listar()) != _em_uso:
 		ligar()
+
+
+## Ouve por este microfone sem guardar, para a pessoa ver a barrinha mexer.
+func experimentar(nome: String) -> void:
+	_experimentado = nome
+	_trocar_ja_ja()
+
+
+## Desiste do que estava experimentando e volta ao guardado.
+func voltar_ao_guardado() -> void:
+	_experimentado = ""
+	_trocar_ja_ja()
+
+
+func _trocar_ja_ja() -> void:
+	if estado == Estado.DESLIGADO or _sem_nenhum(_lista):
+		return
+	if _qual_ligar(_lista) == _em_uso and _linha:
+		return
+	_fechar()
+	_esquecer_o_que_ouviu()
+	_em_uso = _qual_ligar(_lista)
+	_abre_em = ESPERA_PARA_ABRIR_S
+	_mudar(Estado.LIGANDO)
 
 
 ## O que dizer a pessoa. Vazio quando esta tudo certo.
@@ -140,6 +238,12 @@ func texto_do_estado() -> String:
 	return ""
 
 
+## Abre a pagina do Windows com os aparelhos e o volume de entrada.
+func abrir_som_do_sistema() -> void:
+	if OS.get_name() == "Windows":
+		OS.shell_open("ms-settings:sound")
+
+
 ## Abre a pagina do Windows em que se libera o microfone.
 func abrir_permissoes_do_sistema() -> void:
 	if OS.get_name() == "Windows":
@@ -151,24 +255,32 @@ func _process(delta: float) -> void:
 	if _desde_a_lista >= CONFERIR_LISTA_S:
 		_desde_a_lista = 0.0
 		conferir_lista()
+	if _abre_em > 0.0:
+		_abre_em -= delta
+		if _abre_em <= 0.0:
+			_abrir()
 	if _linha:
 		_vigiar()
 		_entregar()
+	if estado in [Estado.NEGADO, Estado.DESCONECTADO]:
+		_desde_a_tentativa += delta
+		if _desde_a_tentativa >= TENTA_DE_NOVO_S:
+			_fechar()
+			_abrir()
 
 
-## Ve se algum microfone entrou ou saiu.
+## Ve se algum microfone entrou ou saiu. Se o escolhido sumiu, ouve pelo padrao; quando
+## ele volta, volta para ele.
 func conferir_lista() -> void:
-	var nomes: PackedStringArray = entrada.listar()
+	var nomes := _nomes()
 	if nomes == _lista:
 		return
 	_lista = nomes
 	lista_mudou.emit(nomes)
-	if estado == Estado.OUVINDO and entrada.escolhido() != PADRAO and not entrada.escolhido() in nomes:
-		_mudar(Estado.DESCONECTADO)
-	elif estado in [Estado.DESCONECTADO, Estado.SEM_MICROFONE] and not _sem_nenhum(nomes):
-		var guardado := opcoes.microfone()
-		if guardado.is_empty() or guardado in nomes:
-			ligar()
+	if estado == Estado.DESLIGADO:
+		return
+	if _sem_nenhum(nomes) or _qual_ligar(nomes) != _em_uso or not estado in [Estado.OUVINDO, Estado.LIGANDO, Estado.MUDO]:
+		ligar()
 
 
 func _vigiar() -> void:
@@ -219,14 +331,16 @@ func _ouvir_sem_parar() -> void:
 		# sobrou do microfone anterior. Isso nao e som de agora.
 		var sobra := n / taxa > (agora - antes) / 1e6 + SOBRA_S
 		antes = agora
+		if agora - _ligou_us < TROCA_S * 1e6 and entrada.escolhido() != _em_uso:
+			continue
 		if sobra:
 			_som_cortado()
 			continue
-		var vivo := false
+		var pico := 0.0
 		for v in bloco:
-			if v != 0.0:
-				vivo = true
-				break
+			pico = maxf(pico, absf(v))
+		var vivo := pico > SILENCIO_TOTAL
+		_entrada_db = maxf(linear_to_db(maxf(pico, 1e-6)), _entrada_db - NIVEL_CAI_DB_POR_S * n / taxa)
 		_trava.lock()
 		_ultimo_som_us = agora
 		if vivo:
@@ -267,13 +381,20 @@ func hora_sem_atraso(hora: float) -> float:
 ## O atraso muda com o microfone e com o fone ou caixa. A chave junta os dois e a lista
 ## de aparelhos: ligar um fone novo muda a chave, e o jogo sabe que precisa medir.
 func chave_do_atraso() -> String:
-	return "|".join([entrada.escolhido(), entrada.saida(), ",".join(entrada.saidas()), ",".join(_lista)]).md5_text()
+	return "|".join([_em_uso, entrada.saida(), ",".join(entrada.saidas()), ",".join(_lista)]).md5_text()
 
 
 func _comecar_a_ouvir(taxa: float) -> void:
 	_taxa = taxa
+	_entrada_db = -120.0
+	_esquecer_o_que_ouviu()
 	_som_cortado()
 	_eventos.clear()
+
+
+func _esquecer_o_que_ouviu() -> void:
+	_leitura_nova = _sem_leitura
+	leitura = _sem_leitura
 
 
 ## Roda na linha de execucao do som.
@@ -286,6 +407,7 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	var agora := {
 		"nota": r.nota, "hz": r.hz if r.nota >= 0 else 0.0, "cents": r.desvio_cents if r.nota >= 0 else 0.0,
 		"volume_db": r.volume_db, "certeza": r.certeza, "tocando": r.tocando, "hora": _relogio.hora(r.tempo),
+		"entrada_db": _entrada_db,
 	}
 	_trava.lock()
 	if _guardado.size() < _guardar_ate:

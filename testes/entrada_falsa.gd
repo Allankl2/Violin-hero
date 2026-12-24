@@ -6,6 +6,8 @@ var nome_saidas := PackedStringArray(["Default", "Caixa"])
 var atual := "Default"
 var deixa_ligar := true
 var ligado := false
+var vezes_que_ligou := 0
+var taxa_de_agora := 44100.0
 var relogio_us := 1_000_000
 var fila := PackedFloat32Array()
 var _trava := Mutex.new()
@@ -25,6 +27,7 @@ func escolher(nome: String) -> void:
 
 func ligar() -> Error:
 	ligado = deixa_ligar
+	vezes_que_ligou += 1
 	return OK if deixa_ligar else ERR_CANT_OPEN
 
 
@@ -33,7 +36,7 @@ func desligar() -> void:
 
 
 func taxa() -> float:
-	return 44100.0
+	return taxa_de_agora
 
 
 func disponiveis() -> int:
@@ -60,11 +63,12 @@ func agora_us() -> int:
 
 ## Passa o tempo e, se houver som, entrega em pedacos de 10 ms ate tudo ser lido.
 func passar(segundos: float, som := PackedFloat32Array()) -> void:
+	var pedaco := int(taxa_de_agora / 100.0)
 	for i in int(segundos * 100.0):
 		_trava.lock()
 		relogio_us += 10_000
 		if not som.is_empty():
-			fila.append_array(som.slice(i * 441, (i + 1) * 441))
+			fila.append_array(som.slice(i * pedaco, (i + 1) * pedaco))
 		_trava.unlock()
 		var volta := 0
 		while disponiveis() > 0 and volta < 2000:
