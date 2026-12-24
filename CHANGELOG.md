@@ -6,3 +6,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 
 - GDD, tarefas da primeira versão e regras de trabalho.
 - O jogo passa a ser um programa de computador em Godot, e não mais uma página no navegador.
+- Projeto Godot que abre numa tela vazia, com testes que rodam com um comando.

@@ -1,0 +1,29 @@
+; Configuracao do projeto Godot. E melhor mudar pelo editor.
+
+config_version=5
+
+[application]
+
+config/name="Violin Hero"
+config/version="0.1.0"
+run/main_scene="res://jogo/inicio.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[audio]
+
+driver/output_latency=15
+driver/enable_input=true
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

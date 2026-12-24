@@ -17,7 +17,23 @@ Jogo de computador feito em Godot. Você toca um violino de verdade e acerta as 
 
 ## Como rodar
 
-Esta parte entra com a tarefa "Montar a base do projeto".
+1. Baixe o **Godot 4.7** (versão padrão, sem .NET) em [godotengine.org](https://godotengine.org/download).
+2. Abra o Godot, clique em **Importar** e escolha o arquivo `project.godot` desta pasta.
+3. Aperte **F5** para abrir o jogo.
+
+Não precisa instalar mais nada.
+
+## Como testar
+
+Um comando roda todos os testes, sem abrir janela:
+
+```
+godot --headless --path . --script res://testes/rodar_testes.gd
+```
+
+No Windows, troque `godot` pelo caminho do programa que termina em `_console.exe`, entre aspas e com `&` na frente se estiver no PowerShell.
+
+O jogo é escrito em GDScript. O motivo está em [docs/decisoes_tecnicas.md](docs/decisoes_tecnicas.md).
 
 ## Licença
 
