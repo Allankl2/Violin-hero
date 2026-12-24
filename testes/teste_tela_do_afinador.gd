@@ -80,8 +80,8 @@ func na_arvore_avisos_sem_seta(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	var t := tela._afinar
 	for caso in [
-		[294.0, "Parece a Ré", "294", "toque a Lá"], [250.0, "É a Lá?", "250", "faltam 190"], [660.0, "Parece a Mi", "660", "toque a Lá"],
-		[880.0, "É a Lá?", "880", "passou 440"], [220.0, "É a Lá?", "220", "faltam 220"], [110.0, "É a Lá?", "110", "faltam 330"],
+		[294.0, "Parece a Ré", "294", "toque a Lá"], [270.0, "É a Lá?", "270", "faltam 170"], [660.0, "Parece a Mi", "660", "toque a Lá"],
+		[880.0, "É a Lá?", "880", "passou 440"], [220.0, "Duas cordas", "220", ""], [110.0, "É a Lá?", "110", "faltam 330"],
 	]:
 		tela.regras.recomecar()
 		tela._escolher(LA)
@@ -104,10 +104,10 @@ func na_arvore_enter_confirma_e_a_pergunta_sai(c: Conferidor, raiz: Window) -> v
 	_tocar(tela, 350.0, 0.9)
 	c.igual(tela._afinar._dica.texto, "É a Lá? Toque a Ré: o número tem que mudar", "com a pergunta")
 	_tocar(tela, 0.0, 0.7)
-	_tocar(tela, 250.0, 0.9)
+	_tocar(tela, 270.0, 0.9)
 	c.igual(tela._afinar._palavra.texto, "É a Lá?", "a mais de 6 meios-tons")
 	_tecla(raiz, KEY_ENTER)
-	_tocar(tela, 250.0, 0.9)
+	_tocar(tela, 270.0, 0.9)
 	c.igual([tela._afinar._palavra.texto, tela._afinar._dica.texto], ["Aumente", "Empurre ela para dentro enquanto gira"], "depois do Enter")
 	tela.free()
 
@@ -130,10 +130,10 @@ func na_arvore_clique_na_faixa(c: Conferidor, raiz: Window) -> void:
 	for onde in lugares:
 		tela.regras.recomecar()
 		tela._escolher(LA)
-		_tocar(tela, 250.0, 1.0)
+		_tocar(tela, 270.0, 1.0)
 		c.igual([area.visible, area.mouse_default_cursor_shape], [true, Control.CURSOR_POINTING_HAND], "a mao na pergunta")
 		Teclado.clique(raiz, onde)
-		_tocar(tela, 250.0, 0.5)
+		_tocar(tela, 270.0, 0.5)
 		c.igual([tela.regras.estado, tela.regras.girar], [Estado.LONGE, Tela.Afinador.Girar.SUBIR], "clique confirma em %s" % onde)
 	for corda in 4:
 		tela._escolher(corda)
@@ -150,7 +150,7 @@ func na_arvore_sobra_nao_confirma(c: Conferidor, raiz: Window) -> void:
 		_soltar_a_trava(tela)
 		tela._escolher(LA)
 		while tela.regras.estado != Estado.CONFIRMA:
-			_tocar(tela, 250.0, 1.0 / 60.0)
+			_tocar(tela, 270.0, 1.0 / 60.0)
 		var apertar := func() -> void:
 			if clique:
 				Teclado.clique(raiz, Vector2(960, 970))
@@ -159,8 +159,8 @@ func na_arvore_sobra_nao_confirma(c: Conferidor, raiz: Window) -> void:
 		for i in 17:
 			apertar.call()
 			c.certo(not tela.regras._apertou_enter[LA] and tela.regras.girar == Tela.Afinador.Girar.NADA, "%d quadros depois da pergunta" % i)
-			_tocar(tela, 250.0, 1.0 / 60.0)
-		_tocar(tela, 250.0, 0.1)
+			_tocar(tela, 270.0, 1.0 / 60.0)
+		_tocar(tela, 270.0, 0.1)
 		apertar.call()
 		c.certo(tela.regras._apertou_enter[LA], "depois de 0,3 s vale")
 		tela.free()
