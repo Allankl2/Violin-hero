@@ -43,6 +43,12 @@ func dizer(porcentagem: int) -> void:
 	_numero.texto = "%d%%" % porcentagem
 
 
+## Todos os algarismos, para nenhum ser desenhado pela primeira vez no fim da cena.
+func aquecer() -> void:
+	show()
+	_numero.texto = "0123456789%"
+
+
 ## Liga os botoes, com tentar de novo escolhido.
 func abrir() -> void:
 	aberto = true

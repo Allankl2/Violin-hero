@@ -14,6 +14,10 @@ As melodias estão em domínio público no Brasil. O jogo não usa as letras. Os
 
 Sons: MuseScore_General, de S. Christian Collins, e Fluid R3, de Frank Wen (licença MIT, com partes em domínio público ou CC0). Texto completo em [licencas/MuseScore_General-MIT.txt](licencas/MuseScore_General-MIT.txt).
 
+Os sons do bote, da cortina, de acerto, de erro e do clique são originais, feitos para este jogo com esse mesmo banco e com código.
+
+O grito do bote parte do som `DSPDIEHI` do Freedoom 0.13.0, dos colaboradores do projeto, sob a licença BSD de 3 cláusulas. Texto completo em [licencas/Freedoom-BSD-3-Clause.txt](licencas/Freedoom-BSD-3-Clause.txt).
+
 ## Fonte
 
 Germania One, de John Vargas Beltrán, sob a SIL Open Font License 1.1. Texto completo em [licencas/GermaniaOne-OFL.txt](licencas/GermaniaOne-OFL.txt).

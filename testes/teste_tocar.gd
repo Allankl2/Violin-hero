@@ -429,6 +429,24 @@ func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> voi
 		tela.free()
 
 
+## Certa e errada tem som. Aguda, grave e solta cedo ficam caladas.
+func na_arvore_som_do_resultado(c: Conferidor, raiz: Window) -> void:
+	var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+	tela.pasta_da_musica = "res://musicas/estrelinha"
+	tela.microfone = Microfone.new()
+	raiz.add_child(tela)
+	tela.set_process(false)
+	for caso in [[Estado.ACERTOU, [true, false]], [Estado.ERROU, [false, true]], [Estado.TOCANDO, [false, false]], [Estado.AGUDO, [false, false]], [Estado.GRAVE, [false, false]], [Estado.SOLTOU_CEDO, [false, false]]]:
+		for som: AudioStreamPlayer in tela._sons.values():
+			som.stop()
+		tela._julgou(0, caso[0])
+		c.igual([tela._sons[Estado.ACERTOU].playing, tela._sons[Estado.ERROU].playing], caso[1], Estado.keys()[caso[0]])
+	for som: AudioStreamPlayer in tela._sons.values():
+		c.igual(som.volume_db, tela._som.volume_db, "no volume da musica")
+	tela.microfone.free()
+	tela.free()
+
+
 func _na_faixa(tela: Tela) -> String:
 	for a in ["acertou", "errou", "segure", "agudo", "grave", "soltou"]:
 		if tela._pecas["aviso_" + a].visible:
