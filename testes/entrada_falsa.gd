@@ -11,6 +11,7 @@ var nao_abrem := PackedStringArray()
 ## Prova cada microfone antes de trocar, como no Windows.
 var prova := false
 var provados := PackedStringArray()
+var por_que := Causa.NAO_SEI
 var deixa_ligar := true
 var ligado := false
 var vezes_que_ligou := 0
@@ -56,11 +57,18 @@ func provar(nome: String) -> void:
 
 
 func como_foi_a_prova() -> Prova:
+	# O outro processo tambem comeca pelo padrao.
+	if "Default" in nao_abrem:
+		return Prova.PADRAO_NAO_ABRE
 	return Prova.NAO_ABRE if provados[-1] in nao_abrem else Prova.ABRE
 
 
 func parar_a_prova() -> void:
 	pass
+
+
+func causa() -> Causa:
+	return por_que
 
 
 func desligar() -> void:

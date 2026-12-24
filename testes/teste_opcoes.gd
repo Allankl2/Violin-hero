@@ -13,6 +13,7 @@ const Opcoes := preload("res://jogo/opcoes.gd")
 const OpcoesDoSom := preload("res://microfone/opcoes_do_som.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Menu := preload("res://menu/menu.gd")
+const Entrada := preload("res://microfone/entrada_do_computador.gd")
 const Botao := TelaDeOpcoes.Botao
 const Painel := TelaDoMicrofone.Painel
 const Estado := Microfone.Estado
@@ -183,11 +184,13 @@ func na_arvore_o_que_o_painel_diz(c: Conferidor, raiz: Window) -> void:
 	c.igual(agora.call(Estado.OUVINDO, -80.0, 0.6), Painel.OUVINDO, "a barra desce")
 	c.igual(agora.call(Estado.OUVINDO, -80.0, 1.3), Painel.OUVINDO, "nem 2 s de silencio")
 	c.igual(agora.call(Estado.OUVINDO, -80.0, 1.0), Painel.TOQUE, "2 s depois do ultimo som")
+	m.causa = Entrada.Causa.SEM_PERMISSAO
 	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.BLOQUEADO, "o Windows nao deixou")
+	c.igual(agora.call(Estado.MUDO, -120.0, 0.1), Painel.BLOQUEADO, "nao deixou, e manda silencio")
+	m.causa = Entrada.Causa.OCUPADO
+	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.SEM_SOM, "o padrao nao abre")
+	m.causa = Entrada.Causa.NAO_SEI
 	c.igual(agora.call(Estado.DESCONECTADO, -120.0, 0.1), Painel.SEM_SOM, "esta na lista e nao manda nada")
-	m._em_uso = USB
-	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.SEM_SOM, "preso no padrao, que nao abre")
-	m._em_uso = Microfone.PADRAO
 	# Emudeceu depois de ouvir: ja diz.
 	Teclado.tecla(raiz, KEY_DOWN)
 	c.igual(tela._painel, Painel.LIGANDO, "outro microfone comeca do zero")

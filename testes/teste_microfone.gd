@@ -79,6 +79,7 @@ func teste_troca_com_o_microfone_ligado(c: Conferidor) -> void:
 func teste_permissao_negada(c: Conferidor) -> void:
 	var m := _novo("negada")
 	m.entrada.deixa_ligar = false
+	m.entrada.por_que = Entrada.Causa.SEM_PERMISSAO
 	m.ligar()
 	c.igual(m.estado, Estado.NEGADO, "situacao")
 	c.certo(m.texto_do_estado().contains("Privacidade"), "o texto deveria dizer onde liberar")
@@ -379,16 +380,49 @@ func teste_prova_de_novo_o_que_nao_abria(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## Com outro escolhido ou no automatico, com cada causa. Quando o padrao abre, volta sozinho.
 func teste_padrao_que_nao_abre(c: Conferidor) -> void:
-	var m := _novo("padrao")
+	for escolhido in ["USB", "Default"]:
+		for caso in [[Entrada.Causa.NAO_SEI, "Feche outros programas"], [Entrada.Causa.OCUPADO, "só para ele"], [Entrada.Causa.SEM_PERMISSAO, "Privacidade e segurança"]]:
+			var m := _novo("padrao")
+			m.entrada.prova = true
+			m.entrada.nao_abrem = PackedStringArray(["Default"])
+			m.entrada.por_que = caso[0]
+			m.opcoes.guardar_microfone(escolhido)
+			m.ligar()
+			m._process(0.016)
+			c.igual([m.estado, m.preso(), m.causa], [Estado.NEGADO, escolhido == "USB", caso[0]], "o padrao nao abre, com %s" % escolhido)
+			c.certo(caso[1] in m.texto_do_estado(), "o que fazer: " + m.texto_do_estado())
+			c.igual("microfone padrão" in m.texto_do_estado(), caso[0] != Entrada.Causa.SEM_PERMISSAO, "diz que e o padrao")
+			# A pessoa trocou o padrao no Windows.
+			m.entrada.nao_abrem.clear()
+			m._process(Microfone.TENTA_DE_NOVO_S)
+			m._process(0.016)
+			m.entrada.passar(0.1, _barulho(0.1))
+			m._process(0.016)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, escolhido], "volta sozinho")
+			_acabar(m)
+
+
+## O jogo ja passou do padrao, e depois ele para de abrir: troca assim mesmo.
+func teste_padrao_quebra_depois(c: Conferidor) -> void:
+	var m := _novo("padrao_depois")
 	m.entrada.prova = true
-	m.entrada.nao_abrem = PackedStringArray(["Default"])
-	m.opcoes.guardar_microfone("USB")
-	m.ligar()
-	m._process(0.016)
-	c.certo(m.estado == Estado.NEGADO and m.preso(), "o Godot nao sai do padrao")
-	c.certo("microfone padrão" in m.texto_do_estado(), "diz que o problema e o padrao: " + m.texto_do_estado())
+	for nome in ["Webcam", "USB"]:
+		m.escolher(nome)
+		if nome == "Webcam":
+			m.ligar()
+		m._process(0.016)
+		m.entrada.passar(0.1, _barulho(0.1))
+		m._process(0.016)
+		c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, nome], nome)
+		m.entrada.nao_abrem = PackedStringArray(["Default"])
 	_acabar(m)
+
+
+func teste_permissao_do_windows(c: Conferidor) -> void:
+	var resposta := "\r\nHKEY_CURRENT_USER\\SOFTWARE\\...\\microphone\r\n    Value    REG_SZ    %s\r\n\r\n"
+	c.igual([Entrada.negado([resposta % "Deny"]), Entrada.negado([resposta % "Allow"]), Entrada.negado([""]), Entrada.negado([])], [true, false, false, false], "o que o reg responde")
 
 
 ## Quem prova espera o Godot passar para o microfone, e so entao conta o que chega.

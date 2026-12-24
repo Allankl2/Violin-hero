@@ -31,8 +31,9 @@ static func pedido() -> String:
 
 func _ready() -> void:
 	entrada.escolher(_nome)
+	# Aqui o Godot ainda abre o padrao do Windows.
 	if entrada.ligar() != OK:
-		get_tree().quit(Entrada.SAIU_NAO_ABRE)
+		get_tree().quit(Entrada.SAIU_PADRAO_NAO_ABRE)
 
 
 func _process(_delta: float) -> void:

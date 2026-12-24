@@ -19,6 +19,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
 - Opções: número ou nome na nota, três níveis de susto, e o microfone. Medir o atraso aparece, e abre quando a tela dele existir.
+- Quando o microfone padrão do Windows não abre, o jogo diz isso e o que fazer, separa falta de permissão de aparelho ocupado, e volta sozinho.
 - Qual microfone: a lista do computador, com uma barra que mexe na hora e o que fazer quando não chega som.
 - Regras prontas, ainda sem tela: perder em cada nível de susto e pausa que congela tudo.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.

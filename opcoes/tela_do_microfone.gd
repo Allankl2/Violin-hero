@@ -9,6 +9,7 @@ const Letra := preload("res://desenho/letra.gd")
 const Escolhas := preload("res://desenho/escolhas.gd")
 const Barra := preload("res://opcoes/barra_de_som.gd")
 const Microfone := preload("res://microfone/microfone.gd")
+const Entrada := preload("res://microfone/entrada_do_computador.gd")
 const PASTA := "res://opcoes/desenho"
 const CLARA := Color("efece4")
 const MAIS_CLARA := Color("fffcf2")
@@ -132,10 +133,11 @@ func _qual_painel() -> Painel:
 		return Painel.NENHUM
 	if _saiu(_testando):
 		return Painel.SAIU
-	# Preso no padrao do Windows, que nao abre: quem resolve e a pagina de som, e nao a
-	# permissao.
+	if e in [Microfone.Estado.NEGADO, Microfone.Estado.MUDO] and microfone.causa == Entrada.Causa.SEM_PERMISSAO:
+		return Painel.BLOQUEADO
+	# O padrao do Windows nao abre. Quem resolve e a pagina de som. O texto proprio vem do design.
 	if e == Microfone.Estado.NEGADO:
-		return Painel.SEM_SOM if microfone.preso() else Painel.BLOQUEADO
+		return Painel.SEM_SOM
 	if e == Microfone.Estado.OUVINDO:
 		return Painel.OUVINDO if _agora - _ouviu < OUVI_S else Painel.TOQUE
 	if e == Microfone.Estado.DESCONECTADO or (e == Microfone.Estado.MUDO and _agora - _trocou >= LIGANDO_S):

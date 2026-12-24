@@ -6,14 +6,24 @@ const Canais := preload("res://microfone/canais.gd")
 const PEDIDO_DE_PROVA := "--provar-microfone="
 const SAIU_ABRE := 10
 const SAIU_NAO_ABRE := 11
+const SAIU_PADRAO_NAO_ABRE := 12
 
-enum Prova { ESPERANDO, ABRE, NAO_ABRE }
+enum Prova { ESPERANDO, ABRE, NAO_ABRE, PADRAO_NAO_ABRE }
+enum Causa { NAO_SEI, SEM_PERMISSAO, OCUPADO }
+
+## Onde o Windows guarda as chaves de Privacidade e seguranca, Microfone. Basta uma negada.
+const PERMISSOES := "\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
+## Outro programa abriu o microfone so para ele (AUDCLNT_E_DEVICE_IN_USE).
+const ERRO_OCUPADO := "0x8889000a"
+## E_ACCESSDENIED.
+const ERRO_SEM_PERMISSAO := "0x80070005"
 
 ## Tempo para o outro processo responder. Ele mesmo desiste antes.
 const PROVA_NO_MAXIMO_MS := 12_000
 
 var canais := Canais.new()
 
+var _erro := ""
 var _prova := -1
 var _prova_desde := 0
 
@@ -53,7 +63,7 @@ func como_foi_a_prova() -> Prova:
 		return Prova.ABRE
 	var saida := OS.get_process_exit_code(_prova) if _prova > 0 else -1
 	_prova = -1
-	return Prova.NAO_ABRE if saida == SAIU_NAO_ABRE else Prova.ABRE
+	return {SAIU_NAO_ABRE: Prova.NAO_ABRE, SAIU_PADRAO_NAO_ABRE: Prova.PADRAO_NAO_ABRE}.get(saida, Prova.ABRE)
 
 
 func parar_a_prova() -> void:
@@ -64,7 +74,37 @@ func parar_a_prova() -> void:
 
 func ligar() -> Error:
 	canais = Canais.new()
-	return AudioServer.set_input_device_active(true)
+	# O Godot so diz que nao abriu. O codigo do Windows sai na mensagem de erro.
+	var ouvido := _Erros.new()
+	OS.add_logger(ouvido)
+	var deu := AudioServer.set_input_device_active(true)
+	OS.remove_logger(ouvido)
+	_erro = ouvido.texto.to_lower()
+	return deu
+
+
+## Por que o microfone nao abriu, ou por que so manda silencio, ate onde da para saber.
+func causa() -> Causa:
+	if ERRO_SEM_PERMISSAO in _erro or _proibido():
+		return Causa.SEM_PERMISSAO
+	return Causa.OCUPADO if ERRO_OCUPADO in _erro else Causa.NAO_SEI
+
+
+func _proibido() -> bool:
+	if OS.get_name() != "Windows":
+		return false
+	for raiz in ["HKLM", "HKCU"]:
+		for qual in ["", "\\NonPackaged"]:
+			var saida := []
+			OS.execute("reg", ["query", raiz + PERMISSOES + qual, "/v", "Value"], saida)
+			if negado(saida):
+				return true
+	return false
+
+
+## A resposta do "reg query" termina com Allow ou Deny.
+static func negado(resposta: Array) -> bool:
+	return not resposta.is_empty() and str(resposta[0]).strip_edges().ends_with("Deny")
 
 
 func desligar() -> void:
@@ -93,3 +133,10 @@ func saida() -> String:
 
 func saidas() -> PackedStringArray:
 	return AudioServer.get_output_device_list()
+
+
+class _Erros extends Logger:
+	var texto := ""
+
+	func _log_error(_funcao: String, _arquivo: String, _linha: int, codigo: String, porque: String, _editor: bool, _tipo: int, _pilhas: Array[ScriptBacktrace]) -> void:
+		texto += codigo + " " + porque + "\n"

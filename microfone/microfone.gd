@@ -52,6 +52,8 @@ const NIVEL_CAI_DB_POR_S := 270.0
 const SOBRA_S := 0.25
 
 var estado := Estado.DESLIGADO
+## Por que nao abriu, ou por que so chega silencio, quando da para saber.
+var causa := Entrada.Causa.NAO_SEI
 var entrada = Entrada.new()
 var opcoes := Opcoes.new()
 ## Leitura mais recente, para mostrar na tela: nota, hz, cents, volume_db, certeza,
@@ -176,9 +178,7 @@ func _abrir() -> void:
 func _abrir_ja() -> void:
 	entrada.escolher(_em_uso)
 	if entrada.ligar() != OK:
-		# Sem desligar, o Godot acha que ja esta ligado e nao tenta mais.
-		entrada.desligar()
-		_mudar(Estado.NEGADO)
+		_nao_abriu()
 		return
 	if estado == Estado.NEGADO:
 		_mudar(Estado.LIGANDO)
@@ -190,6 +190,13 @@ func _abrir_ja() -> void:
 	_comecar_a_ouvir(entrada.taxa())
 	_linha = Thread.new()
 	_linha.start(_ouvir_sem_parar, Thread.PRIORITY_HIGH)
+
+
+func _nao_abriu() -> void:
+	# Sem desligar, o Godot acha que ja esta ligado e nao tenta mais.
+	entrada.desligar()
+	causa = entrada.causa()
+	_mudar(Estado.NEGADO)
 
 
 func _fechar() -> void:
@@ -243,15 +250,15 @@ func texto_do_estado() -> String:
 	match estado:
 		Estado.SEM_MICROFONE:
 			return "Nenhum microfone encontrado. Ligue um microfone no computador e tente de novo."
-		Estado.NEGADO when preso():
-			return ("O Windows não abriu o microfone padrão dele, e o jogo precisa passar por esse para chegar no que você escolheu. "
-					+ "Feche outros programas que usam o microfone ou, no Windows, troque o padrão em Configurações, Sistema, Som, Entrada."
-					if entrada.escolhido() == PADRAO else
-					"O microfone de antes parou de abrir e prendeu o jogo. Feche o jogo e abra de novo.")
+		Estado.NEGADO when preso() and entrada.escolhido() != PADRAO:
+			return "O microfone de antes parou de abrir e prendeu o jogo. Feche o jogo e abra de novo."
+		Estado.NEGADO, Estado.MUDO when causa == Entrada.Causa.SEM_PERMISSAO:
+			return ("O Windows não deixou o jogo usar o microfone. Abra Configurações, Privacidade e segurança, Microfone, "
+					+ "e ligue o acesso para aplicativos da área de trabalho. O jogo volta sozinho.")
 		Estado.NEGADO:
-			return ("O computador não deixou o jogo usar o microfone. No Windows, abra Configurações, "
-					+ "Privacidade e segurança, Microfone, e ligue o acesso para aplicativos da área de trabalho. "
-					+ "Se já estiver ligado, feche outros programas que usam o microfone e tente de novo.")
+			return ("O microfone padrão do Windows não abriu, e o jogo passa por ele para chegar nos outros. "
+					+ ("Outro programa está usando esse microfone só para ele. Feche esse programa" if causa == Entrada.Causa.OCUPADO else "Feche outros programas que usam o microfone")
+					+ " ou, no Windows, troque o padrão em Configurações, Sistema, Som, Entrada. O jogo volta sozinho.")
 		Estado.MUDO:
 			return ("O microfone está ligado, mas não chega som nenhum. Faça um barulho perto dele. Se nada mudar, veja se ele tem um botão de mudo e se o "
 					+ "Windows libera o microfone para aplicativos da área de trabalho.")
@@ -308,10 +315,17 @@ func _ver_a_prova() -> void:
 	if foi == Entrada.Prova.ESPERANDO:
 		return
 	_provando = false
-	if foi == Entrada.Prova.ABRE:
-		_abrir_ja()
-	else:
+	if foi == Entrada.Prova.NAO_ABRE:
 		_mudar(Estado.DESCONECTADO)
+	elif foi == Entrada.Prova.ABRE or entrada.escolhido() != PADRAO:
+		# O padrao nao abre, mas o jogo ja passou dele: so resta tentar.
+		_abrir_ja()
+	elif entrada.ligar() == OK:
+		# Voltou a abrir enquanto a prova corria. Prova de novo na proxima tentativa.
+		entrada.desligar()
+		_mudar(Estado.DESCONECTADO)
+	else:
+		_nao_abriu()
 
 
 ## O Godot nao saiu do microfone de antes, que nao abre mais. Nenhum outro liga.
@@ -346,6 +360,8 @@ func _vigiar() -> void:
 	if agora - chegou > espera * 1e6:
 		_mudar(Estado.DESCONECTADO)
 	elif agora - vivo > MUDO_S * 1e6:
+		if estado != Estado.MUDO:
+			causa = entrada.causa()
 		_mudar(Estado.MUDO)
 	elif vivo > _ligou_us and vivo == chegou:
 		_mudar(Estado.OUVINDO)
