@@ -63,6 +63,8 @@ var juiz: Juiz
 var placar := Placar.new()
 ## Falso ate as telas de perder existirem: a musica segue mesmo com a barra em zero.
 var para_ao_perder := false
+## A barra ja chegou a zero nesta musica.
+var ja_perdeu := false
 
 var _pecas := {}
 var _cabecas: Array[Node2D] = []
@@ -82,7 +84,6 @@ var _cara := ""
 var _cara_ate := -10.0
 var _cara_desde := -10.0
 var _erros_seguidos := 0
-var _ja_perdeu := false
 var _fim := false
 
 
@@ -214,8 +215,8 @@ func _julgou(qual: int, estado: Estado) -> void:
 			_cara_ate = -10.0
 	elif estado == Estado.ACERTOU and (longa or placar.seguidas == 4 or (placar.seguidas > 4 and (placar.seguidas - 4) % 8 == 0)):
 		_reagir("trono_gostou")
-	if placar.perdeu() and not _ja_perdeu:
-		_ja_perdeu = true
+	if placar.perdeu() and not ja_perdeu:
+		ja_perdeu = true
 		if para_ao_perder:
 			_fim = true
 			_som.stop()
