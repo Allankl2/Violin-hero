@@ -120,9 +120,6 @@ func _centralizar() -> void:
 func _escurecer_os_lados() -> void:
 	var fundo: Sprite2D = _tela.get_node("fundo").get_child(0)
 	var cor: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
-	# Em cima e embaixo o cenario acaba no quadro, e so uma luz ou outra passa dele.
-	for y in [-QUADRO.y, QUADRO.y]:
-		_lados.draw_rect(Rect2(-QUADRO.x, y, QUADRO.x * 3, QUADRO.y), cor)
 	for lado in [[0.0, fundo.position.x], [QUADRO.x, fundo.position.x + fundo.texture.get_width()]]:
 		var beira: float = lado[0]
 		var fim: float = lado[1]

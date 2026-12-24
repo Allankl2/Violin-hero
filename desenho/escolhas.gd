@@ -8,6 +8,10 @@ var deitado := false
 var areas: Array[Button] = []
 var aneis: Array[Node2D] = []
 
+## O que a tela deixou escolhido, e se alguem ja clicou nela.
+var _de_inicio := -1
+var _clicada := false
+
 
 ## Area em que o mouse conta, em pontos de 1920 x 1080, e o anel de quando esta escolhido.
 func por(nome: String, onde: Rect2, anel: Node2D) -> void:
@@ -18,7 +22,12 @@ func por(nome: String, onde: Rect2, anel: Node2D) -> void:
 	# So o mouse andando escolhe. Se a tela abre embaixo dele parado, vale o primeiro.
 	area.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseMotion:
-			area.grab_focus())
+			area.grab_focus()
+		elif e is InputEventMouseButton and e.pressed:
+			# O primeiro clique do clique duplo foi na tela de antes: o anel fica onde estava.
+			if e.double_click and not _clicada and _de_inicio >= 0:
+				escolher(_de_inicio)
+			_clicada = true)
 	area.pressed.connect(apertou.emit.bind(qual))
 	anel.hide()
 	add_child(anel)
@@ -45,6 +54,7 @@ func vizinhos(qual: int, cima: int, baixo: int, esquerda: int, direita: int) -> 
 
 
 func escolher(qual: int) -> void:
+	_de_inicio = qual
 	areas[qual].grab_focus()
 
 
@@ -55,18 +65,19 @@ func escolhido() -> int:
 	return -1
 
 
-## Botao invisivel, por cima do desenho. O segundo clique do clique duplo nao conta: a tela
-## ja trocou, e ele cairia no que veio parar embaixo do mouse.
-static func botao(nome: String, onde: Rect2) -> Button:
+## Botao invisivel, por cima do desenho. Num que troca de tela, o segundo clique do clique
+## duplo nao conta: ele cairia no que veio parar embaixo do mouse.
+static func botao(nome: String, onde: Rect2, troca_de_tela := true) -> Button:
 	var b := Button.new()
 	b.flat = true
 	b.position = onde.position
 	b.size = onde.size
 	b.accessibility_name = nome
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.double_click:
-			b.accept_event())
+	if troca_de_tela:
+		b.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.double_click:
+				b.accept_event())
 	return b
 
 

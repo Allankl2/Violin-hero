@@ -62,7 +62,7 @@ func _ready() -> void:
 	for letra in [_estado, _ordem, _dica, _hz, _numero]:
 		add_child(letra)
 	_botao(Rect2(16, 26, 142, 48), "Menu", func(): saiu.emit())
-	_botao(Rect2(658, 26, 170, 48), "Pular", _pular)
+	_botao(Rect2(658, 26, 170, 48), "Pular", _pular, false)
 	if microfone == null:
 		microfone = Microfone.new()
 		add_child(microfone)
@@ -197,8 +197,8 @@ func _sem_microfone() -> void:
 		_dica.texto = "Confira o microfone e tente de novo"
 
 
-func _botao(area: Rect2, nome: String, acao: Callable) -> void:
-	var b := Escolhas.botao(nome, Rect2(area.position * K, area.size * K))
+func _botao(area: Rect2, nome: String, acao: Callable, troca_de_tela := true) -> void:
+	var b := Escolhas.botao(nome, Rect2(area.position * K, area.size * K), troca_de_tela)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(acao)
 	add_child(b)
