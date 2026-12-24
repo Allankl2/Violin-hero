@@ -388,7 +388,7 @@ func _mostrar_faixa() -> void:
 			_bolinhas[b].position = (Vector2(onde[0], onde[1]) + FAIXA - Partitura.ORIGEM) * K
 	var aviso := ""
 	var estado := _partitura.rapida.palavra()
-	if estado == Estado.VEM and vez >= 0:
+	if estado == Estado.VEM and vez >= 0 and not _partitura.faixa_vazia(vez):
 		var mostra := vez - 1 if _partitura.espera_ouvir(vez) else vez
 		if not _partitura.falhou_rapido(mostra):
 			estado = juiz.estados[mostra]

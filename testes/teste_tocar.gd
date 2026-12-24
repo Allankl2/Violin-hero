@@ -355,19 +355,24 @@ func na_arvore_aviso_que_nao_some_a_toa(c: Conferidor, raiz: Window) -> void:
 	var forca: float = rapida._forca(antes)
 	rapida.tirar()
 	c.perto(rapida._forca(antes), forca, 1e-4, "segue de onde estava")
-	# Falha, certa e a proxima ainda sem resultado: a palavra espera por ele.
+	# Falha, certa e a proxima ainda sem resultado: a palavra acaba, e a faixa fica vazia.
 	rapida._palavra = Estado.ERROU
 	rapida._palavra_ate = 17.05 * tela.musica.batida_s()
 	tela.juiz.estados[15] = Estado.ACERTOU
 	tela.juiz.estados[16] = Estado.TOCANDO
-	tela.mostrar(hora.call(17.1))
-	c.certo(tela._pecas.aviso_errou.visible, "nem Acertou, nem vazio")
+	tela.mostrar(hora.call(17.04))
+	c.igual(_na_faixa(tela), "errou", "ate o fim do tempo dela")
+	for tempo in [17.06, 17.2, 17.45]:
+		for estado in [Estado.VEM, Estado.TOCANDO]:
+			tela.juiz.estados[16] = estado
+			tela.mostrar(hora.call(tempo))
+			c.igual(_na_faixa(tela), "", "vazia no tempo %.2f" % tempo)
 	tela.juiz.estados[16] = Estado.ACERTOU
-	tela.mostrar(hora.call(17.11))
-	c.certo(tela._pecas.aviso_acertou.visible, "teve resultado: ja diz")
-	tela.juiz.estados[16] = Estado.TOCANDO
-	tela.mostrar(hora.call(17.05) + 0.11)
-	c.certo(tela._pecas.aviso_acertou.visible, "sem resultado, espera so 0,1 s")
+	tela.mostrar(hora.call(17.46))
+	c.igual(_na_faixa(tela), "acertou", "teve resultado: ja diz")
+	tela.juiz.estados[17] = Estado.TOCANDO
+	tela.mostrar(hora.call(17.6))
+	c.igual(_na_faixa(tela), "acertou", "na nota seguinte, como antes")
 	# A musica volta de proposito, como na volta da pausa.
 	tela.mostrar(hora.call(16.0))
 	c.igual([rapida._notas.size(), rapida.palavra()], [0, Estado.VEM], "voltou de verdade")
@@ -411,11 +416,9 @@ func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> voi
 		var fim: float = hora.call(16.45) + 0.45
 		tela.mostrar(fim - 0.01)
 		c.certo(rapida.palavra() == falha and not tela._pecas.aviso_acertou.visible, "a palavra fica 0,45 s inteiros")
-		# A 16 acabou de chegar na linha. Sem o resultado dela, a palavra espera ate 0,1 s mais.
-		tela.mostrar(fim + 0.09)
-		c.certo(rapida.palavra() == falha, "espera a nota da vez")
-		tela.mostrar(fim + 0.11)
-		c.certo(rapida.palavra() == Estado.VEM and tela._pecas.aviso_acertou.visible, "so depois vem Acertou")
+		# A 16 acabou de chegar na linha, ainda sem resultado.
+		tela.mostrar(fim + 0.01)
+		c.igual([rapida.palavra(), _na_faixa(tela)], [Estado.VEM, ""], "e so. Depois, a faixa fica vazia")
 		# Decidida com a proxima ja na linha: surge no lugar.
 		tela.mostrar(hora.call(15.0))
 		tela.juiz.estados[15] = Estado.VEM
@@ -424,6 +427,13 @@ func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> voi
 		c.igual([rapida._notas[0].vem_de, rapida._simbolos[0].vem_de], [0.0, 0.0], "com a proxima na linha, surge no lugar")
 		tela.microfone.free()
 		tela.free()
+
+
+func _na_faixa(tela: Tela) -> String:
+	for a in ["acertou", "errou", "segure", "agudo", "grave", "soltou"]:
+		if tela._pecas["aviso_" + a].visible:
+			return a
+	return ""
 
 
 func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF) -> Juiz:
