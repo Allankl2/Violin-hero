@@ -164,7 +164,7 @@ func _da_corda() -> PackedStringArray:
 
 func _do_fim() -> PackedStringArray:
 	_falar("Afinado", NEUTRA, "As 4 cordas estão certas", "O show já vai começar, prepare o arco")
-	var ver := PackedStringArray(["pronto_violinista", "pronto_mascote", "pronto_numero", "faixa_neutra", "icone_certo"])
+	var ver := PackedStringArray(["pronto_sombra", "pronto_violinista", "pronto_mascote", "pronto_numero", "faixa_neutra", "icone_certo"])
 	for c in NOMES:
 		ver.append("pronto_" + c)
 	return ver

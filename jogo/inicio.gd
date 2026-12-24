@@ -3,7 +3,7 @@ extends Control
 ##
 ## As telas sao desenhadas em 1920 x 1080. Em outra proporcao, a cena fica inteira e no
 ## centro: numa tela mais larga o cenario passa para os lados, e numa mais alta sobra a
-## cor do fundo em cima e embaixo.
+## cor do fundo em cima e embaixo. Onde o cenario acaba ele escurece ate essa cor.
 
 const Menu := preload("res://menu/menu.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
@@ -12,9 +12,13 @@ const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 const QUADRO := Vector2(1920, 1080)
 
 var _tela: Control
+var _lados := Node2D.new()
 
 
 func _ready() -> void:
+	_lados.z_index = 1
+	_lados.draw.connect(_escurecer_os_lados)
+	add_child(_lados)
 	get_viewport().size_changed.connect(_centralizar)
 	abrir_menu("jogar")
 
@@ -54,3 +58,18 @@ func _centralizar() -> void:
 	_tela.set_anchors_preset(PRESET_TOP_LEFT)
 	_tela.size = QUADRO
 	_tela.position = (get_viewport_rect().size - QUADRO) / 2.0
+	_lados.position = _tela.position
+	_lados.queue_redraw()
+
+
+## Cobre o que passa do quadro: nada na beirada dele, tudo onde o cenario acaba.
+func _escurecer_os_lados() -> void:
+	var fundo: Sprite2D = _tela.get_node("fundo").get_child(0)
+	var cor: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
+	for lado in [[0.0, fundo.position.x], [QUADRO.x, fundo.position.x + fundo.texture.get_width()]]:
+		var beira: float = lado[0]
+		var fim: float = lado[1]
+		var cores := PackedColorArray([Color(cor, 0.0), cor, cor, Color(cor, 0.0)])
+		_lados.draw_polygon(PackedVector2Array([Vector2(beira, 0), Vector2(fim, 0), Vector2(fim, QUADRO.y), Vector2(beira, QUADRO.y)]), cores)
+		var longe := fim + signf(fim - beira) * QUADRO.x
+		_lados.draw_rect(Rect2(minf(fim, longe), 0, QUADRO.x, QUADRO.y), cor)

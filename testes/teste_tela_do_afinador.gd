@@ -64,7 +64,7 @@ func na_arvore_do_sol_ao_fim(c: Conferidor, raiz: Window) -> void:
 		_tocar(tela, 0.0, 1.15, corda)
 		_tocar(tela, 0.0, 0.6, -1)
 	c.igual(tela._estado.texto, "Afinado", "fim")
-	c.certo(_ve(tela, "pronto_violinista") and not _ve(tela, "botao_pular"), "desenho do fim")
+	c.certo(_ve(tela, "pronto_violinista") and _ve(tela, "pronto_sombra") and not _ve(tela, "botao_pular"), "desenho do fim")
 	c.igual(tela._numero.texto, "3", "contagem")
 	c.igual(fim[0], 0, "ainda contando")
 	for i in 200:
