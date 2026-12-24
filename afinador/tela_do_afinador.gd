@@ -8,6 +8,7 @@ signal terminou
 
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
+const Violinista := preload("res://violinista/violinista.gd")
 const Afinador := preload("res://afinador/afinador.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Margens := preload("res://ajustes/margens.gd")
@@ -24,6 +25,9 @@ const ESCURA := Color("101010")
 ## Quanto o ponteiro anda por cent, nos pontos do design. No fim do medidor, 100 cents.
 const PONTEIRO_POR_CENT := 83.0 / 72.0
 const PONTEIRO_ATE := 100.0
+## O violinista do fim, menor que no menu: o arco nao pode encostar na ficha Sol.
+const PE_DO_VIOLINISTA := Vector2(212.7, 784.8)
+const TAMANHO_DO_VIOLINISTA := 0.6543
 ## A contagem do fim: 3, 2, 1.
 const CONTAGEM_S := 3.0
 
@@ -45,6 +49,9 @@ var _ultima_hora := -1.0
 
 func _ready() -> void:
 	for peca in Pecas.dados(PASTA):
+		if peca == "pronto_sol":  # as pecas do fim ficam na frente dele
+			_pecas["pronto_violinista"] = Violinista.criar(PE_DO_VIOLINISTA, TAMANHO_DO_VIOLINISTA)
+			_pecas.pronto_violinista.visible = false
 		var no := Pecas.criar(PASTA, peca)
 		no.visible = false
 		_pecas[peca] = no
