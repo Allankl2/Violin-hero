@@ -50,6 +50,7 @@ const TROCA_DE_NIVEL_S := 0.6
 const SOBE_COM_A_PAUTA := Vector2(0, -38.5)
 ## Quem esta no trono reage por este tempo. Para gostar de novo precisa do descanso; o
 ## erro nao espera, e tira o sorriso na hora.
+const RECUO_S := 0.1
 const REACAO_S := 1.5
 const ENTRE_REACOES_S := 3.0
 const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
@@ -87,6 +88,7 @@ var _cara_ate := -10.0
 var _cara_desde := -10.0
 var _erros_seguidos := 0
 var _fim := false
+var _na_tela := -INF
 
 
 static func _letra(x: float, y: float, tamanho: float) -> Node2D:
@@ -168,8 +170,16 @@ func _process(delta: float) -> void:
 	_relogio.acertar(_agora(), _hora_do_som(), delta)
 	_ouvir()
 	_nivel = move_toward(_nivel, placar.perto(), delta / TROCA_DE_NIVEL_S)
-	# O que sai na caixa agora saiu do jogo um pouco antes.
-	mostrar(_relogio.segundo(_agora()) - AudioServer.get_output_latency())
+	# O que sai na caixa agora saiu do jogo um pouco antes. Esse tempo oscila, e a tela espera
+	# em vez de recuar.
+	var segundo := _relogio.segundo(_agora()) - AudioServer.get_output_latency()
+	_na_tela = sem_recuar(_na_tela, segundo)
+	mostrar(_na_tela)
+
+
+## Um recuo grande e a musica voltando de proposito.
+static func sem_recuar(antes: float, agora: float) -> float:
+	return antes if agora < antes and antes - agora < RECUO_S else agora
 
 
 static func _agora() -> float:

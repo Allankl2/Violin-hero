@@ -155,6 +155,7 @@ func _desenho(como: Callable, dentro_de: Node2D = self) -> void:
 func atualizar() -> void:
 	_contar_resultados()
 	var i := da_vez()
+	rapida.indecisa = i >= 0 and _curta(i) and estados[i] in [Estado.VEM, Estado.TOCANDO]
 	if i > _ouvida and estados[i] in [Estado.TOCANDO, Estado.ACERTOU]:
 		_ouvida = i
 		_ouvida_em = batida
