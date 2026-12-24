@@ -11,6 +11,8 @@ const Pecas := preload("res://desenho/pecas.gd")
 const Aviso := preload("res://pausa/aviso.gd")
 const Microfone := Tela.Microfone
 const Liga := Microfone.Estado
+const Causa := Microfone.Entrada.Causa
+const Motivo := Microfone.Motivo
 const Estado := Tela.Estado
 
 
@@ -67,6 +69,89 @@ func na_arvore_sem_microfone_a_musica_nao_comeca(c: Conferidor, raiz: Window) ->
 		var agora := Tela._agora()
 		c.certo(tela._relogio.segundo(agora) < agora - antes + 0.1, "com a contagem dela")
 		_fechar(tela)
+
+
+## Cada motivo diz o que resolve, e troca de texto se mudar no meio da espera.
+func na_arvore_o_cartao_diz_o_motivo(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.NEGADO)
+	var aviso := tela._sem_microfone
+	aviso.abre_o_windows = true
+	tela.comecar()
+	var frases := func() -> Array:
+		return aviso._cartao.get_children().filter(func(q): return q is Aviso.Letra).map(func(q): return q.texto)
+	const ANTES := "A música só começa quando ele abrir."
+	tela._process(0.016)
+	c.igual(frases.call(), ["O microfone não abriu", "Escolha outro como padrão no som", "do Windows e o jogo volta sozinho", ANTES, "Abrir o som do Windows", "Menu"], "sem saber por que")
+	tela.microfone.causa = Causa.OCUPADO
+	tela._process(0.016)
+	c.igual(frases.call(), ["Microfone ocupado", "Outro programa está usando ele.", "Feche e o jogo volta sozinho", ANTES, "Menu"], "o motivo mudou")
+	tela.microfone.causa = Causa.SEM_PERMISSAO
+	tela._process(0.016)
+	c.igual(frases.call(), ["O Windows não deixou", "O jogo está sem permissão.", "Permita e ele volta sozinho", ANTES, "Abrir a permissão", "Menu"], "sem permissao")
+	tela.microfone.estado = Liga.LIGANDO
+	tela._process(0.016)
+	c.igual(frases.call()[0], "O Windows não deixou", "tentando de novo, ainda vale")
+	tela.microfone.estado = Liga.DESCONECTADO
+	tela._process(0.016)
+	c.igual([aviso._geral.visible, frases.call(), aviso._menu.position], [true, [], aviso.MENU.position], "desligado: o aviso de sempre")
+	_fechar(tela)
+
+
+func na_arvore_no_meio_da_musica_nada_conta(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.OUVINDO)
+	tela.comecar()
+	tela._volta_em = 100.0
+	tela._relogio.pausar(Tela._agora())
+	tela.microfone.estado = Liga.NEGADO
+	tela._process(0.016)
+	var frases := tela._sem_microfone._cartao.get_children().filter(func(q): return q is Aviso.Letra).map(func(q): return q.texto)
+	c.certo("A música espera. Nada conta como erro." in frases, "depois da primeira nota: %s" % [frases])
+	_fechar(tela)
+
+
+## Enter e clique abrem a pagina do Windows. O que ja vinha a caminho, nao. Se nao abre, o botao sai.
+func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
+	for clique in [false, true]:
+		for motivo in [Motivo.SEM_PERMISSAO, Motivo.NAO_ABRIU]:
+			var tela := _abrir(raiz, Liga.NEGADO)
+			var aviso := tela._sem_microfone
+			aviso.abre_o_windows = true
+			tela.microfone.causa = Causa.SEM_PERMISSAO if motivo == Motivo.SEM_PERMISSAO else Causa.NAO_SEI
+			tela.comecar()
+			tela._process(0.016)
+			var pediu := []
+			aviso.pediu_o_windows.connect(func(m): pediu.append(m))
+			var apertar := func() -> void:
+				if clique:
+					Teclado.clique(raiz, Vector2(700, 970))
+				else:
+					Teclado.tecla(raiz, KEY_ENTER)
+			aviso._process(0.2)
+			apertar.call()
+			c.igual(pediu, [], "sobra da tela de antes")
+			# Fica um tempo sem botao. Quando ele entra no lugar do Menu, a trava comeca de novo.
+			tela.microfone.causa = Causa.OCUPADO
+			tela._process(0.016)
+			aviso._process(5.0)
+			tela.microfone.causa = Causa.SEM_PERMISSAO if motivo == Motivo.SEM_PERMISSAO else Causa.NAO_SEI
+			tela._process(0.016)
+			aviso._process(0.2)
+			apertar.call()
+			c.igual(pediu, [], "o botao acabou de entrar no lugar do Menu")
+			aviso._process(0.2)
+			apertar.call()
+			c.igual(pediu, [motivo], "abre a pagina")
+			# Aqui nao e Windows: a pagina nao abre.
+			tela._process(0.016)
+			c.igual([aviso._abrir.visible, aviso._menu.position.x], [false, aviso.MENU_DO_MOTIVO.position.x], "o botao sai e o Menu volta ao meio")
+			apertar.call()
+			c.igual(pediu.size(), 1, "sem botao, nada")
+			var saiu := [0]
+			tela.saiu.connect(func(): saiu[0] += 1)
+			Teclado.clique(raiz, Vector2(960, 970))
+			Teclado.tecla(raiz, KEY_ESCAPE)
+			c.igual(saiu[0], 2, "Menu e Esc")
+			_fechar(tela)
 
 
 func na_arvore_espera_o_microfone_abrir(c: Conferidor, raiz: Window) -> void:

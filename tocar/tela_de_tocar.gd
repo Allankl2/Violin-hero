@@ -297,6 +297,9 @@ func _vigiar_o_microfone(delta: float) -> void:
 	if _falta_microfone():
 		if not _sem_microfone.visible:
 			_parar_sem_microfone()
+		elif microfone.estado != Microfone.Estado.LIGANDO:
+			# O motivo pode mudar no meio da espera. Abrindo de novo, ainda vale o de antes.
+			_dizer_o_motivo()
 	elif _sem_microfone.visible:
 		if microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]:
 			_sem_microfone.hide()
@@ -305,8 +308,11 @@ func _vigiar_o_microfone(delta: float) -> void:
 		_comecar_ja()
 
 
+func _dizer_o_motivo() -> void:
+	_sem_microfone.mostrar(microfone.motivo(), _antes_da_primeira())
+
+
 func _parar_sem_microfone() -> void:
-	_sem_microfone.mostrar(microfone.causa)
 	if _volta.visible:
 		# Caiu de novo na contagem: a volta segue sendo na mesma nota.
 		_volta.hide()
@@ -316,6 +322,17 @@ func _parar_sem_microfone() -> void:
 		pausar()
 	if not _ja_ouviu and _passou_a_primeira():
 		_volta_em = _segundo_da_nota(0)
+	_dizer_o_motivo()
+
+
+func _antes_da_primeira() -> bool:
+	return not _comecou or _volta_em < _segundo_da_nota(0) - Margens.NOTA_ANTES_S
+
+
+func _abrir_o_windows(motivo: Microfone.Motivo) -> void:
+	var abriu := microfone.abrir_permissoes_do_sistema() if motivo == Microfone.Motivo.SEM_PERMISSAO else microfone.abrir_som_do_sistema()
+	if abriu != OK:
+		_sem_microfone.abre_o_windows = false
 
 
 ## O jogo leva um tempo para notar que o microfone caiu. Volta para onde ainda ouvia.
@@ -350,7 +367,7 @@ func _continuar_da_pausa() -> void:
 
 
 func _voltar_a_ouvir() -> void:
-	if not _comecou or _volta_em < _segundo_da_nota(0) - Margens.NOTA_ANTES_S:
+	if _antes_da_primeira():
 		# Nenhuma nota ainda: comeca do zero, com a contagem da propria musica.
 		_som.stream_paused = false
 		_relogio = RelogioDaMusica.new()
@@ -518,6 +535,7 @@ func _preparar_o_fim() -> void:
 		add_child(aviso)
 	for aviso in [_sem_microfone, _pausa]:
 		aviso.saiu.connect(saiu.emit)
+	_sem_microfone.pediu_o_windows.connect(_abrir_o_windows)
 	_pausa.de_novo.connect(de_novo.emit)
 	_pausa.continuou.connect(_continuar_da_pausa)
 

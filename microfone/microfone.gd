@@ -30,6 +30,9 @@ enum Estado {
 	DESCONECTADO,  ## estava ouvindo e o som parou de chegar
 }
 
+## Por que o microfone falha, para a tela dizer o que resolve. OUTRO: desligado, mudo ou preso.
+enum Motivo { OUTRO, SEM_PERMISSAO, OCUPADO, NAO_ABRIU }
+
 const PADRAO := "Default"
 const CONFERIR_LISTA_S := 2.0
 ## Tempo sem chegar som para dizer que o microfone sumiu.
@@ -296,6 +299,15 @@ func texto_do_estado() -> String:
 	return ""
 
 
+func motivo() -> Motivo:
+	if estado in [Estado.NEGADO, Estado.MUDO] and causa == Entrada.Causa.SEM_PERMISSAO:
+		return Motivo.SEM_PERMISSAO
+	# O jogo passa pelo padrao do Windows para chegar nos outros: trocar na lista nao resolve.
+	if estado == Estado.NEGADO and entrada.escolhido() == PADRAO:
+		return Motivo.OCUPADO if causa == Entrada.Causa.OCUPADO else Motivo.NAO_ABRIU
+	return Motivo.OUTRO
+
+
 ## Abre a pagina do Windows com os aparelhos e o volume de entrada.
 func abrir_som_do_sistema() -> Error:
 	return OS.shell_open("ms-settings:sound") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
@@ -388,6 +400,9 @@ func _vigiar() -> void:
 		entrada.escolher(_em_uso)
 	var espera := LIGA_S if chegou <= _ligou_us else PAROU_S
 	if agora - chegou > espera * 1e6:
+		# Parou de repente: tenta abrir ja, que e quando o Windows diz por que.
+		if chegou > _ligou_us and estado != Estado.DESCONECTADO:
+			_desde_a_tentativa = TENTA_DE_NOVO_S
 		_mudar(Estado.DESCONECTADO)
 	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
 		if estado != Estado.MUDO:

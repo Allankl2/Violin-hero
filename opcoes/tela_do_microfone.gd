@@ -21,7 +21,7 @@ const ESCURA := Color("101010")
 const MEIO := Letra.Lado.MEIO
 const ESQUERDA := Letra.Lado.ESQUERDA
 
-enum Painel { LIGANDO, OUVINDO, TOQUE, SEM_SOM, BLOQUEADO, NENHUM, SAIU }
+enum Painel { LIGANDO, OUVINDO, TOQUE, SEM_SOM, BLOQUEADO, NENHUM, SAIU, OCUPADO, NAO_ABRIU }
 
 ## O que o painel diz: fantasminha, titulo, paragrafos e, se tiver, o botao que abre o Windows.
 const DIZ := {
@@ -32,14 +32,22 @@ const DIZ := {
 	Painel.BLOQUEADO: ["triste", "O Windows não deixou", [["O jogo está sem permissão para", "usar o microfone."], ["Permita no Windows e o jogo", "volta sozinho."]], "Abrir a permissão"],
 	Painel.NENHUM: ["triste", "Ligue um microfone", [["Assim que o computador achar,", "ele aparece aqui sozinho."], ["Já está ligado? Tire e ponha", "de novo, ou troque de entrada."]], "Abrir o som do Windows"],
 	Painel.SAIU: ["triste", "Este microfone saiu", [["Ligue ele de novo ou escolha", "outro da lista."], ["Se voltar, o jogo volta a usar", "sozinho."]], ""],
+	Painel.OCUPADO: ["triste", "Microfone ocupado", [["Outro programa está usando o", "microfone principal do Windows."], ["Feche ele (chamada de vídeo,", "gravador) e o jogo volta", "sozinho."]], ""],
+	Painel.NAO_ABRIU: ["triste", "O microfone não abriu", [["É o principal do Windows."], ["Escolha outro como padrão no som", "do Windows e o jogo volta sozinho."]], "Abrir o som do Windows"],
 }
+## O que falha e o principal do Windows: a lista apaga, porque trocar nela nao resolve.
+const LISTA_APAGADA := [Painel.OCUPADO, Painel.NAO_ABRIU]
+const APAGA := Rect2(22.7, 195.6, 1055.6, 13.7)
+const APAGA_QUANTO := 0.55
 ## As teclas embaixo e onde cada uma comeca, como no desenho.
 const DICAS := [["cima", 431.3], ["baixo", 490.5, "testar outro"], ["enter", 859.7, "usar este"], ["esc", 1253.9, "voltar"]]
 const DICAS_COM_BOTAO := {
 	Painel.SEM_SOM: [["cima", 226.6], ["baixo", 285.7, "testar outro"], ["enter", 655.2, "usar este"], ["direita", 1049.4, "som do Windows"], ["esc", 1458.4, "voltar"]],
 	Painel.BLOQUEADO: [["cima", 276.2], ["baixo", 335.3, "testar outro"], ["enter", 704.8, "usar este"], ["direita", 1099.0, "permissão"], ["esc", 1409.1, "voltar"]],
 	Painel.NENHUM: [["enter", 516.9, "abrir o som do Windows"], ["esc", 1168.4, "voltar"]],
+	Painel.NAO_ABRIU: [["enter", 516.9, "abrir o som do Windows"], ["esc", 1168.4, "voltar"]],
 }
+const SO_VOLTAR_COM_A_LISTA := [["esc", 842.6, "voltar"]]
 const SO_VOLTAR := [["esc", 852.0, "voltar"]]
 ## Da tecla ate a palavra ao lado dela.
 const TECLA_ATE_A_PALAVRA := {"cima": 72.8, "baixo": 72.8, "direita": 72.8, "enter": 156.9, "esc": 116.0}
@@ -59,6 +67,8 @@ const ENTRE_PARAGRAFOS := 79.6
 const LIGANDO_S := 3.0
 ## "Estou te ouvindo" fica ate tanto depois do ultimo som.
 const OUVI_S := 2.0
+## Um Enter ou clique que ja vinha a caminho quando o painel muda sozinho nao abre o Windows.
+const TRAVA_S := 0.3
 
 var microfone: Microfone
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
@@ -73,6 +83,7 @@ var _outra_lista := false
 var _painel := Painel.LIGANDO
 var _agora := 0.0
 var _trocou := 0.0
+var _mudou_o_painel := -INF
 ## O ultimo clicado aqui. O clique duplo usa este, mesmo que a lista tenha andado.
 var _clicado := ""
 var _ouviu := -INF
@@ -129,6 +140,8 @@ func _process(delta: float) -> void:
 	var novo := _qual_painel()
 	if novo != _painel or _outra_lista:
 		_outra_lista = false
+		if novo != _painel:
+			_mudou_o_painel = _agora
 		_painel = novo
 		_mostrar()
 
@@ -137,11 +150,15 @@ func _qual_painel() -> Painel:
 	var e := microfone.estado
 	if e == Microfone.Estado.SEM_MICROFONE:
 		return Painel.NENHUM
+	match microfone.motivo():
+		Microfone.Motivo.OCUPADO:
+			return Painel.OCUPADO
+		Microfone.Motivo.NAO_ABRIU:
+			return Painel.NAO_ABRIU
 	if _saiu(_testando):
 		return Painel.SAIU
-	if e in [Microfone.Estado.NEGADO, Microfone.Estado.MUDO] and microfone.causa == Entrada.Causa.SEM_PERMISSAO:
+	if microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO:
 		return Painel.BLOQUEADO
-	# O padrao do Windows nao abre. Quem resolve e a pagina de som. O texto proprio vem do design.
 	if e == Microfone.Estado.NEGADO:
 		return Painel.SEM_SOM
 	if e == Microfone.Estado.OUVINDO:
@@ -211,7 +228,7 @@ func _voltar() -> void:
 
 ## O primeiro clique testa. Outro clique nele usa, e o clique duplo tambem.
 func _clicou(lugar: int) -> void:
-	if _painel == Painel.NENHUM or _primeiro() + lugar >= _itens.size():
+	if _sem_lista() or _primeiro() + lugar >= _itens.size():
 		return
 	var nome := _itens[_primeiro() + lugar]
 	_clicado = nome
@@ -227,11 +244,18 @@ func _clicou_duas_vezes(evento: InputEvent) -> void:
 		_usar()
 
 
+## So tem o botao do Windows e o Esc. A lista nao responde.
+func _sem_lista() -> bool:
+	return _painel == Painel.NENHUM or _painel in LISTA_APAGADA
+
+
 func _tem_botao() -> bool:
 	return abre_o_windows and not DIZ[_painel][3].is_empty()
 
 
 func _abrir_o_windows() -> void:
+	if _agora - _mudou_o_painel < TRAVA_S:
+		return
 	var abriu := microfone.abrir_permissoes_do_sistema() if _painel == Painel.BLOQUEADO else microfone.abrir_som_do_sistema()
 	if abriu != OK:
 		abre_o_windows = false
@@ -245,15 +269,15 @@ func _primeiro() -> int:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	var fiz := true
-	var nenhum := _painel == Painel.NENHUM
+	var sem_lista := _sem_lista()
 	if evento.is_action_pressed("ui_cancel"):
 		_voltar()
 	elif evento.is_action_pressed("ui_accept"):
 		if _no_botao:
 			_abrir_o_windows()
-		elif not nenhum:
+		elif not sem_lista:
 			_usar()
-	elif nenhum:
+	elif sem_lista:
 		fiz = false
 	elif evento.is_action_pressed("ui_down", true) or _rodou(evento, MOUSE_BUTTON_WHEEL_DOWN):
 		_andar(1)
@@ -277,7 +301,7 @@ static func _rodou(evento: InputEvent, qual: MouseButton) -> bool:
 
 func _mostrar() -> void:
 	var nenhum := _painel == Painel.NENHUM
-	_no_botao = _tem_botao() and (_no_botao or nenhum)
+	_no_botao = _tem_botao() and (_no_botao or _sem_lista())
 	for no in [_lista, _texto, _aneis]:
 		for filho in no.get_children():
 			no.remove_child(filho)
@@ -286,7 +310,7 @@ func _mostrar() -> void:
 		_fantasminhas[cara].visible = cara == DIZ[_painel][0]
 	_area_do_botao.visible = _tem_botao()
 	for area in _areas:
-		area.visible = not nenhum
+		area.visible = not _sem_lista()
 	_conta.texto = "%d de %d" % [_itens.find(_testando) + 1, _itens.size()] if _itens.size() > POR_VEZ and not nenhum else ""
 	if nenhum:
 		_lista.add_child(Pecas.criar(PASTA, "nenhum"))
@@ -294,6 +318,8 @@ func _mostrar() -> void:
 		_escrever(_lista, "o computador não mostrou nenhum", Vector2(550.5, 841.7), 52.3, APAGADA, MEIO)
 	else:
 		_mostrar_a_lista()
+	if _painel in LISTA_APAGADA:
+		_apagar_a_lista()
 	_mostrar_o_painel()
 	if _no_botao:
 		_aneis.add_child(Pecas.criar(PASTA, "anel_do_windows"))
@@ -336,11 +362,25 @@ func _mostrar_a_lista() -> void:
 			_lista.add_child(trilho)
 
 
+func _apagar_a_lista() -> void:
+	for anel in _aneis.get_children():
+		_aneis.remove_child(anel)
+		anel.queue_free()
+	var cartoes := mini(POR_VEZ, _itens.size())
+	var escuro := ColorRect.new()
+	escuro.color = Color(Color("070707"), APAGA_QUANTO)
+	escuro.position = APAGA.position
+	escuro.size = Vector2(APAGA.size.x, CARTAO.position.y + ENTRE_CARTOES * (cartoes - 1) + CARTAO.size.y + APAGA.size.y - APAGA.position.y)
+	_lista.add_child(escuro)
+	if cartoes < POR_VEZ:
+		_escrever(_lista, "Trocar aqui não resolve", Vector2(550.5, 900.9), 61.4, CLARA, MEIO, 9.1)
+
+
 func _mostrar_o_painel() -> void:
 	var diz: Array = DIZ[_painel]
 	_escrever(_texto, diz[1], Vector2(1492.3, 518.7), 72.8, MAIS_CLARA, MEIO)
 	var aparelho := Microfone.partes_do_nome(_testando)[0]
-	var comprido: bool = _painel != Painel.NENHUM and not _tem_botao() and Letra.caber(aparelho, 63.7, NOME_CABE) != aparelho
+	var comprido: bool = not _sem_lista() and not _tem_botao() and Letra.caber(aparelho, 63.7, NOME_CABE) != aparelho
 	var y := 586.9
 	# O nome inteiro ocupa o lugar de um paragrafo, como no desenho.
 	var paragrafos: Array = diz[2]
@@ -381,6 +421,8 @@ func _mostrar_as_teclas() -> void:
 		dicas = DICAS_COM_BOTAO[_painel]
 	elif _painel == Painel.NENHUM:
 		dicas = SO_VOLTAR
+	elif _painel in LISTA_APAGADA:
+		dicas = SO_VOLTAR_COM_A_LISTA
 	for d in dicas:
 		var no := Pecas.criar(PASTA, "tecla_" + d[0])
 		no.position = Vector2(d[1], 1012.3)

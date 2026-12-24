@@ -2,36 +2,122 @@ extends "res://pausa/aviso.gd"
 ## A musica parou porque o jogo nao tem microfone. Volta sozinha quando ele voltar.
 
 signal saiu
+## A pessoa quer abrir a pagina do Windows que resolve.
+signal pediu_o_windows(motivo: Motivo)
 
 const Escolhas := preload("res://desenho/escolhas.gd")
 const Microfone := preload("res://microfone/microfone.gd")
+const Motivo := Microfone.Motivo
+const TEXTO_X := 586.9
+## Titulo, o que fazer e o botao que abre o Windows, com a peca dele.
+const POR_MOTIVO := {
+	Motivo.SEM_PERMISSAO: ["O Windows não deixou", "O jogo está sem permissão.", "Permita e ele volta sozinho", "abrir_permissao", "Abrir a permissão"],
+	Motivo.OCUPADO: ["Microfone ocupado", "Outro programa está usando ele.", "Feche e o jogo volta sozinho", ""],
+	Motivo.NAO_ABRIU: ["O microfone não abriu", "Escolha outro como padrão no som", "do Windows e o jogo volta sozinho", "abrir_som", "Abrir o som do Windows"],
+}
+## Onde fica cada botao, onde comeca o texto dele, e quanto o Menu anda para o lado por causa dele.
+const BOTOES := {
+	"abrir_permissao": [Rect2(346.9, 900.9, 771.2, 136.5), 558.5, 401.6],
+	"abrir_som": [Rect2(271.8, 900.9, 921.4, 136.5), 483.4, 476.6],
+}
 const MENU := Rect2(687, 910, 546, 132)
-const LINHAS_Y := [500.5, 596.0]
-## O que fazer. Um motivo com frase propria entra aqui, pela Causa. Os outros usam a geral.
-const O_QUE_FAZER := ["Ligue o microfone ou tire do mudo", "e o jogo volta sozinho"]
-const POR_MOTIVO := {}
+const MENU_DO_MOTIVO := Rect2(748.4, 900.9, 423.2, 136.5)
+const ESPERA := "A música espera. Nada conta como erro."
+const ANTES := "A música só começa quando ele abrir."
+## Um Enter ou clique que ja vinha a caminho nao abre o Windows: conta desde que o botao entrou, ou
+## mudou de lugar, no lugar do Menu.
+const TRAVA_S := 0.3
 
-var _linhas: Array[Letra] = []
+## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
+var abre_o_windows := Microfone.tem_paginas_do_sistema()
+
+var _geral := Node2D.new()
+var _cartao := Node2D.new()
+var _menu: Button
+var _abrir: Button
+var _mostrando := []
+var _motivo := Motivo.OUTRO
+var _botao_ha := 0.0
 
 
 func _init() -> void:
 	super()
 	_escurecer(0.66)
-	_peca("sem_microfone")
-	_escrever("Sem microfone", 627.9, 373.1, 136.5, FORTE, ESQUERDA)
-	for y in LINHAS_Y:
-		_linhas.append(_escrever("", 627.9, y, 77.3, CLARA, ESQUERDA))
-	_escrever("A música espera. Nada conta como erro.", 627.9, 741.6, 61.4, APAGADA, ESQUERDA)
-	_peca("menu")
-	_escrever("Menu", 907.7, 996.4, 63.7, CLARA, ESQUERDA)
-	var menu := Escolhas.botao("Menu", MENU)
-	menu.focus_mode = Control.FOCUS_NONE
-	menu.pressed.connect(saiu.emit)
-	add_child(menu)
+	_por(_geral, [_peca("sem_microfone"), _escrever("Sem microfone", 627.9, 373.1, 136.5, FORTE, ESQUERDA),
+		_escrever("Ligue o microfone ou tire do mudo", 627.9, 500.5, 77.3, CLARA, ESQUERDA), _escrever("e o jogo volta sozinho", 627.9, 596.0, 77.3, CLARA, ESQUERDA),
+		_escrever(ESPERA, 627.9, 741.6, 61.4, APAGADA, ESQUERDA), _peca("menu"), _escrever("Menu", 907.7, 996.4, 63.7, CLARA, ESQUERDA)])
+	add_child(_geral)
+	add_child(_cartao)
+	_menu = _botao("Menu", saiu.emit)
+	_abrir = _botao("Abrir o Windows", _pedir_o_windows)
 
 
-func mostrar(motivo: Microfone.Entrada.Causa) -> void:
-	var frases: Array = POR_MOTIVO.get(motivo, O_QUE_FAZER)
-	for i in _linhas.size():
-		_linhas[i].texto = frases[i]
+func _process(delta: float) -> void:
+	_botao_ha = _botao_ha + delta if visible and _abrir.visible else 0.0
+
+
+## antes: a primeira nota ainda nao passou. Pode chamar a cada quadro: so refaz o que mudou.
+func mostrar(motivo: Motivo, antes := false) -> void:
 	show()
+	if _mostrando == [motivo, antes, abre_o_windows]:
+		return
+	_mostrando = [motivo, antes, abre_o_windows]
+	var onde_estava := _abrir.get_rect()
+	_motivo = motivo
+	_geral.visible = motivo == Motivo.OUTRO
+	for filho in _cartao.get_children():
+		_cartao.remove_child(filho)
+		filho.queue_free()
+	var anda := _por_o_cartao(POR_MOTIVO[motivo], antes) if not _geral.visible else 0.0
+	_abrir.visible = anda > 0.0
+	if _abrir.get_rect() != onde_estava:
+		_botao_ha = 0.0
+	_onde(_menu, MENU if _geral.visible else Rect2(MENU_DO_MOTIVO.position + Vector2(anda, 0), MENU_DO_MOTIVO.size))
+
+
+## Devolve quanto o Menu andou para o lado, para caber o outro botao.
+func _por_o_cartao(diz: Array, antes: bool) -> float:
+	_por(_cartao, [_peca("cartao_do_motivo"), _escrever(diz[0], TEXTO_X, 345.8, 127.4, FORTE, ESQUERDA),
+		_escrever(diz[1], TEXTO_X, 477.7, 79.6, CLARA, ESQUERDA), _escrever(diz[2], TEXTO_X, 577.8, 79.6, CLARA, ESQUERDA),
+		_escrever(ANTES if antes else ESPERA, TEXTO_X, 737.1, 66.0, CLARA, ESQUERDA)])
+	var anda := 0.0
+	if abre_o_windows and not diz[3].is_empty():
+		var botao: Array = BOTOES[diz[3]]
+		anda = botao[2]
+		_onde(_abrir, botao[0])
+		_por(_cartao, [_peca(diz[3]), _escrever(diz[4], botao[1], 989.6, 63.7, CLARA, ESQUERDA)])
+	var menu := _peca("menu_do_motivo")
+	menu.position.x += anda
+	_por(_cartao, [menu, _escrever("Menu", 946.4 + anda, 989.6, 63.7, CLARA, ESQUERDA)])
+	return anda
+
+
+func _pedir_o_windows() -> void:
+	if _botao_ha >= TRAVA_S:
+		pediu_o_windows.emit(_motivo)
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if visible and _abrir.visible and evento.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		_pedir_o_windows()
+
+
+func _botao(nome: String, acao: Callable) -> Button:
+	var b := Escolhas.botao(nome, MENU)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(acao)
+	add_child(b)
+	return b
+
+
+static func _onde(botao: Button, onde: Rect2) -> void:
+	botao.position = onde.position
+	botao.size = onde.size
+
+
+static func _por(dentro_de: Node, nos: Array) -> void:
+	for no in nos:
+		if no.get_parent():
+			no.get_parent().remove_child(no)
+		dentro_de.add_child(no)

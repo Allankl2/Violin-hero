@@ -292,8 +292,15 @@ func na_arvore_o_que_o_painel_diz(c: Conferidor, raiz: Window) -> void:
 	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.BLOQUEADO, "o Windows nao deixou")
 	c.igual(agora.call(Estado.MUDO, -120.0, 0.1), Painel.BLOQUEADO, "nao deixou, e manda silencio")
 	m.causa = Entrada.Causa.OCUPADO
-	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.SEM_SOM, "o padrao nao abre")
+	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.OCUPADO, "o padrao nao abre, ocupado")
 	m.causa = Entrada.Causa.NAO_SEI
+	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.NAO_ABRIU, "o padrao nao abre, sem dizer por que")
+	m.entrada.de_verdade = "Outro"
+	c.igual(agora.call(Estado.NEGADO, -120.0, 0.1), Painel.SEM_SOM, "preso em outro microfone")
+	m.causa = Entrada.Causa.OCUPADO
+	c.igual([agora.call(Estado.NEGADO, -120.0, 0.1), tela._areas[0].visible, tela._sem_lista()], [Painel.SEM_SOM, true, false], "ocupado e o escolhido, nao o do Windows: a lista segue acesa")
+	m.causa = Entrada.Causa.NAO_SEI
+	m.entrada.de_verdade = "Default"
 	c.igual(agora.call(Estado.DESCONECTADO, -120.0, 0.1), Painel.SEM_SOM, "esta na lista e nao manda nada")
 	# Emudeceu depois de ouvir: ja diz.
 	Teclado.tecla(raiz, KEY_DOWN)
@@ -301,6 +308,38 @@ func na_arvore_o_que_o_painel_diz(c: Conferidor, raiz: Window) -> void:
 	agora.call(Estado.OUVINDO, -30.0, 0.1)
 	c.igual(agora.call(Estado.MUDO, -120.0, 0.7), Painel.SEM_SOM, "emudeceu depois de ouvir")
 	_fechar(tela)
+
+
+## O principal do Windows nao abre: trocar na lista nao resolve, e ela nao responde.
+func na_arvore_lista_apagada(c: Conferidor, raiz: Window) -> void:
+	for ocupado in [true, false]:
+		for quantos in [3, 6]:
+			var nomes := [REALTEK, USB, "Microfone (C)", "Microfone (D)", "Microfone (E)", "Microfone (F)"].slice(0, quantos)
+			var m := _microfone(nomes)
+			var tela := _abrir_microfone(raiz, m)
+			tela.abre_o_windows = true
+			m.causa = Entrada.Causa.OCUPADO if ocupado else Entrada.Causa.NAO_SEI
+			m.estado = Estado.NEGADO
+			tela._process(1.0)
+			var texto := "ocupado %s, %d microfones" % [ocupado, quantos]
+			if not ocupado:
+				Teclado.tecla(raiz, KEY_ENTER)
+				c.igual(tela.abre_o_windows, true, texto + ": o Enter que vinha a caminho nao abre o Windows")
+			var testando := tela._testando
+			for tecla in [KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT]:
+				Teclado.tecla(raiz, tecla)
+			Teclado.clique(raiz, Vector2(500, 420))
+			c.igual([tela._testando, tela._painel], [testando, Painel.OCUPADO if ocupado else Painel.NAO_ABRIU], texto + ": nada muda")
+			c.igual(tela._area_do_botao.visible, not ocupado, texto + ": o botao do Windows")
+			var frases := tela._lista.get_children().filter(func(q): return q is Letra).map(func(q): return q.texto)
+			c.igual("Trocar aqui não resolve" in frases, quantos <= 3, texto + ": a frase so cabe com ate 4 na lista")
+			tela.abre_o_windows = false
+			tela._mostrar()
+			c.certo(not tela._area_do_botao.visible, texto + ": pagina que nao abre, sem botao")
+			m.estado = Estado.OUVINDO
+			tela._process(0.1)
+			c.igual([tela._painel, tela._areas[0].visible], [Painel.TOQUE, true], texto + ": abriu, a lista acende")
+			_fechar(tela)
 
 
 func na_arvore_botao_que_abre_o_windows(c: Conferidor, raiz: Window) -> void:
@@ -318,6 +357,7 @@ func na_arvore_botao_que_abre_o_windows(c: Conferidor, raiz: Window) -> void:
 	Teclado.tecla(raiz, KEY_LEFT)
 	c.certo(not tela._no_botao, "e volta para a lista")
 	Teclado.tecla(raiz, KEY_RIGHT)
+	tela._process(0.3)
 	Teclado.tecla(raiz, KEY_ENTER)
 	c.certo(not tela.abre_o_windows and not tela._area_do_botao.visible and not tela._no_botao, "nao abriu: o botao sai")
 	c.igual(m.escolhido(), Microfone.PADRAO, "Enter no botao nao escolhe o microfone")
