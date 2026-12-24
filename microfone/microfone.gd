@@ -429,6 +429,9 @@ func _ouvir_sem_parar() -> void:
 			bloco.append_array(entrada.ler(entrada.disponiveis()))
 			n = bloco.size()
 			faltou = (agora - antes) / 1e6 > n / taxa + FALTA_S
+		if bloco.is_empty():
+			# O microfone trocou entre a conta e a leitura.
+			continue
 		# Logo depois de ligar ou trocar, o Godot pode entregar de uma vez o que
 		# sobrou do microfone anterior. Isso nao e som de agora.
 		var sobra := n / taxa > (agora - antes) / 1e6 + SOBRA_S

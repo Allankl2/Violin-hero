@@ -567,6 +567,39 @@ func teste_som_em_blocos_grandes(c: Conferidor) -> void:
 		_acabar(m)
 
 
+## O Godot pode dizer que tem som e devolver um bloco vazio, se o microfone troca bem na hora.
+func teste_bloco_vazio(c: Conferidor) -> void:
+	var m := _novo("vazio")
+	var falsa := FalsaVazia.new()
+	m.entrada = falsa
+	m.ligar()
+	m.entrada.passar(0.5, _barulho(0.5))
+	falsa.vazios = 3
+	while falsa.vazios > 0 and m._linha.is_alive():
+		OS.delay_msec(1)
+	OS.delay_msec(20)
+	c.certo(m._linha.is_alive() and m._trava.try_lock(), "segue ouvindo, sem prender o jogo")
+	m._trava.unlock()
+	m.entrada.passar(0.5, _barulho(0.5))
+	m._process(0.016)
+	c.igual(m.estado, Estado.OUVINDO, "e ouve o que vem depois")
+	c.perto(m.leitura.hora, m.entrada.agora_us() / 1e6, 0.06, "na hora certa")
+	_acabar(m)
+
+
+class FalsaVazia extends Falsa:
+	var vazios := 0
+
+	func disponiveis() -> int:
+		return 1 if vazios > 0 else super()
+
+	func ler(quantas: int) -> PackedFloat32Array:
+		if vazios > 0:
+			vazios -= 1
+			return PackedFloat32Array()
+		return super(quantas)
+
+
 ## Uma gravacao com um buraco no meio diria um atraso errado.
 func teste_gravacao_com_buraco_recomeca(c: Conferidor) -> void:
 	var m := _novo("gravacao")

@@ -55,6 +55,7 @@ func _ready() -> void:
 		microfone.para_afinar = true
 		add_child(microfone)
 		microfone.ligar()
+	microfone.leu.connect(_leu)
 	add_child(TravaDeClique.new())
 	_mostrar(0.0)
 
@@ -83,9 +84,14 @@ func _process(delta: float) -> void:
 func _ouvir() -> void:
 	if microfone.estado != Microfone.Estado.OUVINDO:
 		regras.ler(Time.get_ticks_usec() / 1e6, 0.0)
-	elif microfone.leitura.hora != _ultima_hora:
-		_ultima_hora = microfone.leitura.hora
-		regras.ler(_ultima_hora, microfone.leitura.hz, microfone.leitura.duas)
+	else:
+		_leu(microfone.leitura)
+
+
+func _leu(leitura: Dictionary) -> void:
+	if _pronto == null and microfone.estado == Microfone.Estado.OUVINDO and leitura.hora != _ultima_hora:
+		_ultima_hora = leitura.hora
+		regras.ler(_ultima_hora, leitura.hz, leitura.duas)
 
 
 func _mostrar(delta: float) -> void:
