@@ -8,6 +8,7 @@ signal terminou
 
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
+const Escolhas := preload("res://desenho/escolhas.gd")
 const Violinista := preload("res://violinista/violinista.gd")
 const Afinador := preload("res://afinador/afinador.gd")
 const Microfone := preload("res://microfone/microfone.gd")
@@ -197,12 +198,7 @@ func _sem_microfone() -> void:
 
 
 func _botao(area: Rect2, nome: String, acao: Callable) -> void:
-	var b := Button.new()
-	b.flat = true
-	b.position = area.position * K
-	b.size = area.size * K
+	var b := Escolhas.botao(nome, Rect2(area.position * K, area.size * K))
 	b.focus_mode = Control.FOCUS_NONE
-	b.accessibility_name = nome
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(acao)
 	add_child(b)

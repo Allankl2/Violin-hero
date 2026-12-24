@@ -14,7 +14,7 @@ const Opcoes := preload("res://jogo/opcoes.gd")
 
 const QUADRO := Vector2(1920, 1080)
 
-
+var _opcoes := Opcoes.new()
 var _tela: Control
 var _lados := Node2D.new()
 
@@ -43,15 +43,17 @@ func _abrir(qual: String) -> void:
 		tela.terminou.connect(abrir_menu.bind("jogar"))
 	elif qual == "jogar":
 		var tela := EscolhaDaMusica.instantiate()
+		tela.ultima = _opcoes.ultima_musica()
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
 		tela.escolheu.connect(_tocar)
 
 
 func _tocar(pasta_da_musica: String) -> void:
+	_opcoes.guardar_ultima_musica(pasta_da_musica.get_file())
 	var tela := TelaDeTocar.instantiate()
 	tela.pasta_da_musica = pasta_da_musica
-	tela.placar.susto = Opcoes.new().susto()
+	tela.placar.susto = _opcoes.susto()
 	_trocar(tela)
 	tela.saiu.connect(abrir_menu.bind("jogar"))
 	tela.acabou.connect(_acabou.bind(tela))
@@ -72,6 +74,9 @@ func _acabou(porcentagem: int, tocada: Control) -> void:
 
 func _trocar(nova: Control) -> void:
 	if _tela:
+		# Sai ja da arvore: ate o fim do quadro ela ainda ouviria outro Enter, e o microfone
+		# dela desligaria o da tela nova.
+		remove_child(_tela)
 		_tela.queue_free()
 	_tela = nova
 	add_child(nova)
@@ -90,6 +95,9 @@ func _centralizar() -> void:
 func _escurecer_os_lados() -> void:
 	var fundo: Sprite2D = _tela.get_node("fundo").get_child(0)
 	var cor: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
+	# Em cima e embaixo o cenario acaba no quadro, e so uma luz ou outra passa dele.
+	for y in [-QUADRO.y, QUADRO.y]:
+		_lados.draw_rect(Rect2(-QUADRO.x, y, QUADRO.x * 3, QUADRO.y), cor)
 	for lado in [[0.0, fundo.position.x], [QUADRO.x, fundo.position.x + fundo.texture.get_width()]]:
 		var beira: float = lado[0]
 		var fim: float = lado[1]
