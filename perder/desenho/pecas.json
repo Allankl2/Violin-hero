@@ -1,0 +1,72 @@
+{
+ "mancha": [
+  {
+   "imagem": "mancha",
+   "x": 8,
+   "y": -86
+  }
+ ],
+ "botoes": [
+  {
+   "imagem": "botoes",
+   "x": 429,
+   "y": 561
+  }
+ ],
+ "teclas": [
+  {
+   "imagem": "teclas",
+   "x": 654,
+   "y": 980
+  }
+ ],
+ "anel_grande": [
+  {
+   "imagem": "anel_grande",
+   "x": 405,
+   "y": 537
+  }
+ ],
+ "anel_menor": [
+  {
+   "imagem": "anel_menor",
+   "x": 405,
+   "y": 778
+  }
+ ],
+ "pano": [
+  {
+   "imagem": "pano",
+   "x": -92,
+   "y": -28
+  }
+ ],
+ "sanefa": [
+  {
+   "imagem": "sanefa",
+   "x": -214,
+   "y": -5
+  }
+ ],
+ "sorrindo_jane": [
+  {
+   "imagem": "sorrindo_jane",
+   "x": 87,
+   "y": 24
+  }
+ ],
+ "sorrindo_beethoven": [
+  {
+   "imagem": "sorrindo_beethoven",
+   "x": 26,
+   "y": 48
+  }
+ ],
+ "sorrindo_jacques": [
+  {
+   "imagem": "sorrindo_jacques",
+   "x": 74,
+   "y": 135
+  }
+ ]
+}

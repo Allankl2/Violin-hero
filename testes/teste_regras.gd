@@ -82,9 +82,10 @@ func teste_relogio_para_na_pausa(c: Conferidor) -> void:
 	c.perto(r.segundo(172.0), 12.5, 1e-6, "diferenca grande, de uma vez")
 
 
-func _abrir(raiz: Window) -> Tela:
+func _abrir(raiz: Window, susto := Susto.COMPLETO) -> Tela:
 	var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
 	tela.microfone = Microfone.new()
+	tela.placar.susto = susto
 	raiz.add_child(tela)
 	tela.set_process(false)
 	return tela
@@ -121,20 +122,22 @@ func na_arvore_pausa_congela_tudo(c: Conferidor, raiz: Window) -> void:
 	_fechar(tela)
 
 
-## Hoje a musica segue depois de perder, ate as telas existirem. Ligado, ela para na hora.
-func na_arvore_perder_para_a_musica(c: Conferidor, raiz: Window) -> void:
+## Uma vez so, com a porcentagem. Ninguem julga mais nada, e a musica nao "chega ao fim".
+func na_arvore_perder_para_de_julgar(c: Conferidor, raiz: Window) -> void:
 	for susto in Susto.values():
-		for para in [false, true]:
-			var tela := _abrir(raiz)
-			tela.placar.susto = susto
-			tela.para_ao_perder = para
-			var avisos := []
-			tela.perdeu.connect(func(fim: Fim, porcentagem: int): avisos.append([fim, porcentagem]))
-			tela.comecar()
-			tela._julgou(0, Estado.ACERTOU)
-			for i in range(1, 30):
-				tela._julgou(i, Estado.ERROU)
-			c.igual(avisos, [[Fim.BOTE if susto == Susto.COMPLETO else Fim.CORTINA, 2]], "avisa uma vez, com a porcentagem")
-			c.igual(tela._som.playing, not para, "a musica")
-			c.igual(tela.placar.julgadas < 30, para, "para de julgar")
-			_fechar(tela)
+		var tela := _abrir(raiz, susto)
+		var avisos := []
+		tela.perdeu.connect(func(fim: Fim, porcentagem: int): avisos.append([fim, porcentagem]))
+		tela.acabou.connect(func(_p: int): avisos.append("acabou"))
+		tela.comecar()
+		tela._julgou(0, Estado.ACERTOU)
+		for i in range(1, 30):
+			tela._julgou(i, Estado.ERROU)
+		c.igual(tela._som.playing, susto != Susto.COMPLETO, "no bote a musica corta, na cortina ela ainda segue")
+		var julgadas := tela.placar.julgadas
+		c.certo(julgadas < 30, "para de julgar")
+		for i in 60:
+			tela._process(0.1)
+		c.igual(avisos, [[Fim.BOTE if susto == Susto.COMPLETO else Fim.CORTINA, 2]], "avisa uma vez")
+		c.igual([tela.placar.julgadas, tela._som.playing], [julgadas, false], "no fim, silencio")
+		_fechar(tela)

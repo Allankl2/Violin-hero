@@ -81,20 +81,18 @@ func _tocar(pasta_da_musica: String) -> void:
 	tela.com_nome = _opcoes.nota() == Opcoes.Nota.NOME
 	_trocar(tela)
 	tela.saiu.connect(abrir_menu.bind("jogar"))
-	tela.acabou.connect(_acabou.bind(tela))
+	tela.de_novo.connect(_tocar.bind(pasta_da_musica))
+	tela.acabou.connect(_acabou.bind(pasta_da_musica))
 	tela.comecar()
 
 
-## Quem perdeu no meio volta ao menu, ate as telas de perder existirem.
-func _acabou(porcentagem: int, tocada: Control) -> void:
-	if tocada.ja_perdeu:
-		abrir_menu("jogar")
-		return
+## Chegou ao fim sem perder.
+func _acabou(porcentagem: int, pasta_da_musica: String) -> void:
 	var tela := MusicaCompleta.instantiate()
 	tela.porcentagem = porcentagem
 	_trocar(tela)
 	tela.saiu.connect(abrir_menu.bind("jogar"))
-	tela.de_novo.connect(_tocar.bind(tocada.pasta_da_musica))
+	tela.de_novo.connect(_tocar.bind(pasta_da_musica))
 
 
 func _trocar(nova: Control) -> void:

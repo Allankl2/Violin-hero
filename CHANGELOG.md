@@ -22,7 +22,8 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Quando o microfone padrão do Windows não abre, o jogo diz isso e o que fazer, separa falta de permissão de aparelho ocupado, e volta sozinho.
 - Qual microfone: a lista do computador, com uma barra que mexe na hora e o que fazer quando não chega som.
 - Microfone que demora a mandar o primeiro som, num computador lento, não é mais dado como desligado nem como mudo.
-- Regras prontas, ainda sem tela: perder em cada nível de susto e pausa que congela tudo.
+- Perder: no susto completo, o bote e a tela final com a mancha. Nos outros dois, a cortina fecha enquanto a música some. A porcentagem, tentar de novo e Menu vêm em seguida.
+- Regra pronta, ainda sem tela: pausa que congela tudo.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
 - Afinador: cliques rápidos em Pular voltam a pular uma corda cada um.

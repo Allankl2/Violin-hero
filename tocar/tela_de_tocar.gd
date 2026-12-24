@@ -1,12 +1,15 @@
 extends Control
 ## Tela de tocar: a partitura corre com a musica, o microfone julga cada nota, e a
-## plateia e quem esta no trono reagem. Esc volta ao menu.
+## plateia e quem esta no trono reagem. Esc volta ao menu. Quando a barra da plateia chega a
+## zero, a musica acaba ali: o bote ou a cortina, e depois a porcentagem com os botoes.
 
 signal saiu
 ## A musica chegou ao fim.
 signal acabou(porcentagem: int)
 ## A barra da plateia chegou a zero. fim = bote ou cortina, pelo susto escolhido.
 signal perdeu(fim: Placar.Fim, porcentagem: int)
+## Pediu a mesma musica outra vez, depois de perder.
+signal de_novo
 
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
@@ -16,7 +19,10 @@ const Placar := preload("res://tocar/placar.gd")
 const Partitura := preload("res://tocar/partitura.gd")
 const RelogioDaMusica := preload("res://tocar/relogio_da_musica.gd")
 const Microfone := preload("res://microfone/microfone.gd")
+const Bote := preload("res://perder/bote.gd")
+const Cortina := preload("res://perder/cortina.gd")
 const Margens := preload("res://ajustes/margens.gd")
+const Susto := Placar.Susto
 const Estado := Juiz.Estado
 const Plateia := Placar.Plateia
 
@@ -41,6 +47,7 @@ const CABECAS := [
 	["b", [535.4, 76, 0.080, 0.70], [633.9, 104, 0.20, 1.0], [620.8, 96, 0.40, 1.0]],
 	["c", [436.8, 76, 0.075, 0.60], [750.6, 106, 0.20, 1.0], [760.5, 92, 0.42, 1.0]],
 ]
+const CARAS: PackedStringArray = ["trono_ouvindo", "trono_gostou", "trono_nao_gostou", "trono_quase"]
 ## Luz vermelha do palco em cada nivel.
 const LUZ_A := [0.10, 0.42, 0.66]
 const LUZ_B := [0.0, 0.40, 1.0]
@@ -64,13 +71,13 @@ var musica: Musica
 var microfone: Microfone
 var juiz: Juiz
 var placar := Placar.new()
-## Falso ate as telas de perder existirem: a musica segue mesmo com a barra em zero.
-var para_ao_perder := false
 ## A barra ja chegou a zero nesta musica.
 var ja_perdeu := false
 
 var _pecas := {}
 var _cabecas: Array[Node2D] = []
+## A partitura e o painel, que saem juntos quando a cortina fecha.
+var _frente := Node2D.new()
 var _partitura := Partitura.new()
 var _bolinhas: Array[Node2D] = []
 var _barras := Node2D.new()
@@ -89,6 +96,10 @@ var _cara_desde := -10.0
 var _erros_seguidos := 0
 var _fim := false
 var _na_tela := -INF
+## Um dos dois, pelo susto escolhido. Fica pronto antes da musica, para nao travar na hora.
+var _bote: Bote
+var _cortina: Cortina
+var _perdeu_ha := 0.0
 
 
 static func _letra(x: float, y: float, tamanho: float) -> Node2D:
@@ -115,18 +126,18 @@ func _ready() -> void:
 	_partitura.musica = musica
 	_partitura.estados = juiz.estados
 	_partitura.com_nome = com_nome
-	add_child(_partitura)
+	_preparar_o_fim()
+	_frente.add_child(_partitura)
 	for c in NOMES:
-		_por("agora_" + c)
-		_por("depois_" + c)
-		_por("seta_" + c)
+		for p in ["agora_", "depois_", "seta_"]:
+			_por(p + c, p + c, _frente)
 	for p in ["depois_nenhuma", "caixas", "aviso_acertou", "aviso_errou", "aviso_segure", "aviso_agudo", "aviso_grave", "aviso_soltou"]:
-		_por(p)
+		_por(p, p, _frente)
 	for i in 4:
 		_bolinhas.append(Pecas.criar(PASTA, "bolinha"))
-		add_child(_bolinhas[i])
+		_frente.add_child(_bolinhas[i])
 	for no in [_vezes, _pontos, _seguidas, _barras]:
-		add_child(no)
+		_frente.add_child(no)
 	_barras.draw.connect(_desenhar_barras)
 	_nivel = placar.perto()
 	_som.stream = musica.som
@@ -160,6 +171,9 @@ func continuar() -> void:
 
 
 func _process(delta: float) -> void:
+	if ja_perdeu:
+		_seguir_o_fim(delta)
+		return
 	if _relogio.pausado or _fim:
 		return
 	if not _som.playing:
@@ -169,9 +183,15 @@ func _process(delta: float) -> void:
 		return
 	_relogio.acertar(_agora(), _hora_do_som(), delta)
 	_ouvir()
+	if ja_perdeu:
+		return
 	_nivel = move_toward(_nivel, placar.perto(), delta / TROCA_DE_NIVEL_S)
-	# O que sai na caixa agora saiu do jogo um pouco antes. Esse tempo oscila, e a tela espera
-	# em vez de recuar.
+	_mostrar_agora()
+
+
+## O que sai na caixa agora saiu do jogo um pouco antes. Esse tempo oscila, e a tela espera em
+## vez de recuar.
+func _mostrar_agora() -> void:
 	var segundo := _relogio.segundo(_agora()) - AudioServer.get_output_latency()
 	_na_tela = sem_recuar(_na_tela, segundo)
 	mostrar(_na_tela)
@@ -229,11 +249,71 @@ func _julgou(qual: int, estado: Estado) -> void:
 	elif estado == Estado.ACERTOU and (longa or placar.seguidas == 4 or (placar.seguidas > 4 and (placar.seguidas - 4) % 8 == 0)):
 		_reagir("trono_gostou")
 	if placar.perdeu() and not ja_perdeu:
-		ja_perdeu = true
-		if para_ao_perder:
-			_fim = true
-			_som.stop()
-		perdeu.emit(placar.fim(), placar.porcentagem(musica.notas.size()))
+		_perder()
+
+
+## O fim de quem perde, escondido, por cima do que ja esta na tela.
+func _preparar_o_fim() -> void:
+	if placar.susto == Susto.COMPLETO:
+		_bote = Bote.new(musica.trono)
+	else:
+		_cortina = Cortina.new()
+		add_child(_cortina.vazio)
+	add_child(_frente)
+	var cena: Node2D = _bote if _bote else _cortina
+	add_child(cena)
+	cena.fim.saiu.connect(saiu.emit)
+	cena.fim.de_novo.connect(de_novo.emit)
+
+
+func _perder() -> void:
+	ja_perdeu = true
+	_fim = true
+	var porcentagem := placar.porcentagem(musica.notas.size())
+	# O erro que acabou com a musica tambem aparece no painel.
+	mostrar(musica.comeco_s + _partitura.batida * musica.batida_s())
+	if _bote:
+		_som.stop()
+		_esvaziar_o_trono()
+		_bote.fim.dizer(porcentagem)
+	else:
+		_cortina.fim.dizer(porcentagem)
+	_seguir_o_fim(0.0)
+	perdeu.emit(placar.fim(), porcentagem)
+
+
+func _seguir_o_fim(delta: float) -> void:
+	_perdeu_ha += delta
+	var cena: Node2D = _bote if _bote else _cortina
+	if _bote:
+		_bote.mostrar(_perdeu_ha)
+	else:
+		_fechar_a_cortina(delta)
+	if _perdeu_ha >= cena.dura and not cena.fim.aberto:
+		cena.fim.abrir()
+		microfone.desligar()
+
+
+## A musica e a partitura seguem ate sumirem, sem julgar mais nada.
+func _fechar_a_cortina(delta: float) -> void:
+	_cortina.mostrar(_perdeu_ha, _pecas.nevoa)
+	_frente.position.y = _cortina.desceu(_perdeu_ha)
+	var volume := _cortina.volume(_perdeu_ha)
+	if not _som.playing:
+		return
+	if volume <= 0.0:
+		_som.stop()
+		return
+	_som.volume_db = Margens.MUSICA_DB + linear_to_db(volume)
+	_relogio.acertar(_agora(), _hora_do_som(), delta)
+	_mostrar_agora()
+
+
+func _esvaziar_o_trono() -> void:
+	for c in CARAS:
+		_pecas[c].visible = c == "trono_quase"
+	for i in range(1, _pecas.trono_quase.get_child_count()):
+		_pecas.trono_quase.get_child(i).hide()
 
 
 func _reagir(cara: String) -> void:
@@ -246,6 +326,8 @@ func _reagir(cara: String) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	if ja_perdeu and _perdeu_ha < (_bote if _bote else _cortina).dura:
+		return
 	if evento.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		saiu.emit()
@@ -286,7 +368,7 @@ func _mostrar_trono() -> void:
 		cara = _cara
 	elif placar.perto() == Plateia.QUASE:
 		cara = "trono_quase"
-	for c in ["trono_ouvindo", "trono_gostou", "trono_nao_gostou", "trono_quase"]:
+	for c in CARAS:
 		_pecas[c].visible = c == cara
 
 
@@ -344,6 +426,6 @@ func _desenhar_barras() -> void:
 		_barras.draw_style_box(caixa, Rect2((Vector2(727.0 + 12.6 * i, 376.0 - alto) + FAIXA) * K, Vector2(9, alto) * K))
 
 
-func _por(peca: String, desenho := peca) -> void:
+func _por(peca: String, desenho := peca, onde: Node = self) -> void:
 	_pecas[peca] = Pecas.criar(PASTA, desenho)
-	add_child(_pecas[peca])
+	onde.add_child(_pecas[peca])
