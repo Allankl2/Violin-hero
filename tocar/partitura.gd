@@ -264,25 +264,20 @@ func _rastros(no: Node2D) -> void:
 		if i == vez:
 			cor = {Estado.TOCANDO: BRANCO, Estado.ERROU: APAGADO, Estado.SOLTOU_CEDO: APAGADO}.get(estados[i], cor)
 		var y := altura(i)
-		_tira(no, de, minf(ROLO, trava), y, 15.0, TINTA)
-		_tira(no, de, minf(ROLO, trava), y, 10.0, cor)
+		_tira(no, de, trava, y, 15.0, TINTA)
+		_tira(no, de, trava, y, 10.0, cor)
 		if trava > LINHA and trava < ROLO:
 			_carimbo(no, "trava", ponto(trava, y), escala(trava), forca(trava))
 
 
-## Pedaco de rastro deitado na pauta, sumindo perto do rolo.
+## Rastro deitado na pauta, em pedacos de 29 contados do fim. Cada pedaco so aparece quando sai
+## inteiro do rolo, e surge por igual, como a nota.
 func _tira(no: Node2D, de: float, ate: float, y: float, meia: float, cor: Color) -> void:
-	var marcas := [de, ate]
-	if de < ROLO - APARECE and ate > ROLO - APARECE:
-		marcas = [de, ROLO - APARECE, ate]
-	for k in marcas.size() - 1:
-		var a: float = marcas[k]
-		var b: float = marcas[k + 1]
-		if b - a < 0.1:
-			continue
-		var ca := Color(cor, forca(a))
-		var cb := Color(cor, forca(b))
-		no.draw_polygon(PackedVector2Array([ponto(a, y - meia), ponto(b, y - meia), ponto(b, y + meia), ponto(a, y + meia)]), PackedColorArray([ca, cb, cb, ca]))
+	while ate > de:
+		var a := maxf(de, ate - 29.0)
+		if ate < ROLO:
+			no.draw_colored_polygon(PackedVector2Array([ponto(a, y - meia), ponto(ate, y - meia), ponto(ate, y + meia), ponto(a, y + meia)]), Color(cor, forca(ate)))
+		ate = a
 
 
 func _hastes(no: Node2D) -> void:

@@ -6,7 +6,7 @@ extends RefCounted
 ## O jogo comeca a ouvir cada nota um pouco antes da linha, enquanto a anterior ainda
 ## soa. Esse resto nao pode valer para a nova, nem como certo nem como desafinado.
 ## Quando a nota se repete, o resto e igual a ela: entao so vale com um toque novo, ou
-## com o som seguindo na mesma forca, como numa arcada so para as duas.
+## com o som que parou de cair, como numa arcada so para as duas.
 
 signal mudou(qual: int, estado: Estado)
 
@@ -29,7 +29,9 @@ var _vizinhas := PackedFloat32Array()  # cents ouvidos perto da nota
 var _vizinhas_s := 0.0
 var _certo_em := 0.0
 var _toque_em := -10.0  # ultimo toque ouvido na altura da nota da vez
-var _forca_db := -120.0  # volume da nota enquanto ela soa
+var _horas := PackedFloat32Array()  # fim do som da nota, depois da linha
+var _volumes := PackedFloat32Array()
+var _toque_firme := false  # o toque na nota repetida foi mesmo do arco
 
 
 ## musica: veja musica.gd
@@ -61,24 +63,26 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 		cents = _sem_a_musica(cents)
 	if absf(cents) > Margens.NOTA_VIZINHA_CENTS:
 		return
+	if _repete() and (tempo >= _comeca[atual] or _tem_toque()):
+		_guardar_volume(tempo, volume_db)
+	var resto := _so_o_resto()
 	if estados[atual] == Estado.TOCANDO:
-		if soando and not (_so_o_resto() and _enfraqueceu(volume_db)):
+		if soando and not (resto and _so_cai()):
 			_certo_em = tempo
-			# Desce devagar: senao acompanharia a corda que so ressoa.
-			_forca_db = maxf(_forca_db - passo * 6.0, lerpf(_forca_db, volume_db, minf(1.0, passo / 0.05)))
 		return
-	if absf(cents) <= Margens.NOTA_CERTA_CENTS:
-		if _so_o_resto() and (tempo < _comeca[atual] or not soando or _enfraqueceu(volume_db)):
+	var afinado := absf(cents) <= Margens.NOTA_CERTA_CENTS
+	# O resto de uma nota desafinada e desafinado: som afinado depois dela e novo.
+	if resto and not (afinado and estados[atual - 1] in [Estado.AGUDO, Estado.GRAVE]):
+		if tempo < _comeca[atual] or not soando or _so_cai():
 			return
+	if afinado:
 		_certo_em = tempo
 		_afinado_s += passo
 	elif tempo < _comeca[atual] + _folga(Margens.NOTA_RESTO_S, 0.2):
 		return
 	_vizinhas.append(cents)
 	_vizinhas_s += passo
-	if _afinado_s >= (Margens.NOTA_SEGUE_S if _so_o_resto() else Margens.NOTA_CONFIRMA_S):
-		if not _so_o_resto():
-			_forca_db = volume_db
+	if _afinado_s >= Margens.NOTA_CONFIRMA_S:
 		_mudar(Estado.TOCANDO)
 	elif _vizinhas_s - _afinado_s >= Margens.NOTA_DESAFINADA_S:
 		_desafinou()
@@ -88,6 +92,8 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 func ouviu_tocar(tempo: float, midi: int) -> void:
 	if not acabou() and absi(midi - _midi[atual]) <= 1:
 		_toque_em = tempo
+		_horas.clear()
+		_volumes.clear()
 
 
 ## Anda o tempo mesmo sem som novo.
@@ -123,13 +129,55 @@ func _segurou_pouco() -> bool:
 
 ## Verdadeiro enquanto o som pode ser so a nota anterior, que era igual e ainda ressoa.
 func _so_o_resto() -> bool:
-	if atual == 0 or _midi[atual] != _midi[atual - 1]:
+	return _repete() and not (_toque_firme or _tem_toque() and not _toque_falso())
+
+
+func _repete() -> bool:
+	return atual > 0 and _midi[atual] == _midi[atual - 1] and estados[atual - 1] != Estado.ERROU
+
+
+func _tem_toque() -> bool:
+	return _toque_em >= _comeca[atual] - _antes_da_linha()
+
+
+## A corda ressoando pode parecer um toque: so se sabe pelo que o volume faz depois dele.
+func _toque_falso() -> bool:
+	if _horas.is_empty() or _horas[-1] - _horas[0] < Margens.RESTO_OLHA_MINIMO_S:
 		return false
-	return estados[atual - 1] in [Estado.ACERTOU, Estado.SOLTOU_CEDO] and _toque_em < _comeca[atual] - _antes_da_linha()
+	return _inclinacao() < -Margens.TOQUE_CAI_DB_POR_S
 
 
-func _enfraqueceu(volume_db: float) -> bool:
-	return volume_db < _forca_db - Margens.NOTA_ENFRAQUECE_DB
+func _guardar_volume(tempo: float, volume_db: float) -> void:
+	_horas.append(tempo)
+	_volumes.append(volume_db)
+	if _tem_toque() and volume_db > _volumes[0] + Margens.TOQUE_SOBE_DB:
+		_toque_firme = true
+	while tempo - _horas[0] > Margens.RESTO_OLHA_S:
+		_horas.remove_at(0)
+		_volumes.remove_at(0)
+
+
+## O som so cai, como a corda que ressoa. Enquanto ha pouco som para medir, tambem diz que sim.
+func _so_cai() -> bool:
+	if _horas.size() < 3 or _horas[-1] - _horas[0] < Margens.RESTO_OLHA_MINIMO_S:
+		return true
+	return _inclinacao() < -Margens.RESTO_CAI_DB_POR_S
+
+
+## Quanto o volume sobe ou cai, em dB por segundo: a reta que passa pelos volumes guardados.
+func _inclinacao() -> float:
+	var n := _horas.size()
+	var hora := 0.0
+	var volume := 0.0
+	for i in n:
+		hora += _horas[i] / n
+		volume += _volumes[i] / n
+	var cima := 0.0
+	var baixo := 0.0
+	for i in n:
+		cima += (_horas[i] - hora) * (_volumes[i] - volume)
+		baixo += (_horas[i] - hora) * (_horas[i] - hora)
+	return cima / baixo
 
 
 func _antes_da_linha() -> float:
@@ -153,6 +201,9 @@ func _terminar(estado: Estado) -> void:
 	_afinado_s = 0.0
 	_vizinhas_s = 0.0
 	_vizinhas.clear()
+	_horas.clear()
+	_volumes.clear()
+	_toque_firme = false
 
 
 func _mudar(estado: Estado) -> void:
