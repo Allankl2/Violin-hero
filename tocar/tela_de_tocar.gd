@@ -56,6 +56,8 @@ const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314
 ## A faixa de baixo desce isto em relacao ao quadro antigo do design.
 const FAIXA := Vector2(0, 84)
 
+## Escreve o nome da nota no lugar do numero do dedo.
+var com_nome := false
 var pasta_da_musica := "res://musicas/estrelinha"
 var musica: Musica
 var microfone: Microfone
@@ -109,6 +111,7 @@ func _ready() -> void:
 		_por("trono_" + p, "trono_%s_%s" % [musica.trono, p])
 	_partitura.musica = musica
 	_partitura.estados = juiz.estados
+	_partitura.com_nome = com_nome
 	add_child(_partitura)
 	for c in NOMES:
 		_por("agora_" + c)
@@ -298,21 +301,14 @@ func _mostrar_faixa() -> void:
 			var onde: Array = BOLINHAS[faltam][b]
 			_bolinhas[b].position = (Vector2(onde[0], onde[1]) + FAIXA - Partitura.ORIGEM) * K
 	var aviso := ""
-	if vez >= 0:
+	var estado := _partitura.rapida.palavra()
+	if estado == Estado.VEM and vez >= 0:
 		var mostra := vez - 1 if _partitura.espera_ouvir(vez) else vez
-		match juiz.estados[mostra]:
-			Estado.TOCANDO:
+		if not _partitura.falhou_rapido(mostra):
+			estado = juiz.estados[mostra]
+			if estado == Estado.TOCANDO:
 				aviso = "segure" if notas[mostra].dura > 1.0 else "acertou"
-			Estado.ACERTOU:
-				aviso = "acertou"
-			Estado.AGUDO:
-				aviso = "agudo"
-			Estado.GRAVE:
-				aviso = "grave"
-			Estado.SOLTOU_CEDO:
-				aviso = "soltou"
-			Estado.ERROU:
-				aviso = "errou"
+	aviso = {Estado.ACERTOU: "acertou", Estado.AGUDO: "agudo", Estado.GRAVE: "grave", Estado.SOLTOU_CEDO: "soltou", Estado.ERROU: "errou"}.get(estado, aviso)
 	for a in ["acertou", "errou", "segure", "agudo", "grave", "soltou"]:
 		_pecas["aviso_" + a].visible = a == aviso
 	_vezes.texto = "×%d" % placar.vezes()

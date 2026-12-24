@@ -2005,5 +2005,173 @@
    "x": 1530,
    "y": 848
   }
+ ],
+ "rapida_nota_cinza_numero": [
+  {
+   "imagem": "rapida_nota_cinza_numero",
+   "x": 815,
+   "y": 382
+  }
+ ],
+ "rapida_nota_cinza_nome": [
+  {
+   "imagem": "rapida_nota_cinza_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "rapida_triangulo": [
+  {
+   "imagem": "rapida_triangulo",
+   "x": 825,
+   "y": 381
+  }
+ ],
+ "rapida_solta_cedo": [
+  {
+   "imagem": "rapida_solta_cedo",
+   "x": 816,
+   "y": 402
+  }
+ ],
+ "nota_sol_cheia_nome": [
+  {
+   "imagem": "nota_sol_cheia_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_sol_aberta_nome": [
+  {
+   "imagem": "nota_sol_aberta_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_sol_ponto_nome": [
+  {
+   "imagem": "nota_sol_ponto_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_re_cheia_nome": [
+  {
+   "imagem": "nota_re_cheia_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_re_aberta_nome": [
+  {
+   "imagem": "nota_re_aberta_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_re_ponto_nome": [
+  {
+   "imagem": "nota_re_ponto_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_la_cheia_nome": [
+  {
+   "imagem": "nota_la_cheia_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_la_aberta_nome": [
+  {
+   "imagem": "nota_la_aberta_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_la_ponto_nome": [
+  {
+   "imagem": "nota_la_ponto_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_mi_cheia_nome": [
+  {
+   "imagem": "nota_mi_cheia_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_mi_aberta_nome": [
+  {
+   "imagem": "nota_mi_aberta_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "nota_mi_ponto_nome": [
+  {
+   "imagem": "nota_mi_ponto_nome",
+   "x": 798,
+   "y": 376
+  }
+ ],
+ "haste_cima_nome": [
+  {
+   "imagem": "haste_cima_nome",
+   "x": 984,
+   "y": 169
+  }
+ ],
+ "com_sol_haste_cima_nome": [
+  {
+   "imagem": "com_sol_haste_cima_nome",
+   "x": 973,
+   "y": 227
+  }
+ ],
+ "com_sol_haste_cima_bandeirinha_nome": [
+  {
+   "imagem": "com_sol_haste_cima_bandeirinha_nome",
+   "x": 973,
+   "y": 227
+  }
+ ],
+ "haste_baixo_nome": [
+  {
+   "imagem": "haste_baixo_nome",
+   "x": 804,
+   "y": 449
+  }
+ ],
+ "com_sol_haste_baixo_nome": [
+  {
+   "imagem": "com_sol_haste_baixo_nome",
+   "x": 819,
+   "y": 450
+  }
+ ],
+ "com_sol_haste_baixo_bandeirinha_nome": [
+  {
+   "imagem": "com_sol_haste_baixo_bandeirinha_nome",
+   "x": 819,
+   "y": 418
+  }
+ ],
+ "erro_anel_nome": [
+  {
+   "imagem": "erro_anel_nome",
+   "x": 788,
+   "y": 366
+  }
+ ],
+ "lugar_certo_nome": [
+  {
+   "imagem": "lugar_certo_nome",
+   "x": 806,
+   "y": 384
+  }
  ]
 }

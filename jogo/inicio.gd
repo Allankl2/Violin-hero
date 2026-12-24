@@ -44,7 +44,9 @@ func _abrir(qual: String) -> void:
 		tela.terminou.connect(abrir_menu.bind("jogar"))
 	elif qual == "jogar":
 		var tela := TelaDeTocar.instantiate()
-		tela.placar.susto = Opcoes.new().susto()
+		var opcoes := Opcoes.new()
+		tela.placar.susto = opcoes.susto()
+		tela.com_nome = opcoes.nota() == Opcoes.Nota.NOME
 		for a in OS.get_cmdline_user_args():
 			var pasta := "res://musicas/" + a.trim_prefix(TROCA_A_MUSICA)
 			if a.begins_with(TROCA_A_MUSICA) and ResourceLoader.exists("%s/%s.json" % [pasta, pasta.get_file()]):
