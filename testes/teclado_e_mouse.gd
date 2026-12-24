@@ -18,12 +18,14 @@ static func mouse(raiz: Window, onde: Vector2) -> void:
 	raiz.push_input(e, true)
 
 
-static func clique(raiz: Window, onde: Vector2) -> void:
+## O duplo e o segundo clique do clique duplo, do jeito que o sistema manda.
+static func clique(raiz: Window, onde: Vector2, duplo := false) -> void:
 	mouse(raiz, onde)
 	for apertado in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
 		e.pressed = apertado
+		e.double_click = duplo and apertado
 		e.position = onde
 		e.global_position = onde
 		raiz.push_input(e, true)

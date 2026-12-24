@@ -28,6 +28,11 @@ func susto() -> Susto:
 	return maxi(0, SUSTOS.find(_valor("susto"))) as Susto
 
 
+## Pasta da ultima musica tocada, ou vazio.
+func ultima_musica() -> String:
+	return _valor("ultima_musica")
+
+
 ## Falso ate a pessoa escolher, para o jogo poder perguntar antes da primeira musica.
 func escolheu_a_nota() -> bool:
 	return _valor("nota") in NOTAS
@@ -43,6 +48,10 @@ func guardar_nota(qual: Nota) -> Error:
 
 func guardar_susto(qual: Susto) -> Error:
 	return _guardar("susto", SUSTOS[qual])
+
+
+func guardar_ultima_musica(pasta: String) -> Error:
+	return _guardar("ultima_musica", pasta)
 
 
 func _valor(chave: String) -> String:
