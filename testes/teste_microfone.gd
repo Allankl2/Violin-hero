@@ -567,6 +567,33 @@ func teste_som_em_blocos_grandes(c: Conferidor) -> void:
 		_acabar(m)
 
 
+## Depois de uma falta, chega primeiro um pedacinho, e o resto logo depois. O resto e som bom.
+func teste_som_em_duas_partes(c: Conferidor) -> void:
+	for atraso in [0.02, 0.2]:
+		var m := _novo("duas_partes")
+		m.ligar()
+		var horas := []
+		m.leu.connect(func(l: Dictionary): horas.append(l.hora))
+		m.entrada.passar(1.5, _barulho(1.5))
+		var reconhecedor := m._reconhecedor
+		m.entrada.passar(0.34)
+		_entregar(m, _barulho(0.01))
+		OS.delay_msec(100)
+		m.entrada.passar(atraso)
+		_entregar(m, _barulho(0.33 + atraso))
+		OS.delay_msec(100)
+		m.entrada.passar(0.2, _barulho(0.2))
+		m._process(0.016)
+		c.igual(m._reconhecedor, reconhecedor, "%.2f s depois: nada foi jogado fora" % atraso)
+		horas.sort()
+		var maior := 0.0
+		for i in range(1, horas.size()):
+			maior = maxf(maior, horas[i] - horas[i - 1])
+		c.certo(maior < 0.03, "todas as leituras: o maior buraco foi de %.3f s" % maior)
+		c.perto(m.leitura.hora, m.entrada.agora_us() / 1e6, 0.06, "e a hora e a de agora")
+		_acabar(m)
+
+
 ## O Godot pode dizer que tem som e devolver um bloco vazio, se o microfone troca bem na hora.
 func teste_bloco_vazio(c: Conferidor) -> void:
 	var m := _novo("vazio")

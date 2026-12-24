@@ -8,6 +8,7 @@ const Escolha := preload("res://escolha_da_musica/escolha_da_musica.gd")
 const Completa := preload("res://musica_completa/musica_completa.gd")
 const Tocar := preload("res://tocar/tela_de_tocar.gd")
 const Menu := preload("res://menu/menu.gd")
+const Trava := preload("res://desenho/trava_de_clique.gd")
 const Opcoes := preload("res://jogo/opcoes.gd")
 const ARQUIVO := "user://teste_escolha.cfg"
 
@@ -111,7 +112,18 @@ func na_arvore_a_tela_velha_sai_na_hora(c: Conferidor, raiz: Window) -> void:
 	_sair_da_musica(raiz)
 	c.certo(not tocar.is_inside_tree(), "depois de sair a musica nao chega a acabar")
 	c.certo(jogo._tela is Menu, "e volta ao menu")
+	Teclado.tecla(raiz, KEY_ENTER)
+	c.certo(jogo._tela is Menu, "outro Enter logo em seguida nao abre a escolha")
+	_soltar_o_enter(jogo)
+	Teclado.tecla(raiz, KEY_ENTER)
+	c.certo(jogo._tela is Escolha, "depois de um instante, abre")
 	jogo.free()
+
+
+func _soltar_o_enter(jogo: Node) -> void:
+	for filho in jogo._tela.get_children():
+		if filho is Trava:
+			filho.aberta_ha = Trava.S
 
 
 func na_arvore_a_escolha_abre_na_ultima_tocada(c: Conferidor, raiz: Window) -> void:
@@ -125,6 +137,7 @@ func na_arvore_a_escolha_abre_na_ultima_tocada(c: Conferidor, raiz: Window) -> v
 	Teclado.tecla(raiz, KEY_RIGHT)
 	Teclado.tecla(raiz, KEY_ENTER)
 	_sair_da_musica(raiz)
+	_soltar_o_enter(jogo)
 	Teclado.tecla(raiz, KEY_ENTER)
 	c.igual(jogo._tela._escolhas.escolhido(), 1, "a que foi tocada")
 	jogo.free()

@@ -39,6 +39,9 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Pausar logo depois de tocar não estraga mais a nota: o som que ainda estava a caminho conta, no segundo em que foi tocado.
 - Som que chega aos solavancos não faz mais o jogo errar nota certa: todas as leituras contam, e não só a última de cada bloco. Vale também no Afinador.
 - Trocar de microfone bem na hora de uma leitura não congela mais o jogo.
+- Som que falta por um instante e chega em duas partes não é mais jogado fora.
+- Pausar logo depois de uma nota não a transforma em erro: se ela ainda não tinha resultado, a música volta nela.
+- Dois Enter rápidos em Menu, ao sair da música, não abrem mais a escolha da música.
 - Som do microfone que falha por instantes, como num fone sem fio, não atrasa mais o julgamento das notas seguintes.
 - Tela de tocar: a bola da nota e o que a cerca ficam 26% menores, e o número ou nome 14%. A partitura e a velocidade são as mesmas.
 - Afinador novo: abre perguntando a corda, mostra sempre a frequência ouvida ao lado da certa, diz quanto falta e se gira a cravelha ou o microafinador. Não manda girar quando o som pode ser de outra corda ou de duas juntas, nem quando o número para de andar. O botão Pular saiu.

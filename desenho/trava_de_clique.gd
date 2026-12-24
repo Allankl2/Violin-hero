@@ -5,6 +5,8 @@ extends Node
 const S := 0.3
 
 var aberta_ha := 0.0
+## Segura tambem o Enter, para o segundo de dois rapidos nao abrir outra coisa.
+var segura_enter := false
 
 
 func _process(delta: float) -> void:
@@ -13,5 +15,5 @@ func _process(delta: float) -> void:
 
 
 func _input(evento: InputEvent) -> void:
-	if evento is InputEventMouse and aberta_ha < S:
+	if aberta_ha < S and (evento is InputEventMouse or segura_enter and evento.is_action("ui_accept")):
 		get_viewport().set_input_as_handled()

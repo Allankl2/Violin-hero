@@ -13,6 +13,7 @@ const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
 const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
 const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
+const TravaDeClique := preload("res://desenho/trava_de_clique.gd")
 const ProvaDoMicrofone := preload("res://microfone/prova.gd")
 
 const QUADRO := Vector2(1920, 1080)
@@ -38,6 +39,14 @@ func abrir_menu(escolhido: String) -> void:
 	_trocar(menu)
 	menu.escolher(escolhido)
 	menu.escolheu.connect(_abrir)
+
+
+## Quem sai da musica com dois Enter rapidos nao abre a escolha sem querer.
+func _voltar_ao_menu() -> void:
+	abrir_menu("jogar")
+	var trava := TravaDeClique.new()
+	trava.segura_enter = true
+	_tela.add_child(trava)
 
 
 func _abrir(qual: String) -> void:
@@ -80,7 +89,7 @@ func _tocar(pasta_da_musica: String) -> void:
 	tela.placar.susto = _opcoes.susto()
 	tela.com_nome = _opcoes.nota() == Opcoes.Nota.NOME
 	_trocar(tela)
-	tela.saiu.connect(abrir_menu.bind("jogar"))
+	tela.saiu.connect(_voltar_ao_menu)
 	tela.de_novo.connect(_tocar.bind(pasta_da_musica))
 	tela.acabou.connect(_acabou.bind(pasta_da_musica))
 	tela.comecar()
@@ -91,7 +100,7 @@ func _acabou(porcentagem: int, pasta_da_musica: String) -> void:
 	var tela := MusicaCompleta.instantiate()
 	tela.porcentagem = porcentagem
 	_trocar(tela)
-	tela.saiu.connect(abrir_menu.bind("jogar"))
+	tela.saiu.connect(_voltar_ao_menu)
 	tela.de_novo.connect(_tocar.bind(pasta_da_musica))
 
 

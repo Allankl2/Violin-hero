@@ -60,9 +60,12 @@ func na_arvore_sem_microfone_a_musica_nao_comeca(c: Conferidor, raiz: Window) ->
 		tela._process(0.016)
 		c.certo(tela._sem_microfone.visible, "abrindo ainda nao e ouvindo")
 		tela.microfone.estado = Liga.OUVINDO
+		var antes := Tela._agora()
 		tela._process(0.016)
 		c.igual([tela._som.playing, tela._sem_microfone.visible, tela._volta.visible], [true, false, false], "volta sozinha, do comeco da musica")
-		c.certo(tela._relogio.segundo(Tela._agora()) < 1.0, "com a contagem dela")
+		# O relogio e o de verdade: num computador ocupado, este teste demora.
+		var agora := Tela._agora()
+		c.certo(tela._relogio.segundo(agora) < agora - antes + 0.1, "com a contagem dela")
 		_fechar(tela)
 
 
@@ -231,7 +234,11 @@ func na_arvore_volta_na_nota_certa(c: Conferidor, raiz: Window) -> void:
 	var b: float = tela.musica.batida_s()
 	for caso in [[6.0, 6], [6.5, 6], [tela.musica.solta_em(6) + 0.01, 7], [7.0, 6], [8.0, 7], [46.5, 41], [47.99, -1]]:
 		tela._volta_em = tela.musica.comeco_s + caso[0] * b
+		tela.juiz.atual = caso[1] if caso[1] >= 0 else tela.musica.notas.size()
 		c.igual(tela._nota_da_volta(), caso[1], "parou no tempo %.2f" % caso[0])
+		if caso[1] > 0:
+			tela.juiz.atual = caso[1] - 1
+			c.igual(tela._nota_da_volta(), caso[1] - 1, "tempo %.2f: a de antes ainda sem resultado" % caso[0])
 	_fechar(tela)
 
 

@@ -81,6 +81,30 @@ func na_arvore_onde_a_pausa_caiu(c: Conferidor, raiz: Window) -> void:
 	_fechar(tela)
 
 
+## A nota acabou no desenho, mas o juiz ainda esperava o fim do som dela. Sem o resto do som, ela
+## volta, em vez de virar erro.
+func na_arvore_nota_sem_resultado_volta(c: Conferidor, raiz: Window) -> void:
+	for cai in [false, true]:
+		var tela := _no_meio(raiz, 0.0)
+		for i in 6:
+			_acertar(tela, i)
+		var antes := tela.placar.guardar()
+		_por_no_tempo(tela, tela.musica.solta_em(6) + 0.05)
+		c.igual(tela.juiz.atual, 6, "a sexta ainda sem resultado")
+		_esc(tela)
+		if cai:
+			tela.microfone.estado = Liga.DESCONECTADO
+			tela._process(1.0)
+			tela.microfone.estado = Liga.OUVINDO
+		for i in 5:
+			tela._process(0.1)
+		_esc(tela)
+		c.igual([tela.juiz.atual, tela.placar.guardar(), tela._diz_na_volta], [6, antes, Diz.DE_NOVO], "volta nela, microfone caiu: %s" % cai)
+		_terminar_a_contagem(tela)
+		c.igual(tela.juiz.estados[6], Estado.VEM, "e nao vira erro")
+		_fechar(tela)
+
+
 ## Pausar muitas vezes na mesma nota, tambem na contagem: ela vale uma vez so.
 func na_arvore_a_nota_vale_uma_vez(c: Conferidor, raiz: Window) -> void:
 	for estado in [Estado.ACERTOU, Estado.ERROU, Estado.AGUDO]:
