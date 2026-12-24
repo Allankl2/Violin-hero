@@ -175,7 +175,7 @@ func _falar(estado: String, cor: Color, ordem: String, dica: String) -> void:
 ## Se o microfone nao estiver ouvindo, a faixa diz isso no lugar da dica.
 func _sem_microfone() -> void:
 	var curto: String = {
-		Microfone.Estado.SEM_MICROFONE: "Nenhum microfone ligado no computador",
+		Microfone.Estado.SEM_MICROFONE: "Nenhum microfone ligado",
 		Microfone.Estado.NEGADO: "O Windows não liberou o microfone",
 		Microfone.Estado.MUDO: "O microfone está mudo",
 		Microfone.Estado.DESCONECTADO: "O microfone parou de responder",

@@ -83,8 +83,34 @@ func na_arvore_esc_espaco_e_sem_microfone(c: Conferidor, raiz: Window) -> void:
 	c.igual(saidas[0], 1, "Esc sai")
 	tela.microfone.estado = Microfone.Estado.SEM_MICROFONE
 	tela._process(0.016)
-	c.igual(tela._ordem.texto, "Nenhum microfone ligado no computador", "aviso")
+	c.igual(tela._ordem.texto, "Nenhum microfone ligado", "aviso")
 	tela.free()
+
+
+## Nenhuma frase pode passar da borda direita da faixa.
+func na_arvore_frases_cabem_na_faixa(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	for corda in 4:
+		for cents in [-60.0, 60.0, 700.0, 0.0]:
+			tela.regras.recomecar()
+			tela.regras.escolher_corda(corda)
+			_tocar(tela, cents, 0.4)
+			_cabe(c, tela)
+	for problema in Microfone.Estado.values():
+		tela.regras.recomecar()
+		tela.microfone.estado = problema
+		tela._process(0.016)
+		_cabe(c, tela)
+	tela.regras.estado = Estado.TUDO_AFINADO
+	tela.atualizar()
+	_cabe(c, tela)
+	tela.free()
+
+
+func _cabe(c: Conferidor, tela: Tela) -> void:
+	for letra in [tela._ordem, tela._dica]:
+		var largura: float = tela.Letra.FONTE.get_string_size(letra.texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 1000).x * letra.tamanho / 1000.0
+		c.certo(letra.position.x + largura < 815.0 * Tela.K, "nao cabe na faixa: " + letra.texto)
 
 
 func _abrir(raiz: Window) -> Tela:
