@@ -97,3 +97,14 @@ const NOTA_SEGURA_PARTE := 0.6
 const MUSICA_DB := -12.0
 ## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.
 const ATRASO_SEM_MEDIR_S := 0.03
+
+## Medida do atraso tocando junto. A nota da corda solta precisa subir isto em volume,
+const JUNTO_SOBE_DB := 2.5
+## em pelo menos tantas das oito batidas,
+const JUNTO_MINIMO_DE_NOTAS := 5
+## e as notas nao podem se espalhar mais que isto. Acima, a pessoa esta fora do ritmo.
+const JUNTO_ESPALHA_S := 0.07
+## Som tao certo assim enquanto a pessoa so escuta e a batida entrando no microfone.
+const JUNTO_BATIDA_ESPALHA_S := 0.02
+## O ouvido do jogo marca a nota este tempo depois do comeco dela.
+const JUNTO_DEMORA_S := 0.045
