@@ -23,8 +23,9 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Qual microfone: a lista do computador, com uma barra que mexe na hora e o que fazer quando não chega som.
 - Microfone que demora a mandar o primeiro som, num computador lento, não é mais dado como desligado nem como mudo.
 - Perder: no susto completo, o bote e a tela final com a mancha. Nos outros dois, a cortina fecha enquanto a música some. A porcentagem, tentar de novo e Menu vêm em seguida.
+- Sons: o bote com um gritinho, o pano da cortina, nota certa, nota errada e o clique dos botões.
 - Regra pronta, ainda sem tela: pausa que congela tudo.
-- Opções não conta cliques nos primeiros 0,3 s, para o que sobrou da tela anterior não marcar nada.
+- Opções e a lista de microfones não contam cliques nos primeiros 0,3 s, para o que sobrou da tela anterior não marcar nada.
 - Opções mostra o microfone que está ouvindo mesmo, clique duplo na lista usa o microfone, e nomes em outros alfabetos aparecem.
 - Ode à Alegria e Frère Jacques prontas, com Beethoven e o frei Jacques no trono. Abrem pela escolha da música.
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.

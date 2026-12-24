@@ -8,8 +8,15 @@ const FimDaCena := preload("res://perder/fim_da_cena.gd")
 const PASTA := "res://perder/desenho"
 const QUADRO := Vector2(1920, 1080)
 
+const ATRAS_DE_TUDO := -100
+## Menos que isto o Godot nem desenha.
+const QUASE_NADA := 0.01
+
 var dura := 0.0
 var fim: FimDaCena
+## Dura a cena toda, com os tempos dela: cada barulho ja esta no segundo certo do arquivo.
+var som := AudioStreamPlayer.new()
+var _comecou := false
 var _quadros: Dictionary
 var _pontos: Dictionary
 
@@ -20,6 +27,33 @@ func _init(qual: String) -> void:
 	_pontos = tempos.pontos
 	dura = _quadros.dura
 	hide()
+
+
+## A primeira vez de um desenho grande trava a tela. Desenha tudo uma vez ao abrir a musica,
+## atras do cenario e quase transparente.
+func aquecer() -> void:
+	z_index = ATRAS_DE_TUDO
+	modulate.a = QUASE_NADA
+	show()
+	fim.aquecer()
+	for i in 2:
+		await get_tree().process_frame
+	if not _comecou:
+		hide()
+		_como_era()
+
+
+func _como_era() -> void:
+	z_index = 0
+	modulate.a = 1.0
+	fim.hide()
+
+
+func _surgir() -> void:
+	_comecou = true
+	_como_era()
+	show()
+	som.play()
 
 
 ## Uma peca que cresce na tela: o ponto de encaixe dela fica na origem do no, e a imagem tem o

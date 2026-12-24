@@ -7,6 +7,7 @@ signal saiu
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
 const Escolhas := preload("res://desenho/escolhas.gd")
+const TravaDeClique := preload("res://desenho/trava_de_clique.gd")
 const Barra := preload("res://opcoes/barra_de_som.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Entrada := preload("res://microfone/entrada_do_computador.gd")
@@ -83,6 +84,7 @@ var _barra := Barra.criar(10, 1346.7, 52.3, 38.7, 414.0, Vector2(47.7, 159.2))
 var _fantasminhas := {}
 var _areas: Array[Button] = []
 var _area_do_botao: Button
+var _trava := TravaDeClique.new()
 
 
 func _ready() -> void:
@@ -116,6 +118,7 @@ func _ready() -> void:
 	_por_a_lista()
 	_painel = _qual_painel()
 	_mostrar()
+	add_child(_trava)
 
 
 func _process(delta: float) -> void:
