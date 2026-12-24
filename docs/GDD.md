@@ -69,7 +69,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 - A barra da plateia vai de 0 a 100 e começa em 70.
 - As 4 primeiras notas não descontam.
-- Há uma última chance por música: na primeira vez que chegaria a zero, a barra para em 10.
+- Há uma última chance por música: na primeira vez que um erro zeraria a barra, ela fica parada no valor em que estava.
 - Em zero, a pessoa perde. O que acontece depende do nível de susto escolhido em Opções.
 
 | Nível de susto | Plateia | Quando perde |
@@ -78,7 +78,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 | Leve | Chega perto, sem encostar | O palco esvazia, a cortina fecha e aparece a porcentagem |
 | Sem susto | Fica sempre longe | Igual ao leve |
 
-A regra só foi testada em simulação, com erros ao acaso. Quem acerta metade das notas perde em 7% das vezes na Estrelinha, 27% na Ode à Alegria e 1% no Frère Jacques.
+A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das notas perde em 9% das vezes na Estrelinha, 32% na Ode à Alegria e 2% no Frère Jacques. Com a regra antiga, em que a barra parava em 10, eram 7%, 27% e 1%.
 
 ## Afinador
 
