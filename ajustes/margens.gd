@@ -71,9 +71,12 @@ const AFINADO_SEGURA_S := 1.0
 const AFINADOR_PERTO_CENTS := 100.0
 ## Ate esta distancia da altura de outra corda solta, o som e dela.
 const AFINADOR_OUTRA_CENTS := 100.0
-## A partir daqui, 6 semitons, pode ser a corda vizinha: o jogo pergunta antes de mandar
-## girar, porque apertar demais arrebenta. Suposicao do design.
+## A partir daqui, 6 semitons, pode ser a corda vizinha: o jogo manda girar so um pouco, para
+## provar que e ela, porque apertar demais arrebenta. Suposicao do design.
 const AFINADOR_CONFIRMA_CENTS := 600.0
+## Tempo, em segundos, que a tela pode mandar apertar sem a corda andar, somando os saltos para
+## outro som. Suposicao do design, para medir com 8, 10 e 12.
+const AFINADOR_APERTA_NO_MAXIMO_S := 10.0
 
 # --- Tocar a musica ---
 ## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.
