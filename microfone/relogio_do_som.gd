@@ -4,8 +4,16 @@ extends RefCounted
 ## Os blocos chegam aos solavancos, sempre um pouco depois de o som acontecer. O bloco
 ## que chegou com menos demora e o melhor ponto de referencia, entao vale o menor
 ## valor dos ultimos segundos.
+##
+## Quando um pedaco do som se perde, a conta das amostras fica para tras de vez. Se nenhum
+## bloco recente chegou tao cedo quanto antes, foi isso, e so os recentes valem.
 
 const MEMORIA_S := 6.0
+const RECENTE_S := 0.4
+const PERDEU_S := 0.03
+
+## Quantas vezes faltou som. Uma gravacao com um buraco no meio nao serve para medir.
+var buracos := 0
 
 var _taxa: float
 var _amostras := 0
@@ -30,7 +38,20 @@ func chegou(quantas: int, agora_us: int) -> void:
 	_pontos.append(Vector2(som, diferenca))
 	while _pontos[0].x < som - MEMORIA_S:
 		_pontos.pop_front()
+	# Cada ponto guardado e o menor dali em diante.
+	var recente := 0
+	while _pontos[recente].x < som - RECENTE_S:
+		recente += 1
+	if _pontos[recente].y > _pontos[0].y + PERDEU_S:
+		_pontos = _pontos.slice(recente)
+		buracos += 1
 	_diferenca = _pontos[0].y
+
+
+## Um pedaco do som se perdeu agora: o que chegou antes nao serve mais de referencia.
+func faltou_som() -> void:
+	_pontos.clear()
+	buracos += 1
 
 
 func amostras() -> int:

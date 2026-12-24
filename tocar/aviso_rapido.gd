@@ -88,6 +88,12 @@ func tirar() -> void:
 			a.sai = SAI_LOGO_S
 
 
+func limpar() -> void:
+	_notas.clear()
+	_simbolos.clear()
+	calar()
+
+
 ## A palavra tambem sai: outra falha vai dizer a sua na faixa.
 func calar() -> void:
 	_palavra = Estado.VEM
@@ -111,9 +117,7 @@ func mostrar_inteiro() -> void:
 func atualizar(agora: float) -> void:
 	# A musica voltou no tempo: os avisos eram de uma nota que ainda vai ser tocada.
 	if agora < _agora - VOLTOU_S:
-		_notas.clear()
-		_simbolos.clear()
-		_palavra = Estado.VEM
+		limpar()
 	_agora = agora
 	_notas = _notas.filter(_aparece).slice(-2)
 	_simbolos = _simbolos.filter(_aparece)

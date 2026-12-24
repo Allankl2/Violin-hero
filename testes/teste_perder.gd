@@ -225,6 +225,9 @@ func na_arvore_tentar_de_novo_comeca_do_zero(c: Conferidor, raiz: Window) -> voi
 			antes._process(5.0)
 			Teclado.tecla(raiz, KEY_ENTER)
 			var tela: Tocar = jogo._tela
+			# O computador dos testes pode nao ter microfone.
+			tela.microfone.desligar()
+			tela.comecar()
 			c.certo(tela != antes and not antes.is_inside_tree(), "outra tela")
 			c.igual([tela.pasta_da_musica, tela.placar.susto], ["res://musicas/ode_a_alegria", susto], "a mesma musica e o mesmo susto")
 			c.igual([tela.placar.plateia, tela.placar.pontos, tela.placar.usou_a_chance, tela.ja_perdeu], [70, 0, false, false], "do zero")

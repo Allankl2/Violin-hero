@@ -1,0 +1,37 @@
+{
+ "bola": [
+  {
+   "imagem": "bola",
+   "x": 29,
+   "y": 388
+  }
+ ],
+ "faixa": [
+  {
+   "imagem": "faixa",
+   "x": 409,
+   "y": 909
+  }
+ ],
+ "microfone": [
+  {
+   "imagem": "microfone",
+   "x": 588,
+   "y": 936
+  }
+ ],
+ "sem_microfone": [
+  {
+   "imagem": "sem_microfone",
+   "x": 170,
+   "y": 184
+  }
+ ],
+ "menu": [
+  {
+   "imagem": "menu",
+   "x": 682,
+   "y": 905
+  }
+ ]
+}

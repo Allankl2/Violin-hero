@@ -51,6 +51,10 @@ const NIVEL_ATE_DB := -6.0
 const NIVEL_CAI_DB_POR_S := 270.0
 ## Som guardado que passa disso e sobra de quando o microfone foi trocado.
 const SOBRA_S := 0.25
+## Faltando mais som que isto entre um bloco e outro, espera um instante: se ele nao vier
+## junto com o proximo, se perdeu. Falta menor o relogio do som percebe sozinho.
+const FALTA_S := 0.08
+const ESPERA_O_ATRASADO_US := 30_000
 
 var estado := Estado.DESLIGADO
 ## Por que nao abriu, ou por que so chega silencio, quando da para saber.
@@ -86,6 +90,7 @@ var _sem_leitura := leitura
 var _guardado := PackedFloat32Array()
 var _guardar_ate := 0
 var _primeira_guardada := 0
+var _buracos_antes := 0
 var _hora_do_guardado := -1.0
 
 
@@ -214,6 +219,7 @@ func _fechar() -> void:
 		_linha.wait_to_finish()
 		_linha = null
 		entrada.desligar()
+	_primeiro_som_us = 0
 
 
 ## Troca o microfone e lembra da escolha.
@@ -222,6 +228,14 @@ func escolher(nome: String) -> void:
 	_experimentado = ""
 	if estado != Estado.DESLIGADO and _qual_ligar(listar()) != _em_uso:
 		ligar()
+
+
+## Ja abriu, mesmo que so tenha mandado silencio ate agora.
+func abriu() -> bool:
+	_trava.lock()
+	var sim := _primeiro_som_us > 0
+	_trava.unlock()
+	return sim
 
 
 ## Ouve por este microfone sem guardar, para a pessoa ver a barrinha mexer.
@@ -400,6 +414,13 @@ func _ouvir_sem_parar() -> void:
 			continue
 		var agora: int = entrada.agora_us()
 		var bloco: PackedFloat32Array = entrada.ler(n)
+		var faltou := false
+		if (agora - antes) / 1e6 > n / taxa + FALTA_S:
+			OS.delay_usec(ESPERA_O_ATRASADO_US)
+			agora = entrada.agora_us()
+			bloco.append_array(entrada.ler(entrada.disponiveis()))
+			n = bloco.size()
+			faltou = (agora - antes) / 1e6 > n / taxa + FALTA_S
 		# Logo depois de ligar ou trocar, o Godot pode entregar de uma vez o que
 		# sobrou do microfone anterior. Isso nao e som de agora.
 		var sobra := n / taxa > (agora - antes) / 1e6 + SOBRA_S
@@ -409,6 +430,8 @@ func _ouvir_sem_parar() -> void:
 		if sobra:
 			_som_cortado()
 			continue
+		if faltou:
+			_relogio.faltou_som()
 		var pico := 0.0
 		for v in bloco:
 			pico = maxf(pico, absf(v))
@@ -486,7 +509,10 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	}
 	_trava.lock()
 	if _guardado.size() < _guardar_ate:
-		if _guardado.is_empty():
+		# Com um buraco no meio nao serve para medir: comeca outra vez.
+		if _guardado.is_empty() or _buracos_antes != _relogio.buracos:
+			_guardado.clear()
+			_buracos_antes = _relogio.buracos
 			_primeira_guardada = _relogio.amostras() - bloco.size()
 		_guardado.append_array(bloco)
 		_hora_do_guardado = _relogio.hora(_primeira_guardada / _taxa)

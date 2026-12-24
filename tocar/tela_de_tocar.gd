@@ -21,6 +21,8 @@ const RelogioDaMusica := preload("res://tocar/relogio_da_musica.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Bote := preload("res://perder/bote.gd")
 const Cortina := preload("res://perder/cortina.gd")
+const SemMicrofone := preload("res://pausa/sem_microfone.gd")
+const Volta := preload("res://pausa/volta.gd")
 const Margens := preload("res://ajustes/margens.gd")
 const Susto := Placar.Susto
 const Estado := Juiz.Estado
@@ -58,6 +60,17 @@ const SOBE_COM_A_PAUTA := Vector2(0, -38.5)
 ## Quem esta no trono reage por este tempo. Para gostar de novo precisa do descanso; o
 ## erro nao espera, e tira o sorriso na hora.
 const RECUO_S := 0.1
+## Antes de a musica comecar, espera ate isto pelo microfone que esta abrindo.
+const ESPERA_ABRIR_S := 1.0
+## Abrindo por mais que isto e falta de microfone. No meio da musica, que e so uma troca de
+## aparelho, espera menos.
+const LIGANDO_S := 3.0
+const TROCANDO_S := 0.5
+## Sem chegar som por este tempo, o microfone pode ter caido.
+const SURDO_S := 0.3
+## O aparelho mudo pode dar um estalo ao abrir. So depois de uma nota, ou de chegar som por
+## mais que isto, o jogo sabe que ele ouve.
+const ESTALO_S := 2.5
 const REACAO_S := 1.5
 const ENTRE_REACOES_S := 3.0
 const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
@@ -105,6 +118,18 @@ var _na_tela := -INF
 var _bote: Bote
 var _cortina: Cortina
 var _perdeu_ha := 0.0
+## A musica parada por falta de microfone, e a contagem para voltar.
+var _sem_microfone := SemMicrofone.new()
+var _volta := Volta.new()
+## Esperando o microfone abrir, antes de a musica comecar.
+var _espera_abrir := false
+var _ligando_ha := 0.0
+var _ja_ouviu := false
+var _ouvindo_ha := 0.0
+var _volta_em := 0.0
+var _acaba_a_volta := 0.0
+## Como estava tudo antes de cada nota julgada, para desfazer as que a parada estragou.
+var _antes_da_nota := {}
 
 
 ## Feito para soar junto com a musica no volume dela: mais alto, entraria no microfone.
@@ -167,8 +192,16 @@ func _ready() -> void:
 	mostrar(0.0)
 
 
-## Comeca a musica. A pessoa ouve a introducao e quatro cliques antes da melodia.
+## Comeca a musica. A pessoa ouve a introducao e quatro cliques antes da melodia. Se o
+## microfone ainda esta abrindo, espera um instante por ele.
 func comecar() -> void:
+	_espera_abrir = microfone.estado == Microfone.Estado.LIGANDO or _falta_microfone()
+	if not _espera_abrir:
+		_comecar_ja()
+
+
+func _comecar_ja() -> void:
+	_espera_abrir = false
 	_som.play()
 	_comecou = true
 	_relogio.comecar(_agora(), _hora_do_som())
@@ -184,7 +217,11 @@ func pausar() -> void:
 func continuar() -> void:
 	_som.stream_paused = false
 	_relogio.continuar(_agora())
-	# O ultimo erro pode ter chegado com o jogo parado.
+	_perder_se_acabou()
+
+
+## O ultimo erro pode ter chegado com o jogo parado.
+func _perder_se_acabou() -> void:
 	if placar.perdeu() and not ja_perdeu:
 		_perder()
 
@@ -195,9 +232,14 @@ func _process(delta: float) -> void:
 		return
 	if _fim:
 		return
-	if _relogio.pausado:
+	_vigiar_o_microfone(delta)
+	if _espera_abrir:
+		return
+	if _relogio.pausado or _volta.visible:
 		# Ainda chega o que foi tocado antes de parar.
 		_ouvir()
+		if _volta.visible:
+			_contar_a_volta()
 		mostrar(_na_tela)
 		return
 	if not _som.playing:
@@ -207,6 +249,8 @@ func _process(delta: float) -> void:
 		return
 	_relogio.acertar(_agora(), _hora_do_som(), delta)
 	_ouvir()
+	if not _surdo():
+		_perder_se_acabou()
 	if ja_perdeu:
 		return
 	_nivel = move_toward(_nivel, placar.perto(), delta / TROCA_DE_NIVEL_S)
@@ -215,6 +259,127 @@ func _process(delta: float) -> void:
 	var segundo := _relogio.segundo(_agora()) - AudioServer.get_output_latency()
 	_na_tela = sem_recuar(_na_tela, segundo)
 	mostrar(_na_tela)
+
+
+## Silencio nao para a musica: so quando o jogo sabe que o microfone nao abriu ou caiu. Ha
+## microfone que corta todo o som fraco e parece mudo enquanto ninguem toca. Por isso, mudo so
+## conta se a primeira nota inteira passou e nunca chegou som.
+func _falta_microfone() -> bool:
+	match microfone.estado:
+		Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO:
+			return true
+		Microfone.Estado.MUDO:
+			return microfone.causa == Microfone.Entrada.Causa.SEM_PERMISSAO or not _ja_ouviu and _passou_a_primeira()
+		Microfone.Estado.LIGANDO:
+			return not microfone.abriu() and _ligando_ha > (TROCANDO_S if _ja_ouviu else LIGANDO_S)
+	return false
+
+
+func _passou_a_primeira() -> bool:
+	var fim: float = _segundo_da_nota(0) + musica.notas[0].dura * musica.batida_s()
+	return _comecou and _relogio.segundo(_agora() - _atraso()) > fim
+
+
+func _vigiar_o_microfone(delta: float) -> void:
+	if microfone.estado == Microfone.Estado.OUVINDO:
+		_ouvindo_ha += delta
+		_ja_ouviu = _ja_ouviu or _ouvindo_ha > ESTALO_S or microfone.leitura.nota >= 0
+	_ligando_ha = _ligando_ha + delta if microfone.estado == Microfone.Estado.LIGANDO else 0.0
+	if _falta_microfone():
+		if not _sem_microfone.visible:
+			_parar_sem_microfone()
+	elif _sem_microfone.visible:
+		if microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]:
+			_sem_microfone.hide()
+			_voltar_a_ouvir()
+	elif _espera_abrir and (microfone.estado != Microfone.Estado.LIGANDO or _ligando_ha > ESPERA_ABRIR_S):
+		_comecar_ja()
+
+
+func _parar_sem_microfone() -> void:
+	_sem_microfone.mostrar(microfone.causa)
+	if _volta.visible:
+		# Caiu de novo na contagem: a volta segue sendo na mesma nota.
+		_volta.hide()
+		pausar()
+	elif _comecou and not _relogio.pausado:
+		_volta_em = _relogio.segundo(_agora())
+		if not _ja_ouviu and _passou_a_primeira():
+			_volta_em = _segundo_da_nota(0)
+		elif _ultima_leitura > 0.0:
+			# O jogo leva um tempo para notar. Volta para onde ainda ouvia.
+			_volta_em = minf(_volta_em, _relogio.segundo(_ultima_leitura - _atraso()))
+		pausar()
+
+
+func _voltar_a_ouvir() -> void:
+	if not _comecou or _volta_em < _segundo_da_nota(0) - Margens.NOTA_ANTES_S:
+		# Nenhuma nota ainda: comeca do zero, com a contagem da propria musica.
+		_som.stream_paused = false
+		_relogio = RelogioDaMusica.new()
+		_desfazer(0)
+		juiz.retomar(0.0)
+		_na_tela = -INF
+		_comecar_ja()
+		return
+	var qual := _nota_da_volta()
+	if qual < 0:
+		continuar()
+		return
+	_desfazer(qual)
+	if placar.perdeu():
+		# Perdeu antes de o microfone cair.
+		continuar()
+		return
+	_volta_em = _segundo_da_nota(qual)
+	_na_tela = _volta_em
+	_comeca_a_volta()
+
+
+func _segundo_da_nota(qual: int) -> float:
+	return musica.comeco_s + musica.notas[qual].tempo * musica.batida_s()
+
+
+## A nota interrompida, ou a que vem quando a parada caiu entre duas. -1 depois da ultima.
+func _nota_da_volta() -> int:
+	for i in musica.notas.size():
+		if _volta_em < musica.comeco_s + musica.solta_em(i) * musica.batida_s():
+			return i
+	return -1
+
+
+func _desfazer(qual: int) -> void:
+	juiz.refazer(qual)
+	_partitura.voltar_a(qual)
+	var desfeitas := _antes_da_nota.keys().filter(func(i: int) -> bool: return i >= qual)
+	if not desfeitas.is_empty():
+		var antes: Array = _antes_da_nota[desfeitas.min()]
+		placar.voltar_ao_guardado(antes[0])
+		_erros_seguidos = antes[1]
+		for i in desfeitas:
+			_antes_da_nota.erase(i)
+	_cara_ate = -10.0
+
+
+func _comeca_a_volta() -> void:
+	_acaba_a_volta = _agora() + Volta.NUMEROS * musica.batida_s()
+	_volta.mostrar(Volta.NUMEROS)
+
+
+## O arco pode comecar um pouco antes da hora, como em qualquer nota. Por isso o relogio
+## volta a andar antes do som.
+func _contar_a_volta() -> void:
+	var falta := _acaba_a_volta - _agora()
+	_volta.mostrar(falta / musica.batida_s())
+	if _relogio.pausado and falta <= Margens.NOTA_ANTES_S:
+		_relogio.voltar_de(_volta_em - falta)
+		_relogio.continuar(_agora())
+		juiz.retomar(_volta_em - falta)
+	if falta <= 0.0:
+		_volta.hide()
+		_som.stream_paused = false
+		_som.play(_relogio.segundo(_agora()))
+		_perder_se_acabou()
 
 
 ## Um recuo grande e a musica voltando de proposito.
@@ -226,8 +391,9 @@ static func _agora() -> float:
 	return Time.get_ticks_usec() / 1e6
 
 
+## Com a saida de som travada, como na hora em que o microfone abre, a musica tambem nao anda.
 func _hora_do_som() -> float:
-	return _som.get_playback_position() + AudioServer.get_time_since_last_mix()
+	return _som.get_playback_position() + minf(AudioServer.get_time_since_last_mix(), RECUO_S)
 
 
 func _ouvir() -> void:
@@ -242,6 +408,11 @@ func _ouvir() -> void:
 		var hora := _agora() - _atraso()
 		if _relogio.vale(hora):
 			juiz.avancar(_relogio.segundo(hora))
+
+
+## O som parou de chegar agora ha pouco. O microfone pode ter caido, e o jogo ja vai saber.
+func _surdo() -> bool:
+	return microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.LIGANDO] and _ultima_leitura > 0.0 and _agora() - _ultima_leitura > SURDO_S
 
 
 func _aconteceu(evento: Dictionary) -> void:
@@ -259,8 +430,12 @@ func _atraso() -> float:
 func _julgou(qual: int, estado: Estado) -> void:
 	if estado == Estado.TOCANDO or _fim:
 		return
+	# Com o jogo parado, a derrota espera a volta. O que chega depois do ultimo erro nao salva.
+	if placar.perdeu():
+		return
 	if estado in _sons:
 		_sons[estado].play()
+	_antes_da_nota[qual] = [placar.guardar(), _erros_seguidos]
 	placar.contar(estado)
 	var longa: bool = musica.notas[qual].dura >= 2.0
 	_erros_seguidos = _erros_seguidos + 1 if estado == Estado.ERROU else 0
@@ -272,7 +447,7 @@ func _julgou(qual: int, estado: Estado) -> void:
 			_cara_ate = -10.0
 	elif estado == Estado.ACERTOU and (longa or placar.seguidas == 4 or (placar.seguidas > 4 and (placar.seguidas - 4) % 8 == 0)):
 		_reagir("trono_gostou")
-	if placar.perdeu() and not ja_perdeu and not _relogio.pausado:
+	if placar.perdeu() and not ja_perdeu and not _relogio.pausado and not _surdo():
 		_perder()
 
 
@@ -289,6 +464,9 @@ func _preparar_o_fim() -> void:
 	cena.aquecer()
 	cena.fim.saiu.connect(saiu.emit)
 	cena.fim.de_novo.connect(de_novo.emit)
+	for aviso in [_sem_microfone, _volta]:
+		add_child(aviso)
+	_sem_microfone.saiu.connect(saiu.emit)
 
 
 func _perder() -> void:

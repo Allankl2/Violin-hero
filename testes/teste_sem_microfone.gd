@@ -1,0 +1,285 @@
+extends RefCounted
+## A musica espera quando nao ha microfone, e volta do comeco da nota.
+
+const Conferidor := preload("res://testes/conferidor.gd")
+const Teclado := preload("res://testes/teclado_e_mouse.gd")
+const Tela := preload("res://tocar/tela_de_tocar.gd")
+const Placar := preload("res://tocar/placar.gd")
+const Juiz := preload("res://tocar/juiz.gd")
+const Musica := preload("res://tocar/musica.gd")
+const Pecas := preload("res://desenho/pecas.gd")
+const Aviso := preload("res://pausa/aviso.gd")
+const Microfone := Tela.Microfone
+const Liga := Microfone.Estado
+const Estado := Tela.Estado
+
+
+func teste_pecas_existem(c: Conferidor) -> void:
+	var dados := Pecas.dados(Aviso.PASTA)
+	for peca in dados:
+		for camada in dados[peca]:
+			c.certo(ResourceLoader.exists("%s/%s.png" % [Aviso.PASTA, camada.imagem]), "falta a imagem %s" % camada.imagem)
+
+
+## A nota refeita comeca do zero. As de antes ainda recebem o som a caminho, e as seguintes nao.
+func teste_o_juiz_refaz_a_nota(c: Conferidor) -> void:
+	var m := Musica.new()
+	m.bpm = 60.0
+	for i in 4:
+		m.notas.append(Musica.nota(i, 1.0, "A4", 69 + 2 * i, 2, 0))
+	var j := Juiz.new(m)
+	var ouvir := func(de: float, ate: float, midi: int) -> void:
+		var s := de
+		while s < ate:
+			j.ler(s, 440.0 * pow(2.0, (midi - 69) / 12.0), -20.0, true)
+			s += 0.01
+	ouvir.call(0.0, 0.5, 69)
+	j.refazer(1)
+	ouvir.call(0.5, 0.97, 69)
+	c.igual(j.estados, [Estado.ACERTOU, Estado.VEM, Estado.VEM, Estado.VEM], "a de antes acabou certa")
+	ouvir.call(1.0, 2.5, 60)
+	c.igual(j.atual, 1, "a refeita espera")
+	j.retomar(0.9)
+	ouvir.call(1.0, 1.4, 71)
+	j.refazer(1)
+	j.retomar(0.9)
+	c.igual(j.estados[1], Estado.VEM, "o que ela tinha sumiu")
+	j.avancar(1.6)
+	c.igual(j.estados[1], Estado.ERROU, "e nao tocar de novo e erro")
+
+
+func na_arvore_sem_microfone_a_musica_nao_comeca(c: Conferidor, raiz: Window) -> void:
+	for motivo in [Liga.SEM_MICROFONE, Liga.NEGADO, Liga.DESCONECTADO]:
+		var tela := _abrir(raiz, motivo)
+		tela.comecar()
+		tela._process(0.016)
+		c.igual([tela._som.playing, tela._sem_microfone.visible], [false, true], "%s: avisa, e nada toca" % Liga.keys()[motivo])
+		tela._process(20.0)
+		c.igual([tela._partitura.batida, tela.placar.julgadas, tela.placar.plateia], [tela._partitura.batida, 0, 70], "nada conta")
+		tela.microfone.estado = Liga.LIGANDO
+		tela._process(0.016)
+		c.certo(tela._sem_microfone.visible, "abrindo ainda nao e ouvindo")
+		tela.microfone.estado = Liga.OUVINDO
+		tela._process(0.016)
+		c.igual([tela._som.playing, tela._sem_microfone.visible, tela._volta.visible], [true, false, false], "volta sozinha, do comeco da musica")
+		c.certo(tela._relogio.segundo(Tela._agora()) < 0.1, "com a contagem dela")
+		_fechar(tela)
+
+
+func na_arvore_espera_o_microfone_abrir(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.LIGANDO)
+	tela.comecar()
+	tela._process(0.3)
+	c.igual([tela._som.playing, tela._sem_microfone.visible], [false, false], "espera sem dizer nada")
+	tela.microfone.estado = Liga.OUVINDO
+	tela._process(0.016)
+	c.certo(tela._som.playing, "ouviu: comeca")
+	_fechar(tela)
+	tela = _abrir(raiz, Liga.LIGANDO)
+	tela.comecar()
+	for i in 12:
+		tela._process(0.1)
+	c.certo(tela._som.playing, "demorou: comeca assim mesmo")
+	for i in 20:
+		tela._process(0.1)
+	c.igual([tela._som.stream_paused, tela._sem_microfone.visible], [true, true], "nao abriu: para")
+	_fechar(tela)
+
+
+## O microfone corta o som fraco: so chega zero ate a pessoa tocar a primeira nota.
+func na_arvore_zeros_ate_a_primeira_nota(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.LIGANDO)
+	tela.microfone._primeiro_som_us = 1
+	tela.comecar()
+	var avisou := false
+	for i in 40:
+		tela._process(0.1)
+		avisou = avisou or tela._sem_microfone.visible
+	c.igual([avisou, tela._som.playing], [false, true], "aberto e em silencio, por 4 s: nao e falta de microfone")
+	tela.microfone.estado = Liga.MUDO
+	for tempo in [-9.0, -5.0, -1.0, 0.1]:
+		_por_no_tempo(tela, tempo)
+		tela._vigiar_o_microfone(0.016)
+		c.igual([tela._sem_microfone.visible, tela._som.stream_paused], [false, false], "tempo %.1f, so zeros" % tempo)
+	tela.microfone.estado = Liga.OUVINDO
+	for i in 20:
+		_por_no_tempo(tela, 0.1 + 0.05 * i)
+		var hora: float = Tela._agora() + tela._atraso()
+		tela.microfone.leitura = {"nota": 69, "hz": 440.0, "cents": 0.0, "volume_db": -20.0, "certeza": 1.0, "tocando": true, "hora": hora, "entrada_db": -20.0}
+		tela._vigiar_o_microfone(0.016)
+		tela._ouvir()
+		avisou = avisou or tela._sem_microfone.visible or tela._volta.visible
+	c.igual([avisou, tela.juiz.estados[0], tela.placar.julgadas], [false, Estado.ACERTOU, 1], "tocou: a primeira vale, sem parar nada")
+	_fechar(tela)
+
+
+## Mudo de verdade: avisa quando a primeira nota passa inteira, e ela nao fica como erro.
+func na_arvore_segue_mudo(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.MUDO)
+	var antes := tela.placar.guardar()
+	tela.comecar()
+	tela._process(0.016)
+	c.certo(tela._som.playing, "a musica comeca")
+	tela.microfone.estado = Liga.OUVINDO
+	tela._vigiar_o_microfone(2.1)
+	tela._ultima_leitura = Tela._agora()
+	tela.microfone.estado = Liga.MUDO
+	var atraso: float = tela._atraso() / tela.musica.batida_s()
+	_por_no_tempo(tela, 0.98 + atraso)
+	tela._vigiar_o_microfone(0.016)
+	tela._ouvir()
+	c.igual([tela.juiz.estados[0], tela._sem_microfone.visible], [Estado.ERROU, false], "a nota ainda nao acabou")
+	_por_no_tempo(tela, 1.02 + atraso)
+	tela._vigiar_o_microfone(0.016)
+	c.igual([tela._sem_microfone.visible, tela._relogio.pausado], [true, true], "acabou, e nada chegou")
+	for i in 20:
+		tela._process(1.0)
+	c.igual([tela._sem_microfone.visible, tela.placar.julgadas], [true, 1], "espera o tempo que for")
+	tela.microfone.estado = Liga.OUVINDO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, tela._volta.visible, tela._partitura.batida], [false, true, 0.0], "volta na primeira nota")
+	c.igual([tela.placar.guardar(), tela.juiz.estados[0], tela.juiz.atual], [antes, Estado.VEM, 0], "sem o erro")
+	_fechar(tela)
+
+
+## O microfone que caiu volta, mas so manda som quando a pessoa toca.
+func na_arvore_volta_em_silencio(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	tela.microfone.estado = Liga.DESCONECTADO
+	tela._process(0.016)
+	tela.microfone.estado = Liga.MUDO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, tela._volta.visible], [false, true], "abriu: conta e volta")
+	_fechar(tela)
+
+
+## So o que o jogo sabe. Quem parou de tocar perde como sempre.
+func na_arvore_silencio_nao_para_a_musica(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	tela.microfone.estado = Liga.MUDO
+	tela._process(0.016)
+	c.certo(not tela._sem_microfone.visible, "ja ouviu antes: e silencio")
+	tela.microfone.causa = Microfone.Entrada.Causa.SEM_PERMISSAO
+	tela._process(0.016)
+	c.certo(tela._sem_microfone.visible, "o Windows tirou a permissao")
+	_fechar(tela)
+
+
+## Caiu no meio da nota 7. O jogo so nota um segundo depois, com a 7 e a 8 ja erradas.
+func na_arvore_volta_no_comeco_da_nota(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	var antes := tela.placar.guardar()
+	tela._ultima_leitura = Tela._agora() + tela._atraso() - 1.0
+	tela._relogio._zero -= 1.0
+	for i in [6, 7]:
+		tela.juiz.estados[i] = Estado.ERROU
+		tela.juiz.atual = i + 1
+		tela._julgou(i, Estado.ERROU)
+	tela._partitura.atualizar()
+	tela.microfone.estado = Liga.DESCONECTADO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, tela._relogio.pausado, tela._som.stream_paused], [true, true, true], "para e avisa")
+	tela.microfone.estado = Liga.OUVINDO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, tela._volta.visible, tela._volta._numero.texto], [false, true, "3"], "voltei a ouvir")
+	c.igual([tela.placar.guardar(), tela._erros_seguidos, tela.juiz.atual], [antes, 0, 6], "os dois erros sumiram")
+	c.igual([tela.juiz.estados[6], tela.juiz.estados[7]], [Estado.VEM, Estado.VEM], "e as notas voltam a esperar")
+	c.perto(tela._partitura.batida, tela.musica.notas[6].tempo, 1e-6, "a nota em cima da linha")
+	c.certo(not tela._partitura._fogo.visible and not tela._partitura._luz_do_erro.visible, "sem fogo e sem aviso")
+	# Cai de novo na contagem: ela recomeca, na mesma nota.
+	tela._acaba_a_volta = Tela._agora() + 0.1
+	tela._process(0.016)
+	c.igual([tela._volta._numero.texto, tela._relogio.pausado], ["1", false], "o arco ja pode comecar")
+	tela.microfone.estado = Liga.DESCONECTADO
+	tela._process(0.016)
+	c.igual([tela._volta.visible, tela._sem_microfone.visible, tela._relogio.pausado], [false, true, true], "caiu de novo")
+	tela.microfone.estado = Liga.OUVINDO
+	tela._process(0.016)
+	c.igual([tela._volta._numero.texto, tela.juiz.atual], ["3", 6], "conta de novo, na mesma nota")
+	tela._acaba_a_volta = Tela._agora() + 0.1
+	tela._process(0.016)
+	tela._acaba_a_volta = Tela._agora()
+	tela._process(0.016)
+	c.igual([tela._volta.visible, tela._som.playing, tela._som.stream_paused], [false, true, false], "a musica volta")
+	c.perto(tela._som.get_playback_position(), tela._relogio.segundo(Tela._agora()), 0.03, "som e partitura juntos")
+	_fechar(tela)
+
+
+## O erro que faria perder so conta se veio antes de o microfone cair.
+func na_arvore_perder_e_ficar_sem_microfone(c: Conferidor, raiz: Window) -> void:
+	for perdeu_antes in [false, true]:
+		var tela := _no_meio(raiz, 6.5)
+		tela.placar.usou_a_chance = true
+		tela.placar.plateia = 5
+		tela._relogio.pausar(Tela._agora())
+		var quais := [5, 6] if perdeu_antes else [6, 7]
+		tela._julgou(quais[0], Estado.ERROU)
+		tela._julgou(quais[1], Estado.ACERTOU)
+		c.igual([tela.placar.plateia, tela.ja_perdeu], [0, false], "acabou a plateia, com o jogo parado")
+		tela._volta_em = tela._segundo_da_nota(6) + 0.1
+		tela.microfone.estado = Liga.DESCONECTADO
+		tela._process(0.016)
+		tela.microfone.estado = Liga.OUVINDO
+		tela._process(0.016)
+		c.igual([tela.ja_perdeu, tela._volta.visible, tela.placar.plateia], [perdeu_antes, not perdeu_antes, 0 if perdeu_antes else 5], "perdeu antes: %s" % perdeu_antes)
+		_fechar(tela)
+
+
+## Entre duas notas, volta na que vem. Depois da ultima, segue ate o fim.
+func na_arvore_volta_na_nota_certa(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	var b: float = tela.musica.batida_s()
+	for caso in [[6.0, 6], [6.5, 6], [tela.musica.solta_em(6) + 0.01, 7], [7.0, 6], [8.0, 7], [46.5, 41], [47.99, -1]]:
+		tela._volta_em = tela.musica.comeco_s + caso[0] * b
+		c.igual(tela._nota_da_volta(), caso[1], "parou no tempo %.2f" % caso[0])
+	_fechar(tela)
+
+
+func na_arvore_esc_e_o_botao_vao_ao_menu(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz, Liga.SEM_MICROFONE)
+	var saidas := [0]
+	tela.saiu.connect(func(): saidas[0] += 1)
+	tela.comecar()
+	tela._process(0.016)
+	Teclado.clique(raiz, Vector2(960, 975))
+	Teclado.tecla(raiz, KEY_ESCAPE)
+	c.igual(saidas[0], 2, "os dois")
+	_fechar(tela)
+
+
+func _abrir(raiz: Window, estado: Liga) -> Tela:
+	var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+	tela.microfone = Microfone.new()
+	tela.microfone.estado = estado
+	raiz.add_child(tela)
+	tela.set_process(false)
+	return tela
+
+
+## A Estrelinha neste tempo, ouvindo, com as notas de antes certas.
+func _no_meio(raiz: Window, tempo: float) -> Tela:
+	var tela := _abrir(raiz, Liga.OUVINDO)
+	tela.comecar()
+	tela._process(0.016)
+	for i in int(tempo):
+		tela.juiz.estados[i] = Estado.ACERTOU
+		tela.juiz.atual = i + 1
+		tela._julgou(i, Estado.ACERTOU)
+	var s: float = tela.musica.comeco_s + tempo * tela.musica.batida_s()
+	tela._relogio._zero = Tela._agora() - s
+	tela._som.play(s)
+	tela._na_tela = -INF
+	tela._ja_ouviu = true
+	tela._ultima_leitura = Tela._agora() + tela._atraso()
+	tela.microfone.leitura = {"nota": 69, "hz": 0.0, "cents": 0.0, "volume_db": -60.0, "certeza": 0.0, "tocando": false, "hora": tela._ultima_leitura, "entrada_db": -60.0}
+	return tela
+
+
+func _por_no_tempo(tela: Tela, tempo: float) -> void:
+	tela._relogio._zero = Tela._agora() - tela._segundo_da_nota(0) - tempo * tela.musica.batida_s()
+	tela._na_tela = -INF
+
+
+func _fechar(tela: Tela) -> void:
+	tela.microfone.free()
+	tela.free()

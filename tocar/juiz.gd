@@ -15,10 +15,14 @@ const Notas := preload("res://microfone/notas.gd")
 
 enum Estado { VEM, TOCANDO, ACERTOU, AGUDO, GRAVE, SOLTOU_CEDO, ERROU }
 
+const MAX_NOTAS := 1 << 30
+
 var estados: Array[Estado] = []
 ## A primeira nota ainda sem resultado. Igual ao total quando a musica acabou.
 var atual := 0
 
+## So julga antes desta. As outras esperam a volta de uma parada.
+var _ate := MAX_NOTAS
 var _comeca := PackedFloat32Array()
 var _solta := PackedFloat32Array()
 var _fim := PackedFloat32Array()
@@ -50,13 +54,37 @@ func acabou() -> bool:
 	return atual >= estados.size()
 
 
+## A musica parou no meio desta nota e vai voltar no comeco dela: o que ela ja tinha, ou as
+## seguintes, some. As de antes ainda podem receber o som que esta a caminho.
+func refazer(qual: int) -> void:
+	for i in range(qual, estados.size()):
+		estados[i] = Estado.VEM
+	_ate = qual
+	if atual >= qual:
+		atual = qual
+		_esquecer()
+
+
+## A musica volta neste segundo, no comeco da nota refeita ou um pouco antes.
+func retomar(tempo: float) -> void:
+	avancar(tempo)
+	_ate = MAX_NOTAS
+	_antes = tempo
+	_certo_em = 0.0
+	_toque_em = -10.0
+
+
+func _espera_a_volta() -> bool:
+	return acabou() or atual >= _ate
+
+
 ## Uma leitura do microfone. hz = 0 quando nao ha nota. soando = falso depois que o arco
 ## parou, mesmo com a corda ainda ressoando. Chame sempre em ordem de tempo.
 func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 	var passo := clampf(tempo - _antes, 0.0, 0.05)
 	_antes = tempo
 	avancar(tempo)
-	if acabou() or tempo < _comeca[atual] - _antes_da_linha():
+	if _espera_a_volta() or tempo < _comeca[atual] - _antes_da_linha():
 		return
 	var cents := Notas.cents(hz, Notas.nota_para_hz(_midi[atual])) if hz > 0.0 else INF
 	if estados[atual] == Estado.TOCANDO or (_so_o_resto() and estados[atual - 1] == Estado.ACERTOU):
@@ -90,7 +118,7 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 
 ## O reconhecimento ouviu comecar uma nota: do silencio, vinda de outra ou com arco novo.
 func ouviu_tocar(tempo: float, midi: int) -> void:
-	if not acabou() and absi(midi - _midi[atual]) <= 1:
+	if not _espera_a_volta() and absi(midi - _midi[atual]) <= 1:
 		_toque_em = tempo
 		_horas.clear()
 		_volumes.clear()
@@ -98,7 +126,7 @@ func ouviu_tocar(tempo: float, midi: int) -> void:
 
 ## Anda o tempo mesmo sem som novo.
 func avancar(tempo: float) -> void:
-	while not acabou():
+	while not _espera_a_volta():
 		if estados[atual] == Estado.VEM:
 			if tempo <= _comeca[atual] + _folga(Margens.NOTA_DEPOIS_S, 0.85):
 				return
@@ -198,6 +226,10 @@ func _desafinou() -> void:
 func _terminar(estado: Estado) -> void:
 	_mudar(estado)
 	atual += 1
+	_esquecer()
+
+
+func _esquecer() -> void:
 	_afinado_s = 0.0
 	_vizinhas_s = 0.0
 	_vizinhas.clear()
