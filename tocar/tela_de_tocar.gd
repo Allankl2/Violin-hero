@@ -5,8 +5,8 @@ extends Control
 signal saiu
 ## A musica chegou ao fim.
 signal acabou(porcentagem: int)
-## A barra da plateia chegou a zero. A musica segue ate as telas de perder existirem.
-signal perdeu
+## A barra da plateia chegou a zero. fim = bote ou cortina, pelo susto escolhido.
+signal perdeu(fim: Placar.Fim, porcentagem: int)
 
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
@@ -14,6 +14,7 @@ const Musica := preload("res://tocar/musica.gd")
 const Juiz := preload("res://tocar/juiz.gd")
 const Placar := preload("res://tocar/placar.gd")
 const Partitura := preload("res://tocar/partitura.gd")
+const RelogioDaMusica := preload("res://tocar/relogio_da_musica.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Margens := preload("res://ajustes/margens.gd")
 const Estado := Juiz.Estado
@@ -60,6 +61,8 @@ var musica: Musica
 var microfone: Microfone
 var juiz: Juiz
 var placar := Placar.new()
+## Falso ate as telas de perder existirem: a musica segue mesmo com a barra em zero.
+var para_ao_perder := false
 
 var _pecas := {}
 var _cabecas: Array[Node2D] = []
@@ -72,7 +75,8 @@ var _seguidas := _letra(466, 373, 21)
 var _som := AudioStreamPlayer.new()
 var _nivel := 0.0
 var _sobe := Vector2.ZERO
-var _hora_de_comecar := 0.0  # relogio do computador quando a musica estava no zero
+var _relogio := RelogioDaMusica.new()
+var _comecou := false
 var _ultima_leitura := -1.0
 var _cara := ""
 var _cara_ate := -10.0
@@ -133,26 +137,38 @@ func _ready() -> void:
 ## Comeca a musica. A pessoa ouve a introducao e quatro cliques antes da melodia.
 func comecar() -> void:
 	_som.play()
-	_hora_de_comecar = _relogio() - _hora_do_som()
+	_comecou = true
+	_relogio.comecar(_agora(), _hora_do_som())
+
+
+## Congela a musica, a partitura e o julgamento. Nao tem tecla ate a tela de pausa existir.
+func pausar() -> void:
+	if _comecou and not _fim:
+		_relogio.pausar(_agora())
+		_som.stream_paused = true
+
+
+func continuar() -> void:
+	_som.stream_paused = false
+	_relogio.continuar(_agora())
 
 
 func _process(delta: float) -> void:
+	if _relogio.pausado or _fim:
+		return
 	if not _som.playing:
-		if not _fim and _hora_de_comecar > 0.0:
+		if _comecou:
 			_fim = true
 			acabou.emit(placar.porcentagem(musica.notas.size()))
 		return
-	# O relogio do computador anda liso; o do som corrige aos poucos.
-	var certo := _relogio() - _hora_do_som()
-	var erro := certo - _hora_de_comecar
-	_hora_de_comecar += erro if absf(erro) > 0.05 else erro * minf(1.0, delta * 4.0)
+	_relogio.acertar(_agora(), _hora_do_som(), delta)
 	_ouvir()
 	_nivel = move_toward(_nivel, placar.perto(), delta / TROCA_DE_NIVEL_S)
 	# O que sai na caixa agora saiu do jogo um pouco antes.
-	mostrar(_relogio() - _hora_de_comecar - AudioServer.get_output_latency())
+	mostrar(_relogio.segundo(_agora()) - AudioServer.get_output_latency())
 
 
-static func _relogio() -> float:
+static func _agora() -> float:
 	return Time.get_ticks_usec() / 1e6
 
 
@@ -165,14 +181,17 @@ func _ouvir() -> void:
 	if microfone.estado == Microfone.Estado.OUVINDO:
 		if leitura.hora != _ultima_leitura:
 			_ultima_leitura = leitura.hora
-			juiz.ler(leitura.hora - _atraso() - _hora_de_comecar, leitura.hz, leitura.volume_db, leitura.tocando)
+			var hora: float = leitura.hora - _atraso()
+			if _relogio.vale(hora):
+				juiz.ler(_relogio.segundo(hora), leitura.hz, leitura.volume_db, leitura.tocando)
 	else:
-		juiz.avancar(_relogio() - _atraso() - _hora_de_comecar)
+		juiz.avancar(_relogio.segundo(_agora() - _atraso()))
 
 
 func _aconteceu(evento: Dictionary) -> void:
-	if evento.tipo == "tocou" and _som.playing:
-		juiz.ouviu_tocar(evento.hora - _atraso() - _hora_de_comecar, evento.nota)
+	var hora: float = evento.hora - _atraso()
+	if evento.tipo == "tocou" and _som.playing and _relogio.vale(hora):
+		juiz.ouviu_tocar(_relogio.segundo(hora), evento.nota)
 
 
 ## Tempo entre o jogo tocar algo e ouvir a resposta pelo microfone.
@@ -182,7 +201,7 @@ func _atraso() -> float:
 
 
 func _julgou(qual: int, estado: Estado) -> void:
-	if estado == Estado.TOCANDO:
+	if estado == Estado.TOCANDO or _fim:
 		return
 	placar.contar(estado)
 	var longa: bool = musica.notas[qual].dura >= 2.0
@@ -197,7 +216,10 @@ func _julgou(qual: int, estado: Estado) -> void:
 		_reagir("trono_gostou")
 	if placar.perdeu() and not _ja_perdeu:
 		_ja_perdeu = true
-		perdeu.emit()
+		if para_ao_perder:
+			_fim = true
+			_som.stop()
+		perdeu.emit(placar.fim(), placar.porcentagem(musica.notas.size()))
 
 
 func _reagir(cara: String) -> void:
@@ -306,7 +328,7 @@ static func _com_ponto(n: int) -> String:
 
 func _desenhar_barras() -> void:
 	var cheias := ceili(placar.plateia / 12.5)
-	var cor := VERMELHA if placar.perto() == Plateia.QUASE else CLARA
+	var cor := VERMELHA if placar.perigo() == Plateia.QUASE else CLARA
 	var caixa := StyleBoxFlat.new()
 	caixa.set_corner_radius_all(roundi(2 * K))
 	for i in 8:
