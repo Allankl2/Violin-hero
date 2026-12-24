@@ -24,10 +24,14 @@ const APARECE := 41.0
 ## A nota nova leva um instante para ser ouvida. Por esta parte de batida continua na
 ## tela o que valia na anterior, para nada piscar nos trechos rapidos.
 const ESPERA_OUVIR := 0.35
+## Quanto dura o fogo da nota de meio tempo, em batidas.
+const FOGO_CURTO := 0.18
 ## Onde as pecas de nota estao no arquivo do design.
 const ORIGEM := Vector2(400, 200)
 ## Som agudo ou grave: a nota sai do lugar certo, em degraus da pauta.
 const DESVIA := 1.24
+## Onde comeca a faixa de baixo da tela: a nota grave nao desce atras dela.
+const FAIXA_DE_BAIXO := 402.0
 ## Linhas a mais, para as notas abaixo da pauta: metade da largura e da grossura.
 const LINHA_A_MAIS := Vector2(43, 2)
 
@@ -60,6 +64,8 @@ var _fogo: Node2D
 var _luz_do_erro: Node2D
 var _surgindo: CanvasGroup
 var _discos := {}
+var _ouvida := -1  # ultima nota que o jogo ouviu tocar, e em que batida
+var _ouvida_em := 0.0
 var _desenhos: Array[Node2D] = []
 
 
@@ -118,9 +124,13 @@ func _desenho(como: Callable, dentro_de: Node2D = self) -> void:
 
 func atualizar() -> void:
 	var i := da_vez()
+	if i > _ouvida and estados[i] in [Estado.TOCANDO, Estado.ACERTOU]:
+		_ouvida = i
+		_ouvida_em = batida
+	i = _de_quem_e_o_aviso(i)
 	var y := altura(i) if i >= 0 else 0.0
 	var e: Estado = estados[i] if i >= 0 else Estado.VEM
-	_fogo.visible = _pega_fogo(i) or (espera_ouvir(i) and _curta(i - 1) and _pega_fogo(i - 1))
+	_fogo.visible = _pega_fogo(i)
 	_luz_do_erro.visible = e == Estado.ERROU
 	var disco: String = {Estado.ACERTOU: "certo", Estado.ERROU: "errou", Estado.AGUDO: "agudo", Estado.GRAVE: "grave", Estado.SOLTOU_CEDO: "soltou"}.get(e, "")
 	for d in _discos:
@@ -135,9 +145,22 @@ func _curta(i: int) -> bool:
 	return musica.notas[i].dura < 1.0
 
 
-## A nota curta nao tem rastro nem hora marcada de soltar: o fogo dela vai ate a proxima.
+## O resultado da nota curta segue na linha pelo instante em que a proxima ainda nao foi
+## ouvida. O erro nao: em cima da proxima, parece que foi ela que errou.
+func _de_quem_e_o_aviso(i: int) -> int:
+	if espera_ouvir(i) and _curta(i - 1) and estados[i - 1] != Estado.ERROU:
+		return i - 1
+	return i
+
+
+## A nota curta nao tem rastro nem hora marcada de soltar: pega fogo por um instante, e
+## depois vem o visto.
 func _pega_fogo(i: int) -> bool:
-	return i >= 0 and (estados[i] == Estado.TOCANDO or (_curta(i) and estados[i] == Estado.ACERTOU))
+	if i < 0 or not estados[i] in [Estado.TOCANDO, Estado.ACERTOU]:
+		return false
+	if _curta(i):
+		return i == _ouvida and batida - _ouvida_em < FOGO_CURTO
+	return estados[i] == Estado.TOCANDO
 
 
 ## A nota acabou de chegar na linha e o jogo ainda nao teve tempo de ouvir.
@@ -323,13 +346,14 @@ func _nota_surgindo(no: Node2D) -> void:
 
 func _nota_da_vez(no: Node2D) -> void:
 	var i := da_vez()
-	if i < 0 or (estados[i] in [Estado.ACERTOU, Estado.SOLTOU_CEDO] and not _pega_fogo(i)):
+	if i < 0 or (estados[i] in [Estado.TOCANDO, Estado.ACERTOU, Estado.SOLTOU_CEDO] and not _pega_fogo(i)):
 		return
 	var onde := Vector2(LINHA, altura(i))
 	_linhas_a_mais(no, i, LINHA)
 	if estados[i] in [Estado.AGUDO, Estado.GRAVE]:
 		_carimbo(no, "lugar_certo", onde, _tamanho, 1.0)
 		onde.y += DESVIA * _degrau * (1.0 if estados[i] == Estado.GRAVE else -1.0)
+		onde.y = minf(onde.y, FAIXA_DE_BAIXO - 32.0 * _tamanho)
 	var opaco := 0.92 if estados[i] == Estado.ERROU else 1.0
 	_carimbo(no, _haste(i), onde, 1.0, opaco)
 	_cabeca(no, i, onde, 1.0, opaco)

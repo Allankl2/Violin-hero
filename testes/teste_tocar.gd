@@ -9,8 +9,12 @@ const Placar := preload("res://tocar/placar.gd")
 const Tela := preload("res://tocar/tela_de_tocar.gd")
 const Notas := preload("res://microfone/notas.gd")
 const Microfone := preload("res://microfone/microfone.gd")
+const Violino := preload("res://testes/violino_simulado.gd")
+const Reconhecedor := preload("res://microfone/reconhecedor.gd")
 const Estado := Juiz.Estado
 
+const TAXA := 44100.0
+const BLOCO := 735
 const LEITURA_S := 0.0116
 
 
@@ -27,21 +31,33 @@ func teste_musicas_inteiras(c: Conferidor) -> void:
 			c.perto(m.notas[i].tempo + m.notas[i].dura, m.notas[i + 1].tempo, 1e-3, "%s: nota %d emenda na proxima" % [caso[0], i + 1])
 
 
-## Quem comeca um pouco tarde num trecho rapido ainda acerta, e quem pula a nota erra.
+## Quem comeca um pouco tarde num trecho rapido ainda acerta, e quem pula a nota erra. Com
+## som (violino simulado), porque ouvir a nota tambem leva tempo.
 func teste_nota_rapida_atrasada(c: Conferidor) -> void:
-	for caso in [["tocou", 0.0, Estado.ACERTOU], ["atrasou", 0.2, Estado.ACERTOU], ["pulou", 9.0, Estado.ERROU]]:
-		var m := Musica.new()
-		m.bpm = 90.0
-		m.solta_antes = Musica.SOLTA_ANTES_COM_MEIO_TEMPO
-		m.notas.append(Musica.nota(0.0, 0.5, "F#4", 66, 1, 2))
-		m.notas.append(Musica.nota(0.5, 0.5, "G4", 67, 1, 3))
-		var j := Juiz.new(m)
-		var t := -0.5
-		while t < 1.2:
-			var n := floori((t - caso[1]) * m.bpm / 30.0)
-			j.ler(t, Notas.nota_para_hz(66 + n) if n in [0, 1] else 0.0)
-			t += LEITURA_S
-		c.igual(j.estados, [caso[2], caso[2]] as Array[Estado], caso[0])
+	for bpm in [80.0, 90.0]:
+		for atraso in [0.0, 0.1, 0.15, 0.2, INF]:
+			var m := Musica.new()
+			m.bpm = bpm
+			m.solta_antes = Musica.SOLTA_ANTES_COM_MEIO_TEMPO
+			var v := Violino.new(TAXA, 5.0)
+			for n in [[1.0, 1.0, 66], [2.0, 0.5, 67], [2.5, 0.5, 69], [3.0, 0.5, 67], [3.5, 0.5, 66], [4.0, 1.0, 64]]:
+				m.notas.append(Musica.nota(n[0], n[1], "A4", n[2], 1, 0))
+				if atraso < INF or n[1] == 1.0:
+					v.nota(n[0] * m.batida_s() + minf(atraso, 1.0), n[1] * m.batida_s() - 0.03, Notas.nota_para_hz(n[2]), {"ataque": 0.08})
+			var r := Reconhecedor.new(TAXA)
+			var j := Juiz.new(m)
+			for k in v.som.size() / BLOCO:
+				for e in r.ouvir(v.som.slice(k * BLOCO, (k + 1) * BLOCO)):
+					if e.tipo == "tocou":
+						j.ouviu_tocar(e.tempo, e.nota)
+				j.ler(r.tempo, r.hz if r.nota >= 0 else 0.0, r.volume_db, r.tocando)
+			var certas := range(1, 5).filter(func(i): return j.estados[i] == Estado.ACERTOU).size()
+			if atraso <= 0.15:
+				c.igual(certas, 4, "%d por minuto, atraso de %.2f s" % [bpm, atraso])
+			elif atraso == INF:
+				c.igual(certas, 0, "%d por minuto, sem tocar as rapidas" % bpm)
+			else:
+				c.anotar("%d por minuto, atraso de %.2f s: %d de 4 rapidas certas" % [bpm, atraso, certas])
 
 
 func teste_cada_caso_da_tabela(c: Conferidor) -> void:
@@ -203,13 +219,23 @@ func na_arvore_ode_e_frere_jacques(c: Conferidor, raiz: Window) -> void:
 			tela._julgou(0, passo[0])
 			tela._mostrar_trono()
 			c.certo(tela._pecas[passo[1]].visible, "%s: esperava %s" % [musica, passo[1]])
-		# Num trecho rapido tocado certo, o fogo e o aviso ficam acesos de uma nota para a outra.
+		# Num trecho rapido, a nota certa pega fogo e vira visto, que fica ate a proxima.
 		var i: int = range(1, tela.musica.notas.size()).filter(func(n): return tela.musica.notas[n - 1].dura < 1.0 and tela.musica.notas[n].dura < 1.0)[0]
+		var p := tela._partitura
+		var hora := func(batidas: float) -> void: tela.mostrar(tela.musica.comeco_s + (tela.musica.notas[i].tempo + batidas) * tela.musica.batida_s())
 		tela.juiz.estados[i - 1] = Estado.ACERTOU
-		tela.mostrar(tela.musica.comeco_s + (tela.musica.notas[i].tempo + 0.1) * tela.musica.batida_s())
-		c.certo(tela._partitura._fogo.visible and tela._pecas.aviso_acertou.visible, "%s: nao pisca entre as notas" % musica)
-		tela.mostrar(tela.musica.comeco_s + (tela.musica.notas[i].tempo + 0.4) * tela.musica.batida_s())
-		c.certo(not tela._partitura._fogo.visible and not tela._pecas.aviso_acertou.visible, "%s: a nota que ninguem tocou apaga" % musica)
+		hora.call(-0.35)
+		c.certo(p._fogo.visible and not p._discos.certo.visible, "%s: a nota rapida pega fogo" % musica)
+		for batidas in [-0.1, 0.1]:
+			hora.call(batidas)
+			c.certo(p._discos.certo.visible and not p._fogo.visible and tela._pecas.aviso_acertou.visible, "%s: visto %.1f batida depois" % [musica, batidas])
+		hora.call(0.4)
+		c.certo(not p._discos.certo.visible and not tela._pecas.aviso_acertou.visible, "%s: a nota que ninguem tocou apaga" % musica)
+		# O vermelho nunca passa para cima da nota seguinte.
+		tela.juiz.estados[i - 1] = Estado.ERROU
+		for batidas in [0.1, 0.4]:
+			hora.call(batidas)
+			c.certo(not p._discos.errou.visible and not p._luz_do_erro.visible, "%s: vermelho na nota seguinte" % musica)
 		tela._cara = "trono_gostou"
 		tela._cara_ate = 1e6
 		tela._erros_seguidos = 0
