@@ -9,3 +9,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Projeto Godot que abre numa tela vazia, com testes que rodam com um comando.
 - Menu com as peças do design aprovado, com mouse, setas e Enter.
 - Afinador das quatro cordas com o desenho aprovado, aberto pelo menu e ouvindo o microfone.
+- Tela de tocar com a Estrelinha: partitura, notas julgadas pelo microfone, pontos, plateia e quem está no trono.
