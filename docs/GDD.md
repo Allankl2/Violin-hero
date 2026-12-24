@@ -6,7 +6,7 @@ Violin Hero é um jogo de computador em que a pessoa toca um violino de verdade 
 
 ## O que falta decidir
 
-1. **Susto na primeira vez:** falta dizer em que nível o jogo começa. Sugestão: perguntar uma vez, antes da primeira música.
+1. **Jogar sem fone:** o preparo do som usa o fone. Falta dizer como fica para quem não tem.
 
 O teste com o violino, no Chrome do computador, destrava a tela de tocar. O resto já pode ser programado, e tela nova só vira código depois de aprovada.
 
@@ -37,7 +37,9 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 **Decidido:** ninguém precisa mexer no computador durante a música, e tudo se lê de longe. Cada nota mostra o número do dedo ou o nome da nota, à escolha da pessoa.
 
-**Sugestão:** a tecla Esc pausa.
+**Decidido:** a tecla Esc pausa, e a pessoa escolhe continuar, começar de novo ou ir ao menu. Ao continuar, o jogo conta 3, 2, 1 e volta no começo da nota interrompida.
+
+**Decidido:** nota rápida errada fica cinza à esquerda da linha, com o símbolo do erro, longe da próxima nota.
 
 ## Acerto e pontos
 
@@ -70,13 +72,17 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 - A barra da plateia vai de 0 a 100 e começa em 70.
 - As 4 primeiras notas não descontam.
 - Há uma última chance por música: na primeira vez que um erro zeraria a barra, ela fica parada no valor em que estava.
-- Em zero, a pessoa perde. O que acontece depende do nível de susto escolhido em Opções.
+- Em zero, a pessoa perde. O que acontece depende do nível de susto.
+- O susto se escolhe antes da primeira música e dá para trocar em Opções.
+- No susto completo, a música corta quando o trono dá o bote. Nos outros dois, ela some aos poucos enquanto a cortina fecha.
 
 | Nível de susto | Plateia | Quando perde |
 | --- | --- | --- |
 | Completo | Chega até bem perto | Quem está no trono engole a pessoa. A tela fica preta, com mancha de sangue e a porcentagem |
 | Leve | Chega perto, sem encostar | O palco esvazia, a cortina fecha e aparece a porcentagem |
 | Sem susto | Fica sempre longe | Igual ao leve |
+
+**Sugestão:** a tela de escolha já vem com o susto completo marcado.
 
 A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das notas perde em 9% das vezes na Estrelinha, 32% na Ode à Alegria e 2% no Frère Jacques. Com a regra antiga, em que a barra parava em 10, eram 7%, 27% e 1%.
 
@@ -121,11 +127,13 @@ As melodias estão em domínio público no Brasil. O acompanhamento foi feito pa
 
 ## Telas
 
-As 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computador. O desenho, as cores e as regras continuam valendo. O ajuste para computador já foi liberado e começa pelo menu, pela tela de tocar e pelo afinador.
+As 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computador. O desenho, as cores e as regras continuam valendo.
+
+**Decidido:** as telas de computador também foram aprovadas em 24/12/2026. São a escolha da música, Opções, a pausa, o bote, o fim da música, os avisos do afinador e o preparo do som.
 
 ```mermaid
 flowchart LR
-  M[Menu] --> E[Escolher música] --> N[Número ou nome, só na primeira vez] --> T[Tocar]
+  M[Menu] --> E[Escolher música] --> N[Só na primeira vez: número ou nome, susto e preparo do som] --> T[Tocar]
   M --> A[Afinador]
   M --> O[Opções]
   T --> C[Música completa]
@@ -147,11 +155,8 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 **Faltam desenhar**
 
-- Permitir e escolher o microfone, com volume e aviso de fone.
-- Contagem 1, 2, 3, 4 antes da melodia. O áudio já tem os cliques.
-- Pausa, com continuar, recomeçar e sair.
+- Permitir e escolher o microfone, com volume.
 - Ouvir a música antes de tocar.
-- Dois avisos do afinador: som longe demais e cravelha errada.
 
 ## Personagens e visual
 
@@ -173,7 +178,7 @@ O teste com violino de verdade ainda não foi feito. Tudo abaixo vem de som simu
 - **O violino, e não a música:** com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
 
-**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. O desenho dessa tela ainda falta aprovar.
+**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
 
 **Sugestão:** o som é analisado no próprio computador, sem gravar nem enviar nada.
 
