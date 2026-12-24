@@ -91,14 +91,14 @@ A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das not
 **Decidido**
 
 - Entra na primeira versão.
-- Afina uma corda por vez e diz se o som está grave, agudo ou certo, com o lado para girar.
-- Mostra o nome da corda grande e a frequência certa pequena embaixo: Sol 196,0 Hz, Ré 293,7 Hz, Lá 440,0 Hz e Mi 659,3 Hz.
-- O fantasminha reage ao som. Com as quatro cordas certas, o violinista toca.
+- Abre perguntando qual corda afinar. Dá para trocar a qualquer hora, e nada passa sozinho para a próxima.
+- Mostra sempre a frequência que está ouvindo, de perto ou de longe, ao lado da certa: Sol 196 Hz, Ré 293,7 Hz, Lá 440 Hz e Mi 659,3 Hz.
+- Diz se aumenta ou diminui, quanto falta em Hz, e onde girar: a cravelha a mais de 1 semitom, o microafinador a menos.
+- O fantasminha anda até o "certo". Com as quatro cordas certas, Enter chama o violinista.
 
 **Sugestão**
 
-- A ordem é Sol, Ré, Lá e Mi, com botão para pular.
-- O jogo nunca manda apertar se o som estiver longe demais da corda pedida, para não arrebentar a corda.
+- O jogo não manda girar quando o som bate com outra corda, quando duas cordas soam juntas, quando não há som ou quando o número parou de mudar. A mais de 6 semitons ele pergunta se é mesmo a corda, e Enter confirma. Corda apertada demais arrebenta.
 - Aberto pelo menu, o afinador volta ao menu. Aberto antes de uma música, segue para ela.
 
 **Em aberto:** a margem que conta como afinado, e a posição das cravelhas, que falta comparar com um violino de verdade.
@@ -175,7 +175,7 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 O teste com violino de verdade ainda não foi feito. O reconhecimento da nota já existe no Godot, mas só foi medido com som gerado e com violino gravado. A nota repetida ainda é o ponto mais fraco.
 
-- **A nota certa:** uma por vez. As três músicas vão do Lá grave (220 Hz) ao Fá sustenido agudo (740 Hz), e o afinador desce até 196 Hz.
+- **A nota certa:** uma por vez. As três músicas vão do Lá grave (220 Hz) ao Fá sustenido agudo (740 Hz), e o afinador ouve desde 95 Hz, para achar corda muito frouxa.
 - **A mesma nota repetida:** a Estrelinha repete quase tudo em pares. O jogo precisa perceber cada novo toque do arco.
 - **O violino, e não a música:** na página de teste, antes do Godot, com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.

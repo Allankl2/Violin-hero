@@ -67,9 +67,13 @@ const AFINADO_CENTS := 6.0
 const DEIXA_DE_ESTAR_AFINADO_CENTS := 9.0
 ## Tempo afinada, sem sair, para passar para a proxima corda.
 const AFINADO_SEGURA_S := 1.0
-## Mais longe que isto da corda pedida, o jogo nao manda girar nada: pode ser outra
-## corda, e apertar demais arrebenta.
-const AFINADOR_LONGE_CENTS := 350.0
+## Ate aqui, 1 semitom, gira o microafinador. Daqui em diante, a cravelha.
+const AFINADOR_PERTO_CENTS := 100.0
+## Ate esta distancia da altura de outra corda solta, o som e dela.
+const AFINADOR_OUTRA_CENTS := 100.0
+## A partir daqui, 6 semitons, pode ser a corda vizinha: o jogo pergunta antes de mandar
+## girar, porque apertar demais arrebenta. Suposicao do design.
+const AFINADOR_CONFIRMA_CENTS := 600.0
 
 # --- Tocar a musica ---
 ## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.

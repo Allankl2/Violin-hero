@@ -29,12 +29,11 @@ const CORDAS: Array[Dictionary] = [
 	{"nome": "Lá", "nota": 69, "vizinha": 1},
 	{"nome": "Mi", "nota": 76, "vizinha": 2},
 ]
-## Ate aqui, em cents, gira o microafinador. Daqui em diante, a cravelha.
-const PERTO_CENTS := 100.0
-## A esta distancia da altura de outra corda solta, o som e dela.
-const OUTRA_CENTS := 100.0
-## Mais longe que isto, o som pode ser da corda vizinha.
-const CONFIRMA_CENTS := 600.0
+const PERTO_CENTS := Margens.AFINADOR_PERTO_CENTS
+## A leitura pode errar isto. Na beirada, a duvida ganha: nao manda girar.
+const ERRO_CENTS := 2.0
+const OUTRA_CENTS := Margens.AFINADOR_OUTRA_CENTS + ERRO_CENTS
+const CONFIRMA_CENTS := Margens.AFINADOR_CONFIRMA_CENTS - ERRO_CENTS
 ## Para voltar atras de um limite, o som passa isto dele. Senao a tela treme na beirada.
 const FOLGA_CENTS := 10.0
 ## Pulo de uma hora para outra: outra corda, e nao esta girando.
@@ -62,6 +61,8 @@ const PARTE_PARA_SEGUIR := 0.4
 const JUNTAS_SEGUINDO_CENTS := 45.0
 ## Quem gira a cravelha tocando muda a altura depressa: vale se o som so anda isto na janela.
 const GIRANDO_CENTS := 250.0
+## De uma leitura para a seguinte, quem gira anda menos que isto.
+const DEGRAU_CENTS := 40.0
 ## Leituras ate esta distancia das que estao juntas entram no valor do meio.
 const VIZINHAS_CENTS := 50.0
 ## So manda girar depois deste tempo de som, que da para perceber duas cordas juntas.
@@ -74,6 +75,8 @@ const TROCA_S := 0.34
 
 var estado := Estado.SILENCIO
 var girar := Girar.NADA
+## O lado que a tela mostra em PERTO e LONGE. Muda no maximo tres vezes por segundo.
+var mandou := Girar.NADA
 ## Corda escolhida, de 0 (Sol) a 3 (Mi). -1 antes de escolher.
 var corda := -1
 ## Distancia ate a altura certa, do som mostrado.
@@ -92,7 +95,6 @@ var _ouviu_em := -10.0
 var _som_desde := -1.0
 var _certo_desde := -1.0
 var _mudou_em := -10.0
-var _mandou := Girar.NADA
 var _oitava_desde := -1.0
 var _nota := -1.0  # do som mostrado, em meios-tons
 var _confirmadas: Array[bool] = [false, false, false, false]
@@ -127,7 +129,7 @@ func escolher_corda(qual: int) -> void:
 	_leituras.clear()
 	estado = Estado.SILENCIO
 	girar = Girar.NADA
-	_mandou = Girar.NADA
+	mandou = Girar.NADA
 	parece_a_corda = -1
 	soando = false
 	cents = _cents(_nota) if _nota >= 0.0 else 0.0
@@ -198,13 +200,14 @@ func _com_som(tempo: float, nota: float) -> void:
 		if tempo - _oitava_desde < OITAVA_S:
 			return
 	_oitava_desde = -1.0
+	var girando := soando and _deslizou()
 	_nota = nota
 	hz = Notas.nota_para_hz(nota)
 	soando = true
 	if corda < 0:
 		return
 	cents = _cents(nota)
-	if _perguntou and not _confirmadas[corda] and absf(cents - _da_corda) > PULO_CENTS:
+	if _perguntou and not _confirmadas[corda] and not girando and absf(cents - _da_corda) > PULO_CENTS:
 		# O numero mudou de uma hora para outra: a pessoa tocou a vizinha.
 		_confirmadas[corda] = true
 		_vizinha_ate = tempo + VIZINHA_S
@@ -265,15 +268,15 @@ func _ir(novo: Estado, tempo: float) -> void:
 	var manda := Girar.NADA
 	if novo in [Estado.PERTO, Estado.LONGE]:
 		manda = Girar.SUBIR if cents < 0.0 else Girar.DESCER
-	if tempo - _mudou_em < TROCA_S and (novo != estado or (manda != _mandou and _mandou != Girar.NADA)):
+	if tempo - _mudou_em < TROCA_S and (novo != estado or (manda != mandou and mandou != Girar.NADA)):
 		# So manda girar pelo som de agora: enquanto a tela espera para trocar, nao manda.
 		girar = Girar.NADA
 		return
-	if novo != estado or manda != _mandou:
+	if novo != estado or manda != mandou:
 		if novo in [Estado.CERTO, Estado.TUDO] and not estado in [Estado.CERTO, Estado.TUDO]:
 			_certo_desde = tempo
 		estado = novo
-		_mandou = manda
+		mandou = manda
 		_mudou_em = tempo
 	girar = manda
 	if tempo >= _vizinha_ate:
@@ -307,6 +310,17 @@ func _nota_que_soa(tempo: float) -> float:
 		if (notas.max() - notas.min()) * 100.0 <= GIRANDO_CENTS:
 			return _leituras[-1].y
 	return -1.0
+
+
+## O som foi de uma altura a outra passando pelo meio, como quem gira a cravelha tocando.
+func _deslizou() -> bool:
+	var notas := _leituras.map(func(l): return l.y)
+	if _nota < notas.min() or _nota > notas.max():
+		return false
+	for i in range(1, _leituras.size()):
+		if absf(_leituras[i].y - _leituras[i - 1].y) * 100.0 > DEGRAU_CENTS:
+			return false
+	return true
 
 
 ## Acha as leituras que ficam juntas. Devolve (nota do meio; por quanto tempo soaram).
