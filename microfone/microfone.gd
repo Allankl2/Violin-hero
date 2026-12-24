@@ -219,6 +219,7 @@ func _fechar() -> void:
 		_linha.wait_to_finish()
 		_linha = null
 		entrada.desligar()
+	_primeiro_som_us = 0
 
 
 ## Troca o microfone e lembra da escolha.

@@ -380,6 +380,31 @@ func teste_prova_de_novo_o_que_nao_abria(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## O escolhido sai no meio e o proximo demora: o som do antigo nao diz que o novo abriu.
+func teste_o_proximo_ainda_nao_abriu(c: Conferidor) -> void:
+	var m := _novo("proximo")
+	m.entrada.prova = true
+	m.opcoes.guardar_microfone("USB")
+	m.ligar()
+	m._process(0.016)
+	m.entrada.passar(0.1, _barulho(0.1))
+	m._process(0.016)
+	c.igual([m.estado, m.abriu()], [Estado.OUVINDO, true], "ouvindo o escolhido")
+	m.entrada.nomes = PackedStringArray(["Default", "Webcam"])
+	m.conferir_lista()
+	c.igual([m.estado, m.abriu()], [Estado.LIGANDO, false], "provando o proximo")
+	m._process(0.016)
+	c.igual([m.estado, m.abriu()], [Estado.LIGANDO, false], "ligado, sem som ainda")
+	m.entrada.passar(0.1, _barulho(0.1, 0.0))
+	c.igual(m.abriu(), true, "chegou o primeiro som, mesmo que silencio")
+	for i in 5:
+		m._process(0.016)
+		m.entrada.passar(0.5, _barulho(0.5, 0.0))
+	m._process(0.016)
+	c.igual(m.estado, Estado.MUDO, "o silencio dele conta desde que ele abriu")
+	_acabar(m)
+
+
 ## Com outro escolhido ou no automatico, com cada causa. Quando o padrao abre, volta sozinho.
 func teste_padrao_que_nao_abre(c: Conferidor) -> void:
 	for escolhido in ["USB", "Default"]:
