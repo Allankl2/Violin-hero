@@ -329,6 +329,53 @@ func na_arvore_nota_rapida_que_falha_sai_em_cinza(c: Conferidor, raiz: Window) -
 		tela.free()
 
 
+## O relogio que recua uns milesimos nao apaga o aviso, e quem esta sumindo nao clareia.
+func na_arvore_aviso_que_nao_some_a_toa(c: Conferidor, raiz: Window) -> void:
+	var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+	tela.pasta_da_musica = "res://musicas/frere_jacques"
+	tela.microfone = Microfone.new()
+	raiz.add_child(tela)
+	tela.set_process(false)
+	var rapida := tela._partitura.rapida
+	var hora := func(tempo: float) -> float: return tela.musica.comeco_s + tempo * tela.musica.batida_s()
+	for i in 14:
+		tela.juiz.estados[i] = Estado.ACERTOU
+	tela.mostrar(hora.call(16.4))
+	tela.juiz.estados[14] = Estado.ERROU
+	var falhou: float = hora.call(16.45)
+	for recuo in [0.0, 0.0005, 0.02, 0.08]:
+		tela.mostrar(falhou + 0.1)
+		tela.mostrar(falhou + 0.1 - recuo)
+		c.igual([rapida._notas.size(), rapida.palavra()], [1, Estado.ERROU], "recuo de %.4f s" % recuo)
+	# Ja esta sumindo quando a proxima falha entra.
+	tela.mostrar(falhou + 0.1 + 0.33)
+	var antes: Dictionary = rapida._notas[0]
+	antes.ate = rapida._agora + 0.06
+	antes.sai = 0.08
+	var forca: float = rapida._forca(antes)
+	rapida.tirar()
+	c.perto(rapida._forca(antes), forca, 1e-4, "segue de onde estava")
+	# Falha, certa e a proxima ainda sem resultado: a palavra espera por ele.
+	rapida._palavra = Estado.ERROU
+	rapida._palavra_ate = 17.05 * tela.musica.batida_s()
+	tela.juiz.estados[15] = Estado.ACERTOU
+	tela.juiz.estados[16] = Estado.TOCANDO
+	tela.mostrar(hora.call(17.1))
+	c.certo(tela._pecas.aviso_errou.visible, "nem Acertou, nem vazio")
+	tela.juiz.estados[16] = Estado.ACERTOU
+	tela.mostrar(hora.call(17.11))
+	c.certo(tela._pecas.aviso_acertou.visible, "teve resultado: ja diz")
+	tela.juiz.estados[16] = Estado.TOCANDO
+	tela.mostrar(hora.call(17.05) + 0.11)
+	c.certo(tela._pecas.aviso_acertou.visible, "sem resultado, espera so 0,1 s")
+	# A musica volta de proposito, como na volta da pausa.
+	tela.mostrar(hora.call(16.0))
+	c.igual([rapida._notas.size(), rapida.palavra()], [0, Estado.VEM], "voltou de verdade")
+	c.igual([Tela.sem_recuar(5.0, 4.98), Tela.sem_recuar(5.0, 5.02), Tela.sem_recuar(5.0, 3.0), Tela.sem_recuar(-INF, 0.0)], [5.0, 5.02, 3.0, 0.0], "a tela espera em vez de recuar")
+	tela.microfone.free()
+	tela.free()
+
+
 ## A nota certa que vem depois de uma cinza: queima com a cinza na tela, e o visto tira a cinza.
 func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> void:
 	for falha in [Estado.ERROU, Estado.AGUDO, Estado.GRAVE, Estado.SOLTOU_CEDO]:
@@ -364,7 +411,10 @@ func na_arvore_visto_da_proxima_tira_a_cinza(c: Conferidor, raiz: Window) -> voi
 		var fim: float = hora.call(16.45) + 0.45
 		tela.mostrar(fim - 0.01)
 		c.certo(rapida.palavra() == falha and not tela._pecas.aviso_acertou.visible, "a palavra fica 0,45 s inteiros")
-		tela.mostrar(fim + 0.01)
+		# A 16 acabou de chegar na linha. Sem o resultado dela, a palavra espera ate 0,1 s mais.
+		tela.mostrar(fim + 0.09)
+		c.certo(rapida.palavra() == falha, "espera a nota da vez")
+		tela.mostrar(fim + 0.11)
 		c.certo(rapida.palavra() == Estado.VEM and tela._pecas.aviso_acertou.visible, "so depois vem Acertou")
 		# Decidida com a proxima ja na linha: surge no lugar.
 		tela.mostrar(hora.call(15.0))

@@ -27,6 +27,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - A escolha da música abre na última que foi tocada. Clique duplo em Jogar não começa mais uma música sozinho.
 - Dois Enter com o jogo travado abriam a música duas vezes e desligavam o microfone. Agora abre uma vez só.
 - Nota de meio tempo que sai errada, aguda, grave ou solta cedo aparece em cinza à esquerda da linha, e nada acende em cima da próxima.
+- O aviso da nota rápida não some mais antes da hora quando o relógio do som oscila.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
