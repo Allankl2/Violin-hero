@@ -32,6 +32,24 @@ func guardar_atraso(chave: String, segundos: float) -> Error:
 	return _guardar("atraso", chave, segundos)
 
 
+## A pessoa pulou a medida com estes aparelhos: nao pergunta de novo.
+func pulou(chave: String) -> bool:
+	return _dados.get_value("pulou", chave, false) is bool and _dados.get_value("pulou", chave, false)
+
+
+func guardar_que_pulou(chave: String) -> Error:
+	return _guardar("pulou", chave, true)
+
+
+## O som da musica sai por uma caixa, e nao pelo fone.
+func usa_caixa() -> bool:
+	return str(_dados.get_value("saida", "por", "")) == "caixa"
+
+
+func guardar_usa_caixa(sim: bool) -> Error:
+	return _guardar("saida", "por", "caixa" if sim else "fone")
+
+
 ## Muda so esta linha do arquivo. O resto pode ter sido guardado por outra parte do jogo
 ## depois que esta copia foi lida.
 func _guardar(parte: String, chave: String, valor: Variant) -> Error:

@@ -14,7 +14,7 @@ const FORCA := 0.6
 ## Maior atraso procurado. Fone sem fio costuma passar de 0,1 s.
 const MAIOR_ATRASO_S := 0.6
 ## Assobios que precisam ser ouvidos para a medida valer.
-const MINIMO_OUVIDOS := 4
+const MINIMO_OUVIDOS := 3
 ## Quanto uma medida pode fugir da outra.
 const ESPALHA_S := 0.012
 ## O assobio precisa se destacar tantas vezes do resto do som.
@@ -64,18 +64,21 @@ static func faixa(taxa: int) -> AudioStreamWAV:
 ## Procura os assobios na gravacao. comeco_da_faixa e o tempo, dentro da gravacao, em
 ## que a faixa comecou a tocar. Devolve o atraso de cada um, ou NAN se nao ouviu.
 static func procurar(gravacao: PackedFloat32Array, taxa: float, comeco_da_faixa: float) -> PackedFloat64Array:
-	var passo := maxi(1, roundi(taxa / TAXA_DA_BUSCA))
-	var um := assobio(taxa)
 	var atrasos := PackedFloat64Array()
 	for t in instantes():
-		var de := int((comeco_da_faixa + t - 0.02) * taxa)
-		var ate := mini(int((comeco_da_faixa + t + MAIOR_ATRASO_S) * taxa), gravacao.size() - um.size())
-		if de < 0 or ate - de < um.size():
-			atrasos.append(NAN)
-			continue
-		var melhor := _achar(gravacao, um, de, ate, passo)
-		atrasos.append(NAN if melhor < 0 else melhor / taxa - comeco_da_faixa - t)
+		atrasos.append(procurar_um(gravacao, taxa, comeco_da_faixa + t))
 	return atrasos
+
+
+## saiu_em: quando este assobio saiu, dentro da gravacao.
+static func procurar_um(gravacao: PackedFloat32Array, taxa: float, saiu_em: float) -> float:
+	var um := assobio(taxa)
+	var de := int((saiu_em - 0.02) * taxa)
+	var ate := mini(int((saiu_em + MAIOR_ATRASO_S) * taxa), gravacao.size() - um.size())
+	if de < 0 or ate - de < um.size():
+		return NAN
+	var melhor := _achar(gravacao, um, de, ate, maxi(1, roundi(taxa / TAXA_DA_BUSCA)))
+	return NAN if melhor < 0 else melhor / taxa - saiu_em
 
 
 static func _achar(x: PackedFloat32Array, um: PackedFloat32Array, de: int, ate: int, passo: int) -> int:
@@ -111,7 +114,8 @@ static func _combinar(x: PackedFloat32Array, um: PackedFloat32Array, o: int, pas
 	return s
 
 
-## Junta as medidas. Devolve ok, atraso_s, ouvidos e motivo ("", "nao_ouviu", "variou").
+## Junta as medidas. Devolve ok, atraso_s, ouvidos e motivo ("", "nao_ouviu", "variou"). Quando
+## variou, ouvidos conta so os que combinam.
 static func resumir(atrasos: PackedFloat64Array) -> Dictionary:
 	var ouvidos := PackedFloat64Array()
 	for a in atrasos:
@@ -126,5 +130,5 @@ static func resumir(atrasos: PackedFloat64Array) -> Dictionary:
 		if absf(a - meio) <= ESPALHA_S:
 			juntos += 1
 	if juntos < MINIMO_OUVIDOS:
-		return {"ok": false, "atraso_s": meio, "ouvidos": ouvidos.size(), "motivo": "variou"}
+		return {"ok": false, "atraso_s": meio, "ouvidos": juntos, "motivo": "variou"}
 	return {"ok": true, "atraso_s": meio, "ouvidos": ouvidos.size(), "motivo": ""}

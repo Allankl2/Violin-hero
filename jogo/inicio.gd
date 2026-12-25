@@ -8,6 +8,7 @@ extends Control
 const Menu := preload("res://menu/menu.tscn")
 const EscolhaDaMusica := preload("res://escolha_da_musica/escolha_da_musica.tscn")
 const EscolhaDaNota := preload("res://antes_da_musica/escolha_da_nota.tscn")
+const PreparoDoSom := preload("res://antes_da_musica/preparo_do_som.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
@@ -15,6 +16,7 @@ const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
 const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
 const TravaDeClique := preload("res://desenho/trava_de_clique.gd")
+const Microfone := preload("res://microfone/microfone.gd")
 const ProvaDoMicrofone := preload("res://microfone/prova.gd")
 
 const QUADRO := Vector2(1920, 1080)
@@ -74,6 +76,7 @@ func _abrir_opcoes(botao: int) -> void:
 	_trocar(tela)
 	tela.saiu.connect(abrir_menu.bind("opcoes"))
 	tela.abriu_o_microfone.connect(_abrir_microfone)
+	tela.abriu_o_atraso.connect(_medir_o_atraso)
 
 
 func _abrir_microfone() -> void:
@@ -83,16 +86,39 @@ func _abrir_microfone() -> void:
 	tela.saiu.connect(_abrir_opcoes.bind(de_onde))
 
 
+func _medir_o_atraso() -> void:
+	var de_onde: int = _tela.Botao.ATRASO
+	var tela := PreparoDoSom.instantiate()
+	tela.so_medir = true
+	_trocar(tela)
+	tela.saiu.connect(abrir_menu.bind("opcoes"))
+	tela.pronto.connect(_abrir_opcoes.bind(de_onde))
+
+
 ## Na primeira vez, pergunta o que ainda nao foi escolhido em Opcoes.
 func _antes_de_tocar(pasta_da_musica: String) -> void:
 	if _opcoes.escolheu_a_nota() and _opcoes.escolheu_o_susto():
-		_tocar(pasta_da_musica)
+		_preparar_o_som(pasta_da_musica)
 		return
 	var tela := EscolhaDaNota.instantiate()
 	tela.opcoes = _opcoes
 	_trocar(tela)
 	tela.saiu.connect(_voltar_ao_menu)
-	tela.tocar.connect(_tocar.bind(pasta_da_musica))
+	tela.tocar.connect(_preparar_o_som.bind(pasta_da_musica))
+
+
+## Mede o atraso uma vez com estes aparelhos. Trocou o fone, a caixa ou o microfone: mede de novo.
+func _preparar_o_som(pasta_da_musica: String) -> void:
+	var microfone := Microfone.new()
+	var falta := microfone.falta_medir()
+	microfone.free()
+	if not falta:
+		_tocar(pasta_da_musica)
+		return
+	var tela := PreparoDoSom.instantiate()
+	_trocar(tela)
+	tela.saiu.connect(_voltar_ao_menu)
+	tela.pronto.connect(_tocar.bind(pasta_da_musica))
 
 
 func _tocar(pasta_da_musica: String) -> void:
