@@ -47,6 +47,9 @@ const MUDO_S := 2.0
 const SILENCIO_TOTAL := 2.5 / 32768.0
 ## Sem som ou sem permissao, tenta abrir de novo a cada tanto. O Godot nao tenta sozinho.
 const TENTA_DE_NOVO_S := 5.0
+## Quando o som para de repente, a primeira tentativa e logo. Mas abrir pode congelar a tela por
+## um tempo: da uns quadros para o aviso aparecer antes.
+const TENTA_LOGO_S := 0.05
 ## Quem anda depressa pela lista nao abre cada microfone do caminho.
 const ESPERA_PARA_ABRIR_S := 0.15
 ## O Godot abre primeiro o microfone de antes, e troca em seguida.
@@ -253,6 +256,14 @@ func abriu() -> bool:
 	return sim
 
 
+## Quando chegou o ultimo som que nao era silencio total, no relogio do campo "hora".
+func ultimo_som_vivo() -> float:
+	_trava.lock()
+	var us := _ultimo_som_vivo_us
+	_trava.unlock()
+	return us / 1e6
+
+
 ## Ouve por este microfone sem guardar, para a pessoa ver a barrinha mexer.
 func experimentar(nome: String) -> void:
 	_experimentado = nome
@@ -331,6 +342,7 @@ func _notification(qual: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var antes := estado
 	_desde_a_lista += delta
 	if _desde_a_lista >= CONFERIR_LISTA_S:
 		_desde_a_lista = 0.0
@@ -344,7 +356,7 @@ func _process(delta: float) -> void:
 	if _linha:
 		_vigiar()
 		_entregar()
-	if estado in [Estado.NEGADO, Estado.DESCONECTADO] and not _provando:
+	if estado == antes and estado in [Estado.NEGADO, Estado.DESCONECTADO] and not _provando:
 		_desde_a_tentativa += delta
 		if _desde_a_tentativa >= TENTA_DE_NOVO_S:
 			_fechar()
@@ -402,7 +414,7 @@ func _vigiar() -> void:
 	if agora - chegou > espera * 1e6:
 		# Parou de repente: tenta abrir ja, que e quando o Windows diz por que.
 		if chegou > _ligou_us and estado != Estado.DESCONECTADO:
-			_desde_a_tentativa = TENTA_DE_NOVO_S
+			_desde_a_tentativa = TENTA_DE_NOVO_S - TENTA_LOGO_S
 		_mudar(Estado.DESCONECTADO)
 	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
 		if estado != Estado.MUDO:
@@ -461,7 +473,8 @@ func _ouvir_sem_parar() -> void:
 		var passou := (agora - antes) / 1e6
 		var sobra := n / taxa > passou + faltando + SOBRA_S
 		var acabou_de_abrir := agora - _ligou_us < TROCA_S * 1e6
-		faltando = 0.0 if acabou_de_abrir or sobra else clampf(faltando + passou - n / taxa, 0.0, FALTANDO_NO_MAXIMO_S)
+		# O tempo ate o primeiro som e o microfone abrindo, e nao som que falta chegar.
+		faltando = 0.0 if acabou_de_abrir or sobra or _primeiro_som_us == 0 else clampf(faltando + passou - n / taxa, 0.0, FALTANDO_NO_MAXIMO_S)
 		antes = agora
 		if acabou_de_abrir and entrada.escolhido() != _em_uso:
 			continue

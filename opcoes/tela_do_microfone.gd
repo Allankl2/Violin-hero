@@ -83,7 +83,8 @@ var _outra_lista := false
 var _painel := Painel.LIGANDO
 var _agora := 0.0
 var _trocou := 0.0
-var _mudou_o_painel := -INF
+## Ao abrir a tela tambem: ela pode nascer com o botao do Windows escolhido.
+var _mudou_o_painel := 0.0
 ## O ultimo clicado aqui. O clique duplo usa este, mesmo que a lista tenha andado.
 var _clicado := ""
 var _ouviu := -INF

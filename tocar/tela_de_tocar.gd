@@ -335,8 +335,11 @@ func _abrir_o_windows(motivo: Microfone.Motivo) -> void:
 		_sem_microfone.abre_o_windows = false
 
 
-## O jogo leva um tempo para notar que o microfone caiu. Volta para onde ainda ouvia.
+## O jogo leva um tempo para notar que o microfone caiu. Volta para onde ainda ouvia. Sem
+## permissao, o Windows segue mandando silencio: vale o ultimo som de verdade.
 func _ouviu_ate() -> float:
+	if microfone.estado == Microfone.Estado.MUDO and microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO:
+		return _relogio.segundo(microfone.ultimo_som_vivo() - _atraso())
 	return _relogio.segundo(_ultima_leitura - _atraso()) if _ultima_leitura > 0.0 else INF
 
 
@@ -367,6 +370,7 @@ func _continuar_da_pausa() -> void:
 
 
 func _voltar_a_ouvir() -> void:
+	_parou_na_nota = false
 	if _antes_da_primeira():
 		# Nenhuma nota ainda: comeca do zero, com a contagem da propria musica.
 		_som.stream_paused = false

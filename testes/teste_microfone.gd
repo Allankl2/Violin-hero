@@ -65,6 +65,16 @@ func teste_lembra_da_escolha(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## Alguem mexeu no arquivo: vale como se nada estivesse guardado, sem erro.
+func teste_guardado_que_nao_e_nome(c: Conferidor) -> void:
+	for lixo in [7, 3.5, ["USB"], {"a": 1}, null, true]:
+		var m := _novo("lixo")
+		m.opcoes._dados.set_value("microfone", "nome", lixo)
+		m.opcoes._dados.set_value("atraso", "x", [lixo])
+		c.igual([m.opcoes.microfone(), m.opcoes.atraso("x"), m.escolhido()], ["", -1.0, Microfone.PADRAO], "guardado %s" % [lixo])
+		_acabar(m)
+
+
 func teste_troca_com_o_microfone_ligado(c: Conferidor) -> void:
 	var m := _novo("troca")
 	m.ligar()
@@ -229,8 +239,9 @@ func teste_tenta_abrir_de_novo(c: Conferidor) -> void:
 	c.igual(m.estado, Estado.DESCONECTADO, "o som parou")
 	var mudou := [0]
 	m.estado_mudou.connect(func(_e: Estado): mudou[0] += 1)
+	m._process(Microfone.TENTA_LOGO_S)
 	m._process(Microfone.TENTA_DE_NOVO_S)
-	c.igual([m.entrada.vezes_que_ligou, mudou[0]], [5, 0], "uma vez na hora e outra depois, sem piscar o aviso")
+	c.igual([m.entrada.vezes_que_ligou, mudou[0]], [5, 0], "uma vez logo e outra depois, sem piscar o aviso")
 	m.entrada.passar(0.1, _barulho(0.1))
 	m._process(0.016)
 	c.igual(m.estado, Estado.OUVINDO, "o som voltou")
@@ -247,7 +258,9 @@ func teste_para_no_meio_e_diz_o_motivo(c: Conferidor) -> void:
 	m.entrada.por_que = Entrada.Causa.OCUPADO
 	m.entrada.passar(1.2)
 	m._process(0.016)
-	c.igual([m.estado, m.motivo(), m.entrada.vezes_que_ligou], [Estado.NEGADO, Microfone.Motivo.OCUPADO, 2], "diz ocupado na hora")
+	c.igual([m.estado, m.entrada.vezes_que_ligou], [Estado.DESCONECTADO, 1], "abrir pode congelar a tela: o aviso vem antes")
+	m._process(Microfone.TENTA_LOGO_S)
+	c.igual([m.estado, m.motivo(), m.entrada.vezes_que_ligou], [Estado.NEGADO, Microfone.Motivo.OCUPADO, 2], "logo diz ocupado")
 	m._process(1.0)
 	c.igual(m.entrada.vezes_que_ligou, 2, "e depois espera a hora de sempre")
 	m.entrada.deixa_ligar = true
@@ -595,6 +608,28 @@ func teste_som_em_blocos_grandes(c: Conferidor) -> void:
 			maior = maxf(maior, horas[i] - horas[i - 1])
 		c.certo(maior < 0.03, "blocos de %.2f s: sem buraco entre as leituras (o maior foi de %.3f s)" % [bloco, maior])
 		c.igual(juiz.estados.slice(0, 6), [2, 2, 2, 2, 2, 2], "blocos de %.2f s: notas certas" % bloco)
+		_acabar(m)
+
+
+## O microfone novo demora a mandar o primeiro som, e so depois dele chega o resto do anterior.
+func teste_resto_do_anterior_depois_da_demora(c: Conferidor) -> void:
+	for demora in [0.6, 1.2]:
+		var m := _novo("resto")
+		m.ligar()
+		OS.delay_msec(20)
+		m.entrada.passar(demora)
+		_entregar(m, _barulho(0.02))
+		OS.delay_msec(150)
+		var reconhecedor := m._reconhecedor
+		m.entrada.passar(0.02)
+		_entregar(m, _barulho(0.6, 0.5))
+		OS.delay_msec(150)
+		c.certo(m._reconhecedor != reconhecedor, "demorou %.1f s: o resto e jogado fora" % demora)
+		m._process(0.016)
+		c.certo(m.leitura.entrada_db < -20.0, "e nao mexe na barra")
+		m.entrada.passar(0.3, _barulho(0.3))
+		m._process(0.016)
+		c.igual(m.estado, Estado.OUVINDO, "o novo segue")
 		_acabar(m)
 
 

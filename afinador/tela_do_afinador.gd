@@ -22,9 +22,14 @@ const CENARIO := Rect2(-209, 0, 2338, 1080)
 
 const PROBLEMAS := {
 	Microfone.Estado.SEM_MICROFONE: "Nenhum microfone ligado",
-	Microfone.Estado.NEGADO: "O Windows não liberou o microfone",
 	Microfone.Estado.MUDO: "O microfone está mudo",
 	Microfone.Estado.DESCONECTADO: "O microfone parou de responder",
+	Microfone.Estado.NEGADO: "O microfone não abriu",
+}
+## Quando da para saber por que, estes valem mais.
+const POR_MOTIVO := {
+	Microfone.Motivo.SEM_PERMISSAO: "O Windows não liberou o microfone",
+	Microfone.Motivo.OCUPADO: "Microfone ocupado",
 }
 
 ## Se vier de fora, ja esta ligado. Senao a tela liga um.
@@ -95,7 +100,7 @@ func _leu(leitura: Dictionary) -> void:
 
 
 func _mostrar(delta: float) -> void:
-	var problema: String = PROBLEMAS.get(microfone.estado, "")
+	var problema: String = POR_MOTIVO.get(microfone.motivo(), PROBLEMAS.get(microfone.estado, ""))
 	if _qual.visible:
 		_qual.mostrar(regras.hz if regras.soando else 0.0, problema)
 	else:
