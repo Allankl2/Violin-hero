@@ -113,23 +113,29 @@ func _preparar_o_som(pasta_da_musica: String) -> void:
 	var falta := microfone.falta_medir()
 	microfone.free()
 	if not falta:
-		_tocar(pasta_da_musica)
+		_tocar(pasta_da_musica, _opcoes.falta_aquecer())
 		return
 	var tela := PreparoDoSom.instantiate()
 	_trocar(tela)
 	tela.saiu.connect(_voltar_ao_menu)
-	tela.pronto.connect(_tocar.bind(pasta_da_musica))
+	tela.pronto.connect(func() -> void:
+		_opcoes.guardar_falta_aquecer(not tela.pulado)
+		_tocar(pasta_da_musica, true))
 
 
-func _tocar(pasta_da_musica: String) -> void:
+## aquecer: na primeira vez, quatro notas que nao contam antes da musica. Quem sai no meio delas faz
+## na proxima.
+func _tocar(pasta_da_musica: String, aquecer := false) -> void:
 	_opcoes.guardar_ultima_musica(pasta_da_musica.get_file())
 	var tela := TelaDeTocar.instantiate()
 	tela.pasta_da_musica = pasta_da_musica
+	tela.aquecer = aquecer
 	tela.placar.susto = _opcoes.susto()
 	tela.com_nome = _opcoes.nota() == Opcoes.Nota.NOME
 	_trocar(tela)
 	tela.saiu.connect(_voltar_ao_menu)
-	tela.de_novo.connect(_tocar.bind(pasta_da_musica))
+	tela.aqueceu.connect(_opcoes.guardar_falta_aquecer.bind(false))
+	tela.de_novo.connect(func() -> void: _tocar(pasta_da_musica, _opcoes.falta_aquecer()))
 	tela.acabou.connect(_acabou.bind(pasta_da_musica))
 	tela.comecar()
 

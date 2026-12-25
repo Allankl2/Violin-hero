@@ -64,11 +64,14 @@ var so_medir := false
 var microfone: Microfone
 var passo := Passo.FONE
 var usa_caixa := false
+## A pessoa pediu para pular.
+var pulado := false
 
 var _sessao := Sessao.new()
 var _ouvidos := 0
 var _espera_abrir := false
 var _la_ha := 0.0
+var _volumes := PackedFloat32Array()
 var _nos := {}
 var _bipes: Array[Array] = []
 var _titulo: Letra
@@ -284,8 +287,14 @@ func _leu(leitura: Dictionary) -> void:
 		return
 	var na_la: bool = leitura.nota >= 0 and absf((leitura.nota - LA) * 100.0 + leitura.cents) <= PERTO_DA_LA_CENTS
 	_la_ha = _la_ha + Microfone.ENTRE_LEITURAS_S if na_la else 0.0
+	if na_la:
+		_volumes.append(leitura.volume_db)
+	else:
+		_volumes.clear()
 	if _la_ha >= LA_FICA_S:
 		_la_ha = -INF
+		_volumes.sort()
+		microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), _volumes[_volumes.size() / 2])
 		pronto.emit()
 
 
@@ -294,6 +303,9 @@ func _pular() -> void:
 	_sessao.parar()
 	if not so_medir and passo != Passo.PRONTO:
 		microfone.opcoes.guardar_que_pulou(microfone.chave_do_atraso())
+		if passo != Passo.FONE:
+			microfone.opcoes.guardar_usa_caixa(usa_caixa)
+	pulado = true
 	pronto.emit()
 
 

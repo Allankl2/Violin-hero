@@ -71,9 +71,12 @@ const AFINADO_SEGURA_S := 1.0
 const AFINADOR_PERTO_CENTS := 100.0
 ## Ate esta distancia da altura de outra corda solta, o som e dela.
 const AFINADOR_OUTRA_CENTS := 100.0
-## A partir daqui, 6 semitons, pode ser a corda vizinha: o jogo pergunta antes de mandar
-## girar, porque apertar demais arrebenta. Suposicao do design.
+## A partir daqui, 6 semitons, pode ser a corda vizinha: o jogo manda girar so um pouco, para
+## provar que e ela, porque apertar demais arrebenta. Suposicao do design.
 const AFINADOR_CONFIRMA_CENTS := 600.0
+## Tempo, em segundos, que a tela pode mandar apertar sem a corda andar, somando os saltos para
+## outro som. Suposicao do design, para medir com 8, 10 e 12.
+const AFINADOR_APERTA_NO_MAXIMO_S := 8.0
 
 # --- Tocar a musica ---
 ## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.
@@ -100,11 +103,18 @@ const RESTO_OLHA_MINIMO_S := 0.15
 ## toque, foi a corda ressoando que pareceu um toque.
 const TOQUE_SOBE_DB := 3.0
 const TOQUE_CAI_DB_POR_S := 25.0
+## O volume que sobe isto num instante e arcada nova, mesmo que o som logo caia: a corda
+## que so ressoa oscila menos, ate uns 8 dB.
+const ARCADA_SOBE_DB := 10.0
+const ARCADA_SOBE_S := 0.15
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
 ## musica tambem esconde a nota por instantes.
 const NOTA_SOLTA_S := 0.3
 ## Parte da nota que a pessoa precisa segurar, ate a trava. Baixa, pelo mesmo motivo.
 const NOTA_SEGURA_PARTE := 0.6
+## A musica que volta pelo microfone pode ter ate esta parte da forca do violino. Acima, o jogo
+## pede o fone, ou a caixa mais baixa. Veio de som gerado no computador.
+const MUSICA_NO_MICROFONE_ATE := 0.25
 ## Volume da musica enquanto a pessoa toca. Alta, ela entra no microfone.
 const MUSICA_DB := -12.0
 ## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.
