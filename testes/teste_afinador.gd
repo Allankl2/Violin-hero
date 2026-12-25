@@ -356,6 +356,21 @@ func teste_o_avanco_segue_depois_de_encostar(c: Conferidor) -> void:
 		c.certo(not a._apertando.acabou(), "o teto acabou em %.1f s, em %.2f" % [t, nota])
 
 
+## Beliscando e girando bem devagar perto do tom, cada som anda pouco. A soma conta: nao e "Parou".
+func teste_arcadas_curtas_perto_do_tom(c: Conferidor) -> void:
+	for por_segundo in [0.04, 0.05]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var nota := 68.15
+		for k in 2000:
+			var t := k * 0.0116
+			var soa := fmod(t, 2.0) < 1.2
+			a.ler(t, Notas.nota_para_hz(nota + 0.08 * sin(t * 9.0)) if soa else 0.0)
+			if soa and nota < 69.0:
+				nota += por_segundo * 0.0116
+			c.certo(a.estado != Estado.PAROU, "%.2f por s: disse Parou em %.1f s, a %.2f" % [por_segundo, t, nota])
+
+
 ## Tocou outra corda por engano e depois a certa: nao fica perguntando.
 func teste_pulou_para_a_corda_certa(c: Conferidor) -> void:
 	for caso in [[69.0, Estado.CERTO], [68.6, Estado.PERTO], [69.5, Estado.PERTO]]:

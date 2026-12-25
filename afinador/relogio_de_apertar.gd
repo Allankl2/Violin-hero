@@ -32,7 +32,9 @@ var _de := INF
 var _acima_desde := INF
 var _conferiu_em := -INF
 var _comecou_em := 0.0
+## O mais perto do tom que ja chegou, e quanto era isso quando o tempo zerou.
 var _mais_perto := -INF
+var _marco := -INF
 var _no_tom_desde := -1.0
 var _voltou_do_silencio := false
 ## O som que o arco deixou: onde estava e de onde vinha. Voltando para perto dele, o avanco segue.
@@ -46,6 +48,7 @@ func acabou() -> bool:
 func recomecar() -> void:
 	ha = 0.0
 	_mais_perto = -INF
+	_marco = -INF
 	_soltar()
 	_deixado = Vector2(INF, INF)
 
@@ -96,9 +99,13 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 	var avanco := AVANCO_PERTO_CENTS if absf(agora) <= Margens.AFINADOR_PERTO_CENTS else AVANCO_CENTS
 	if _voltou_do_silencio:
 		_voltou_do_silencio = false
-		if -absf(agora) >= _mais_perto + avanco and _mais_perto != -INF:
+		# Em arcadas curtas cada uma anda pouco: vale a soma, se nunca esteve tao perto.
+		if _marco != -INF and -absf(agora) >= maxf(_mais_perto, _marco + avanco):
 			ha = 0.0
+			_marco = -absf(agora)
 	_mais_perto = maxf(_mais_perto, -absf(agora))
+	if _marco == -INF:
+		_marco = _mais_perto
 	if _de == INF:
 		_de = agora
 	_de = minf(_de, agora + ESCORREGOU_CENTS)
@@ -108,6 +115,7 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 		_acima_desde = minf(_acima_desde, tempo)
 		if tempo - _acima_desde >= AVANCO_FICA_S:
 			ha = 0.0
+			_marco = _mais_perto
 			_de = agora
 			_acima_desde = INF
 
