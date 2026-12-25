@@ -30,9 +30,12 @@ const CALADO_DB := -120.0
 const TEM_MUSICA := 1e-5
 ## Quantas vezes o erro da conta, com outro som junto, a musica ainda pode passar do medido.
 const ERRO_VEZES := 4.0
+const TETO_DA_VOLTA := 0.75
 
 const BATIDA_A_CADA_S := 2.0
 const BATIDAS_BAIXAS := 2
+## Com uma nota do violino soando, a proxima batida espera no maximo isto, para a nota ser ouvida.
+const ESPERA_A_NOTA_S := 1.2
 ## Uma batida some no meio de outro som mais forte que o limite mais isto.
 const OUTRO_SOM_DB := 6.0
 ## Batidas com outro som alto junto, em que nao da para saber. Depois delas, segue assim mesmo.
@@ -146,8 +149,8 @@ func esperar_baixar(trecho: Vector2, batida: Vector2, agora: float) -> void:
 	_ate_a_batida = BATIDA_A_CADA_S
 
 
-## atraso: entre o jogo tocar e o microfone ouvir.
-func esperar(delta: float, agora: float, atraso: float) -> void:
+## atraso: entre o jogo tocar e o microfone ouvir. ouvindo_nota: uma nota do violino esta soando.
+func esperar(delta: float, agora: float, atraso: float, ouvindo_nota := false) -> void:
 	if not _esperando:
 		return
 	_ate_a_batida -= delta
@@ -157,7 +160,7 @@ func esperar(delta: float, agora: float, atraso: float) -> void:
 			_conta = null
 			_julgar(o_que_foi(r.musica_db, r.tudo_db, limite_db))
 		return
-	if _ate_a_batida <= 0.0 and _zeros.is_empty() and not _tocador.playing:
+	if _ate_a_batida <= (-ESPERA_A_NOTA_S if ouvindo_nota else 0.0) and _zeros.is_empty() and not _tocador.playing:
 		_ate_a_batida = BATIDA_A_CADA_S
 		microfone.guardar_som(_batida.y - _batida.x + atraso + 1.0)
 		_tocador.play(_batida.x)
@@ -257,8 +260,10 @@ static func forca_db(x: PackedFloat32Array) -> float:
 
 ## Quanto do som ouvido e a musica, em dB, e quanto e tudo. Em cada frequencia, a parte que muda
 ## junto com a musica de um pedaco para o outro diz quanto dela voltou. Uma corda parada na mesma
-## nota da musica tambem parece mudar junto, e ali a volta parece enorme. Por isso vale a volta do
-## meio, entre todas as frequencias: uma nota so ocupa poucas.
+## nota da musica tambem parece mudar junto, e ali a volta parece enorme. Uma nota so ocupa poucas
+## frequencias: a volta de cada uma, para mais ou para menos, conta no maximo a que tres quartos
+## delas nao passam. A soma de todas acha tambem a caixinha sem graves, em que mais da metade das
+## frequencias quase nao volta.
 static func comparar(ouvido: PackedFloat32Array, musica: PackedFloat32Array) -> Dictionary:
 	var fourier := Fourier.new(TAMANHO)
 	var meio := TAMANHO / 2
@@ -305,23 +310,27 @@ static func comparar(ouvido: PackedFloat32Array, musica: PackedFloat32Array) -> 
 		# Dois sons sem relacao combinam um pouco por acaso: desconta.
 		voltas.append(Vector2((novos * combina - ouvida[k]) / (novos - 1.0) / da_musica_[k], conta))
 		erros.append(Vector2(ouvida[k] / novos / da_musica_[k], conta))
-	var volta := maxf(0.0, _do_meio(voltas))
+	var teto := maxf(0.0, _ate_esta_parte(voltas, TETO_DA_VOLTA))
+	var volta := 0.0
+	for v in voltas:
+		volta += clampf(v.x, -teto, teto) * v.y * v.y / toda
+	volta = maxf(0.0, volta)
 	var janela := 0.0
 	for v in fourier.janela:
 		janela += v * v
 	var escala := 2.0 / (TAMANHO * janela * pedacos)
 	return {
 		"musica_db": _db(volta * toda * escala),
-		"no_maximo_db": _db((volta + ERRO_VEZES * _do_meio(erros)) * toda * escala),
+		"no_maximo_db": _db((volta + ERRO_VEZES * _ate_esta_parte(erros, 0.5)) * toda * escala),
 		"tudo_db": _db(tudo * escala),
 	}
 
 
-## O valor do meio, contando cada um tantas vezes quanto diz o y dele.
-static func _do_meio(valores: Array[Vector2]) -> float:
+## O valor que esta parte deles nao passa, contando cada um tantas vezes quanto diz o y dele.
+static func _ate_esta_parte(valores: Array[Vector2], parte: float) -> float:
 	var falta := 0.0
 	for v in valores:
-		falta += v.y * 0.5
+		falta += v.y * parte
 	valores.sort()
 	for v in valores:
 		falta -= v.y

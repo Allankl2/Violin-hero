@@ -420,7 +420,11 @@ func _limite_de(violino_db: float) -> float:
 ## Quem encostou o arco de leve na corda La do preparo ficou com a forca fraca demais guardada, e
 ## o aviso aparece a toa. Tocou mais forte agora, com o jogo calado: vale esta.
 func _ouvir_a_forca(leitura: Dictionary) -> void:
-	if not (leitura.tocando and leitura.nota >= 0 and _vazamento.calado(leitura.hora, _atraso())):
+	if not leitura.tocando:
+		# Notas curtas nao se somam.
+		_nota_firme = -1
+		return
+	if leitura.nota < 0 or not _vazamento.calado(leitura.hora, _atraso()):
 		return
 	if leitura.nota != _nota_firme:
 		_nota_firme = leitura.nota
@@ -466,7 +470,7 @@ func _parar_sem_ouvir() -> void:
 
 func _seguir_o_aviso(delta: float) -> void:
 	if _aviso_de_som.qual != AvisoDeSom.Qual.NAO_OUVI:
-		_vazamento.esperar(delta, _agora(), _atraso())
+		_vazamento.esperar(delta, _agora(), _atraso(), _nota_firme >= 0)
 		return
 	_aviso_de_som.ouvindo(microfone.nivel(), delta)
 	var tocou: bool = microfone.estado == Microfone.Estado.OUVINDO and microfone.leitura.nota >= 0 and microfone.leitura.tocando
