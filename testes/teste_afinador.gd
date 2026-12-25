@@ -388,6 +388,21 @@ func teste_corda_quase_solta_que_sobe(c: Conferidor) -> void:
 		c.igual([a.estado, a.girar], [Estado.TIQUINHO, Girar.SUBIR], "passou da primeira parada")
 
 
+## Quem gira devagar a corda certa nao e mandado parar por uma beliscada mal lida.
+func teste_corda_quase_solta_com_beliscada_mal_lida(c: Conferidor) -> void:
+	for erro in [0.8, -0.8]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var nota: float = Afinador.CORDAS[2].nota - 12.0
+		var t := 0.0
+		for vez in 3:
+			t = beliscar(a, t, nota)
+		for vez in 12:
+			nota += 0.12
+			t = beliscar(a, t, nota + (erro if vez % 4 == 1 else 0.0))
+			c.igual(a.estado, Estado.NA_DUVIDA, "erro de %+.1f, beliscada %d" % [erro, vez])
+
+
 ## Uma corda grave que nao e a do lado: pergunta, prova, e confere uma vez com cada uma que passar.
 func teste_corda_grave_que_nao_e_a_do_lado(c: Conferidor) -> void:
 	for caso in [[2, 55.0, ["Sol"]], [3, 62.0, ["Ré"]], [3, 55.0, ["Sol", "Ré"]]]:

@@ -6,10 +6,13 @@ extends RefCounted
 ##
 ## Beliscada e um som novo depois de um silencio. O arco tambem conta.
 
+const Margens := preload("res://ajustes/margens.gd")
+
 enum Passo { FORA, MUITO_GRAVE, NA_DUVIDA }
 
 const FAIXA_DE := -1300.0
 const FAIXA_ATE := -900.0
+## Tantas em "Muito grave" levam a "Na duvida".
 const BELISCADAS := 3
 const AVANCO_CENTS := 10.0
 ## A beliscada comeca mais aguda. O som dela so vale depois disto.
@@ -47,8 +50,13 @@ func ouvir(cents: float, novo: bool, vale: float) -> void:
 	if passo == Passo.NA_DUVIDA and valor >= _de + AVANCO_CENTS:
 		_de = valor
 		_beliscadas = 0
-	elif _beliscadas >= BELISCADAS:
-		_comecar(Passo.NA_DUVIDA if passo == Passo.MUITO_GRAVE else Passo.MUITO_GRAVE, valor)
+	elif passo == Passo.NA_DUVIDA and valor < _de - AVANCO_CENTS:
+		# Uma beliscada lida aguda demais nao vira a marca que a corda teria de passar.
+		_de = valor
+	elif passo == Passo.MUITO_GRAVE and _beliscadas >= BELISCADAS:
+		_comecar(Passo.NA_DUVIDA, valor)
+	elif passo == Passo.NA_DUVIDA and _beliscadas >= Margens.AFINADOR_NA_DUVIDA_BELISCADAS:
+		_comecar(Passo.MUITO_GRAVE, valor)
 
 
 func _comecar(qual: Passo, cents: float) -> void:
