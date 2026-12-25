@@ -378,6 +378,58 @@ func na_arvore_aparelho_sai_no_silencio_total(c: Conferidor, raiz: Window) -> vo
 		_fechar(tela)
 
 
+## Microfone que corta todo o som fraco: o erro que perde veio no meio da nota, e a pessoa aperta Esc
+## antes de o jogo saber por que calou. A pausa nao apaga esse erro.
+func na_arvore_esc_no_silencio_nao_foge_da_derrota(c: Conferidor, raiz: Window) -> void:
+	for caso in ["continua ja", "espera", "tocou na pausa", "permissao", "permissao que voltou"]:
+		var tela := _no_meio(raiz, 6.5)
+		tela.placar.usou_a_chance = true
+		tela.placar.plateia = 1
+		_calar(tela, 1.0)
+		tela._ultima_leitura = Tela._agora()
+		tela._na_tela = tela._relogio.segundo(Tela._agora())
+		tela._julgou(6, Estado.ERROU)
+		c.igual([tela.placar.perdeu(), tela.ja_perdeu], [true, false], "%s: a derrota espera" % caso)
+		tela._pausar_e_perguntar()
+		if caso == "tocou na pausa":
+			_calar(tela, 0.0)
+		elif caso != "continua ja":
+			_calar(tela, 2.1)
+			tela.microfone.causa = Causa.SEM_PERMISSAO if "permissao" in caso else Causa.NAO_SEI
+			tela.microfone.estado = Liga.MUDO
+			tela.microfone.estado_mudou.emit(Liga.MUDO)
+		if caso == "permissao que voltou":
+			_calar(tela, 0.0)
+			tela.microfone.estado = Liga.OUVINDO
+			tela.microfone.estado_mudou.emit(Liga.OUVINDO)
+		tela._continuar_da_pausa()
+		if caso == "continua ja":
+			c.igual([tela.ja_perdeu, tela._volta.visible, tela.placar.perdeu()], [false, false, true], "ainda nao sabe: segue, sem apagar o erro")
+			_calar(tela, 0.0)
+			tela._process(0.016)
+		var fugiu: bool = "permissao" in caso
+		c.igual([tela.ja_perdeu, tela._sem_microfone.visible, tela._volta.visible], [not fugiu, caso == "permissao", caso == "permissao que voltou"], caso)
+		_fechar(tela)
+
+
+## O erro que perde veio na ultima nota, em silencio, e a musica acabou antes de o jogo saber por que.
+func na_arvore_perder_na_ultima_nota_em_silencio(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	var fatos := []
+	tela.acabou.connect(func(_p): fatos.append("acabou"))
+	_calar(tela, 1.0)
+	tela.placar.usou_a_chance = true
+	tela.placar.plateia = 0
+	tela._som.stop()
+	tela._process(0.016)
+	c.igual([fatos, tela.ja_perdeu], [[], false], "espera")
+	_calar(tela, 2.1)
+	tela.microfone.estado = Liga.MUDO
+	tela._process(0.016)
+	c.igual([fatos, tela.ja_perdeu], [[], true], "perdeu")
+	_fechar(tela)
+
+
 func _calar(tela: Tela, faz: float) -> void:
 	tela.microfone._ultimo_som_vivo_us = int((Tela._agora() - faz) * 1e6)
 

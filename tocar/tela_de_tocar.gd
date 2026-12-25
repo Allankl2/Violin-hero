@@ -139,6 +139,9 @@ var _ouvindo_ha := 0.0
 var _volta_em := 0.0
 ## Pausou com o microfone em silencio total: desde quando. Se foi a permissao, a volta e dali.
 var _calado_desde := INF
+## Pausou com a derrota esperando esse silencio se explicar. So a permissao, ou o aparelho que saiu,
+## apagam o erro que perdeu.
+var _derrota_na_pausa := false
 var _acaba_a_volta := 0.0
 ## Como estava tudo antes de cada nota julgada, para desfazer as que a parada estragou.
 var _antes_da_nota := {}
@@ -232,7 +235,8 @@ func pausar() -> void:
 func continuar() -> void:
 	_som.stream_paused = false
 	_relogio.continuar(_agora())
-	_perder_se_acabou()
+	if not _ainda_nao_sabe():
+		_perder_se_acabou()
 
 
 ## O ultimo erro pode ter chegado com o jogo parado.
@@ -258,7 +262,11 @@ func _process(delta: float) -> void:
 		mostrar(_na_tela)
 		return
 	if not _som.playing:
-		if _comecou:
+		if _comecou and placar.perdeu():
+			# A ultima nota perdeu em silencio: a derrota tambem espera, e nao vira musica completa.
+			if not _ainda_nao_sabe():
+				_perder_se_acabou()
+		elif _comecou:
 			_fim = true
 			acabou.emit(placar.porcentagem(musica.notas.size()))
 		return
@@ -384,9 +392,12 @@ func _sem_permissao() -> bool:
 func _mudou_o_microfone(_novo: Microfone.Estado) -> void:
 	if _pausa.visible and _sem_permissao():
 		_volta_em = minf(_volta_em, _calado_desde)
+	if _falta_microfone():
+		_derrota_na_pausa = false
 
 
 func _pausar_e_perguntar() -> void:
+	_derrota_na_pausa = placar.perdeu() and _calou() and not _surdo() and not _relogio.pausado
 	_calado_desde = _relogio.segundo(microfone.ultimo_som_vivo() - _atraso()) if _calou() and not _relogio.pausado else INF
 	if _volta.visible:
 		# Parou de novo na contagem: a volta segue sendo na mesma nota.
@@ -403,6 +414,10 @@ func _continuar_da_pausa() -> void:
 	_pausa.hide()
 	if _falta_microfone():
 		_parar_sem_microfone()
+	elif _derrota_na_pausa:
+		# Voltar no comeco da nota apagaria o erro que perdeu.
+		_parou_na_nota = false
+		continuar()
 	elif _comecou:
 		if _parou_na_nota:
 			# So agora: ate aqui ainda chegava o que foi tocado antes de parar.
