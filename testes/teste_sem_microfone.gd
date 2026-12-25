@@ -9,6 +9,8 @@ const Juiz := preload("res://tocar/juiz.gd")
 const Musica := preload("res://tocar/musica.gd")
 const Pecas := preload("res://desenho/pecas.gd")
 const Aviso := preload("res://pausa/aviso.gd")
+const Opcoes := preload("res://microfone/opcoes_do_som.gd")
+const Falsa := preload("res://testes/entrada_falsa.gd")
 const Microfone := Tela.Microfone
 const Liga := Microfone.Estado
 const Causa := Microfone.Entrada.Causa
@@ -126,19 +128,20 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 					Teclado.clique(raiz, Vector2(700, 970))
 				else:
 					Teclado.tecla(raiz, KEY_ENTER)
-			aviso._process(0.2)
+			_esperar(aviso, 0.2)
+			aviso._process(3.0)
 			apertar.call()
-			c.igual(pediu, [], "sobra da tela de antes")
+			c.igual(pediu, [], "sobra da tela de antes, tambem com a tela congelada por 3 s")
 			# Fica um tempo sem botao. Quando ele entra no lugar do Menu, a trava comeca de novo.
 			tela.microfone.causa = Causa.OCUPADO
 			tela._process(0.016)
-			aviso._process(5.0)
+			_esperar(aviso, 0.5)
 			tela.microfone.causa = Causa.SEM_PERMISSAO if motivo == Motivo.SEM_PERMISSAO else Causa.NAO_SEI
 			tela._process(0.016)
-			aviso._process(0.2)
+			_esperar(aviso, 0.2)
 			apertar.call()
 			c.igual(pediu, [], "o botao acabou de entrar no lugar do Menu")
-			aviso._process(0.2)
+			_esperar(aviso, 0.2)
 			apertar.call()
 			c.igual(pediu, [motivo], "abre a pagina")
 			# Aqui nao e Windows: a pagina nao abre.
@@ -152,6 +155,11 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			Teclado.tecla(raiz, KEY_ESCAPE)
 			c.igual(saiu[0], 2, "Menu e Esc")
 			_fechar(tela)
+
+
+static func _esperar(aviso: Node, segundos: float) -> void:
+	for i in roundi(segundos / 0.02):
+		aviso._process(0.02)
 
 
 func na_arvore_espera_o_microfone_abrir(c: Conferidor, raiz: Window) -> void:
@@ -231,6 +239,101 @@ func na_arvore_segue_mudo(c: Conferidor, raiz: Window) -> void:
 
 
 ## O microfone que caiu volta, mas so manda som quando a pessoa toca.
+## So o escolhido nao abre: Enter abre a lista por cima da musica parada. Esc volta ao aviso, e um
+## que abriu faz a musica voltar.
+func na_arvore_escolher_outro_no_meio(c: Conferidor, raiz: Window) -> void:
+	for antes_de_tudo in [false, true]:
+		var tela := _abrir(raiz, Liga.LIGANDO if antes_de_tudo else Liga.OUVINDO)
+		var m := tela.microfone
+		m.opcoes = Opcoes.new("user://teste_lista_na_musica.cfg")
+		m.opcoes.guardar_microfone("USB")
+		var saiu := [0]
+		tela.saiu.connect(func(): saiu[0] += 1)
+		tela.comecar()
+		tela._process(0.016)
+		if not antes_de_tudo:
+			tela._ja_ouviu = true
+			_por_no_tempo(tela, 3.3)
+			tela.juiz.atual = 3
+		_falhar_so_este(m)
+		tela._process(0.016)
+		var aviso := tela._sem_microfone
+		var frases := aviso._cartao.get_children().filter(func(q): return q is Aviso.Letra).map(func(q): return q.texto)
+		c.igual(frases, ["O microfone não abriu", "Escolha outro na lista do jogo", "e a música começa" if antes_de_tudo else "e a música volta desta nota",
+				"A música só começa com um que abra." if antes_de_tudo else "A música espera. Nada conta como erro.", "Escolher outro", "Menu"], "o aviso")
+		var placar := tela.placar.guardar()
+		_esperar(aviso, 0.4)
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.certo(tela._lista != null and not aviso.visible, "Enter abre a lista")
+		var dicas := func() -> Array: return tela._lista._texto.get_children().filter(func(q): return q is Aviso.Letra).map(func(q): return q.texto)
+		c.certo("voltar à música" in dicas.call() and not "usar este e tocar" in dicas.call(), "sem usar este: %s" % [dicas.call()])
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.certo(tela._lista != null, "Enter no que nao abre nao faz nada")
+		for i in 5:
+			tela._process(1.0)
+		c.igual([aviso.visible, tela._relogio.pausado or tela._espera_abrir], [false, true], "a musica segue parada, sem aviso por cima")
+		Teclado.tecla(raiz, KEY_ESCAPE)
+		c.igual([tela._lista, aviso.visible, saiu[0]], [null, true, 0], "Esc volta ao aviso, e nao ao menu")
+		_esperar(aviso, 0.4)
+		Teclado.tecla(raiz, KEY_ENTER)
+		m.estado = Liga.OUVINDO
+		tela._lista._testando = "Webcam"
+		tela._lista._process(0.016)
+		c.certo("usar este e tocar" in dicas.call(), "este abriu: %s" % [dicas.call()])
+		c.certo(tela._lista != null and not tela._volta.visible, "abriu, e a tela nao some da mao")
+		m._em_uso = "Webcam"
+		m._lista = PackedStringArray(["Default", "Webcam"])
+		m.entrada = Falsa.new()
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.igual([tela._lista, aviso.visible, saiu[0], m.escolhido()], [null, false, 0, "Webcam"], "Enter usa e guarda")
+		c.igual([tela._volta.visible, tela.placar.guardar()], [not antes_de_tudo, placar], "a contagem, ou a musica do zero")
+		if antes_de_tudo:
+			c.certo(tela._som.playing, "comeca")
+		else:
+			c.igual([tela._diz_na_volta, tela.juiz.atual], [tela.Volta.Diz.VOLTEI_A_OUVIR, 3], "na mesma nota")
+		DirAccess.remove_absolute(m.opcoes._arquivo)
+		_fechar(tela)
+
+
+static func _falhar_so_este(m: Microfone) -> void:
+	m._em_uso = "USB"
+	m._so_este_falha = true
+	m.causa = Causa.NAO_SEI
+	m.estado = Liga.DESCONECTADO
+
+
+## Tiraram a permissao no meio da musica: o Windows manda silencio, e o jogo leva 2 s para saber.
+## As notas desse tempo voltam.
+func na_arvore_sem_permissao_no_meio_nao_vira_erro(c: Conferidor, raiz: Window) -> void:
+	for causa in [Causa.SEM_PERMISSAO, Causa.NAO_SEI]:
+		var tela := _abrir(raiz, Liga.OUVINDO)
+		tela.comecar()
+		tela._process(0.016)
+		tela._ja_ouviu = true
+		for i in 4:
+			tela.juiz.estados[i] = Estado.ACERTOU
+			tela.juiz.atual = i + 1
+			tela._julgou(i, Estado.ACERTOU)
+		var antes := tela.placar.guardar()
+		for i in [4, 5]:
+			tela.juiz.estados[i] = Estado.ERROU
+			tela.juiz.atual = i + 1
+			tela._julgou(i, Estado.ERROU)
+		_por_no_tempo(tela, 6.3)
+		var faz: float = 2.2 * tela.musica.batida_s()
+		tela.microfone._ultimo_som_vivo_us = int((Tela._agora() - faz) * 1e6)
+		tela.microfone.causa = causa
+		tela.microfone.estado = Liga.MUDO
+		tela._vigiar_o_microfone(0.016)
+		var sem: bool = causa == Causa.SEM_PERMISSAO
+		c.igual(tela._sem_microfone.visible, sem, "so para se foi a permissao")
+		if sem:
+			tela.microfone.estado = Liga.OUVINDO
+			tela._vigiar_o_microfone(0.016)
+			c.igual([tela.juiz.atual, tela.placar.guardar()], [4, antes], "volta na nota em que o som sumiu, sem os erros")
+		_fechar(tela)
+
+
 func na_arvore_volta_em_silencio(c: Conferidor, raiz: Window) -> void:
 	var tela := _no_meio(raiz, 6.5)
 	tela.microfone.estado = Liga.DESCONECTADO

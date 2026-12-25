@@ -164,6 +164,9 @@ func na_arvore_microfone_cai_na_pausa(c: Conferidor, raiz: Window) -> void:
 		tela.microfone.estado = Liga.OUVINDO
 		tela._process(0.016)
 		c.igual([tela.placar.guardar(), tela.juiz.atual, tela._volta.visible, tela._diz_na_volta], [antes, 6, true, Diz.VOLTEI_A_OUVIR], "e volta na mesma nota")
+		_esc(tela)
+		_esc(tela)
+		c.igual([tela._volta.visible, tela._diz_na_volta], [true, Diz.VOLTEI_A_OUVIR], "Esc no meio da contagem: a faixa segue dizendo o mesmo")
 		_fechar(tela)
 
 

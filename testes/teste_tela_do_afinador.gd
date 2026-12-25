@@ -123,6 +123,8 @@ func na_arvore_enter_confirma_e_a_pergunta_sai(c: Conferidor, raiz: Window) -> v
 	for qual in [0, LA]:
 		tela._escolher(qual)
 	_tocar(tela, 300.0, 0.9)
+	c.igual([t._palavra.texto, t._dica.texto], ["Parece a Ré", "Esse som bate com o da corda Ré: 293,7"], "antes, espera a La soar")
+	_tocar(tela, 300.0, 4.0)
 	c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Parece a Ré", "Não gire. Toque só a corda Lá", "É a Lá, bem frouxa? Aperte Enter ou clique aqui", "toque a Lá"], "perto da Re")
 	_tocar(tela, 0.0, 1.2)
 	c.igual([t._palavra.texto, t._tua.texto, t._falta.texto, tela.regras.estado], ["Parece a Ré", "Último som", "", Estado.PARECE_ESPERA], "a pergunta espera")
@@ -166,7 +168,7 @@ func na_arvore_clique_na_faixa(c: Conferidor, raiz: Window) -> void:
 	for onde in lugares:
 		tela.regras.recomecar()
 		tela._escolher(LA)
-		_tocar(tela, 300.0, 1.0)
+		_tocar(tela, 300.0, 5.0)
 		c.igual([area.visible, area.mouse_default_cursor_shape], [true, Control.CURSOR_POINTING_HAND], "a mao na pergunta")
 		Teclado.clique(raiz, onde)
 		_tocar(tela, 300.0, 0.5)
@@ -290,6 +292,22 @@ func na_arvore_sem_microfone(c: Conferidor, raiz: Window) -> void:
 	tela.free()
 
 
+## Nem sempre a culpa e da permissao.
+func na_arvore_diz_por_que_nao_abriu(c: Conferidor, raiz: Window) -> void:
+	var causas := Microfone.Entrada.Causa
+	for caso in [[causas.SEM_PERMISSAO, "O Windows não liberou o microfone"], [causas.OCUPADO, "Microfone ocupado"], [causas.NAO_SEI, "O microfone não abriu"]]:
+		var tela := _abrir(raiz)
+		tela.microfone.estado = Microfone.Estado.NEGADO
+		tela.microfone.causa = caso[0]
+		tela._process(0.016)
+		c.igual(tela._qual._ouvindo.texto, caso[1], "na escolha")
+		tela._escolher(LA)
+		for i in 40:
+			tela._process(0.016)
+		c.igual(tela._afinar._ordem.texto, caso[1], "afinando")
+		tela.free()
+
+
 ## Nenhuma frase passa da borda, nem o numero sai da caixa, em nenhuma corda.
 func na_arvore_tudo_cabe(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
@@ -313,7 +331,7 @@ func na_arvore_tudo_cabe(c: Conferidor, raiz: Window) -> void:
 						_cabe(c, t._hz, 760.0)
 						c.certo(t._numero.position.x > 50.0, "numero fora da caixa: " + t._numero.texto)
 						c.certo(Letra.largura(t._falta.texto, t._falta.tamanho) < 490.0, "nao cabe: " + t._falta.texto)
-	for problema in Tela.PROBLEMAS.values():
+	for problema in Tela.PROBLEMAS.values() + Tela.POR_MOTIVO.values():
 		tela.regras.estado = Estado.SILENCIO
 		t.problema = problema
 		t.mostrar(1.0)

@@ -21,7 +21,7 @@ const ESCURA := Color("101010")
 const MEIO := Letra.Lado.MEIO
 const ESQUERDA := Letra.Lado.ESQUERDA
 
-enum Painel { LIGANDO, OUVINDO, TOQUE, SEM_SOM, BLOQUEADO, NENHUM, SAIU, OCUPADO, NAO_ABRIU }
+enum Painel { LIGANDO, OUVINDO, TOQUE, SEM_SOM, BLOQUEADO, NENHUM, SAIU, OCUPADO, NAO_ABRIU, ESTE_OCUPADO, ESTE_NAO_ABRIU }
 
 ## O que o painel diz: fantasminha, titulo, paragrafos e, se tiver, o botao que abre o Windows.
 const DIZ := {
@@ -34,7 +34,11 @@ const DIZ := {
 	Painel.SAIU: ["triste", "Este microfone saiu", [["Ligue ele de novo ou escolha", "outro da lista."], ["Se voltar, o jogo volta a usar", "sozinho."]], ""],
 	Painel.OCUPADO: ["triste", "Microfone ocupado", [["Outro programa está usando o", "microfone principal do Windows."], ["Feche ele (chamada de vídeo,", "gravador) e o jogo volta", "sozinho."]], ""],
 	Painel.NAO_ABRIU: ["triste", "O microfone não abriu", [["É o principal do Windows."], ["Escolha outro como padrão no som", "do Windows e o jogo volta sozinho."]], "Abrir o som do Windows"],
+	Painel.ESTE_OCUPADO: ["triste", "Microfone ocupado", [["Outro programa está usando este."], ["Feche o programa (chamada de", "vídeo, gravador) ou escolha", "outro da lista."]], ""],
+	Painel.ESTE_NAO_ABRIU: ["triste", "O microfone não abriu", [["O Windows não disse o motivo."], ["Escolha outro da lista."], ["É de cabo? Tire e ponha de novo."]], ""],
 }
+## Nestes, Enter nao usa: o apontado nao abre.
+const ESTE_NAO_ABRE := [Painel.ESTE_OCUPADO, Painel.ESTE_NAO_ABRIU]
 ## O que falha e o principal do Windows: a lista apaga, porque trocar nela nao resolve.
 const LISTA_APAGADA := [Painel.OCUPADO, Painel.NAO_ABRIU]
 const APAGA := Rect2(22.7, 195.6, 1055.6, 13.7)
@@ -49,6 +53,10 @@ const DICAS_COM_BOTAO := {
 }
 const SO_VOLTAR_COM_A_LISTA := [["esc", 842.6, "voltar"]]
 const SO_VOLTAR := [["esc", 852.0, "voltar"]]
+const SEM_USAR := [["cima", 628.3], ["baixo", 687.5, "testar outro"], ["esc", 1056.9, "voltar"]]
+## As mesmas, com a musica parada embaixo.
+const DICAS_NA_MUSICA := [["cima", 352.2], ["baixo", 411.3, "testar outro"], ["enter", 780.5, "usar este e tocar"], ["esc", 1333.1, "voltar"]]
+const SEM_USAR_NA_MUSICA := [["cima", 539.4], ["baixo", 598.5, "testar outro"], ["esc", 967.7, "voltar à música"]]
 ## Da tecla ate a palavra ao lado dela.
 const TECLA_ATE_A_PALAVRA := {"cima": 72.8, "baixo": 72.8, "direita": 72.8, "enter": 156.9, "esc": 116.0}
 
@@ -71,6 +79,8 @@ const OUVI_S := 2.0
 const TRAVA_S := 0.3
 
 var microfone: Microfone
+## Aberta por cima da musica parada: usar um microfone faz ela voltar.
+var na_musica := false
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
 var abre_o_windows := Microfone.tem_paginas_do_sistema()
 
@@ -80,10 +90,13 @@ var _no_computador := PackedStringArray()
 var _testando := Microfone.PADRAO
 var _no_botao := false
 var _outra_lista := false
+## O que as teclas de baixo dizem.
+var _podia_usar := false
 var _painel := Painel.LIGANDO
 var _agora := 0.0
 var _trocou := 0.0
-var _mudou_o_painel := -INF
+## Ao abrir a tela tambem: ela pode nascer com o botao do Windows escolhido.
+var _mudou_o_painel := 0.0
 ## O ultimo clicado aqui. O clique duplo usa este, mesmo que a lista tenha andado.
 var _clicado := ""
 var _ouviu := -INF
@@ -104,7 +117,7 @@ func _ready() -> void:
 	add_child(fundo)
 	for peca in ["nevoa_microfone", "topo"]:
 		add_child(Pecas.criar(PASTA, peca))
-	_escrever(self, "Opções", Vector2(179.7, 136.5), 61.4)
+	_escrever(self, "Voltar" if na_musica else "Opções", Vector2(179.7, 136.5), 61.4)
 	_escrever(self, "Qual microfone?", Vector2(1135.2, 143.3), 81.9, CLARA, MEIO)
 	_conta = _escrever(self, "", Vector2(1847.2, 138.8), 52.3, APAGADA, Letra.Lado.DIREITA)
 	add_child(_lista)
@@ -118,7 +131,7 @@ func _ready() -> void:
 		_areas.append(_botao("Microfone", Rect2(CARTAO.position + Vector2(0, ENTRE_CARTOES * i), CARTAO.size), _clicou.bind(i)))
 		_areas[i].gui_input.connect(_clicou_duas_vezes)
 	_area_do_botao = _botao("Abrir o Windows", BOTAO, _abrir_o_windows)
-	_botao("Opções", BOTAO_OPCOES, _voltar)
+	_botao("Voltar", BOTAO_OPCOES, _voltar)
 	if microfone == null:
 		microfone = Microfone.new()
 		add_child(microfone)
@@ -138,7 +151,7 @@ func _process(delta: float) -> void:
 	if _barra.acesas > 0:
 		_ouviu = _agora
 	var novo := _qual_painel()
-	if novo != _painel or _outra_lista:
+	if novo != _painel or _outra_lista or _pode_usar() != _podia_usar:
 		_outra_lista = false
 		if novo != _painel:
 			_mudou_o_painel = _agora
@@ -155,6 +168,10 @@ func _qual_painel() -> Painel:
 			return Painel.OCUPADO
 		Microfone.Motivo.NAO_ABRIU:
 			return Painel.NAO_ABRIU
+		Microfone.Motivo.ESTE_OCUPADO:
+			return Painel.ESTE_OCUPADO
+		Microfone.Motivo.ESTE_NAO_ABRIU:
+			return Painel.ESTE_NAO_ABRIU
 	if _saiu(_testando):
 		return Painel.SAIU
 	if microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO:
@@ -213,8 +230,15 @@ func _andar(quanto: int) -> void:
 	_testar(_itens[clampi(_itens.find(_testando) + quanto, 0, _itens.size() - 1)])
 
 
+## No meio da musica, so um que ja abriu: ela volta na hora.
+func _pode_usar() -> bool:
+	if na_musica:
+		return microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]
+	return not _painel in ESTE_NAO_ABRE and not (_saiu(_testando) and _testando != microfone.escolhido())
+
+
 func _usar() -> void:
-	if _saiu(_testando) and _testando != microfone.escolhido():
+	if not _pode_usar():
 		return
 	if _testando != microfone.escolhido():
 		microfone.escolher(_testando)
@@ -380,11 +404,11 @@ func _mostrar_o_painel() -> void:
 	var diz: Array = DIZ[_painel]
 	_escrever(_texto, diz[1], Vector2(1492.3, 518.7), 72.8, MAIS_CLARA, MEIO)
 	var aparelho := Microfone.partes_do_nome(_testando)[0]
-	var comprido: bool = not _sem_lista() and not _tem_botao() and Letra.caber(aparelho, 63.7, NOME_CABE) != aparelho
+	var comprido: bool = not _sem_lista() and not _tem_botao() and _painel != Painel.ESTE_OCUPADO and Letra.caber(aparelho, 63.7, NOME_CABE) != aparelho
 	var y := 586.9
 	# O nome inteiro ocupa o lugar de um paragrafo, como no desenho.
 	var paragrafos: Array = diz[2]
-	if comprido:
+	if comprido and _painel != Painel.ESTE_NAO_ABRIU:
 		paragrafos = paragrafos.slice(-1) if _painel == Painel.OUVINDO else paragrafos.slice(0, 1)
 	for paragrafo in paragrafos:
 		for i in paragrafo.size():
@@ -416,13 +440,17 @@ static func _em_linhas(frase: String, tamanho: float, ate: float) -> PackedStrin
 
 
 func _mostrar_as_teclas() -> void:
-	var dicas: Array = DICAS
+	_podia_usar = _pode_usar()
+	var usa := _podia_usar or not na_musica and not _painel in ESTE_NAO_ABRE
+	var dicas: Array = DICAS if usa else SEM_USAR
 	if _tem_botao():
 		dicas = DICAS_COM_BOTAO[_painel]
 	elif _painel == Painel.NENHUM:
 		dicas = SO_VOLTAR
 	elif _painel in LISTA_APAGADA:
 		dicas = SO_VOLTAR_COM_A_LISTA
+	elif na_musica:
+		dicas = DICAS_NA_MUSICA if usa else SEM_USAR_NA_MUSICA
 	for d in dicas:
 		var no := Pecas.criar(PASTA, "tecla_" + d[0])
 		no.position = Vector2(d[1], 1012.3)

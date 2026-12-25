@@ -76,7 +76,7 @@ const AFINADOR_OUTRA_CENTS := 100.0
 const AFINADOR_CONFIRMA_CENTS := 600.0
 ## Tempo, em segundos, que a tela pode mandar apertar sem a corda andar, somando os saltos para
 ## outro som. Suposicao do design, para medir com 8, 10 e 12.
-const AFINADOR_APERTA_NO_MAXIMO_S := 10.0
+const AFINADOR_APERTA_NO_MAXIMO_S := 8.0
 ## Com a corda quase solta, na duvida: tantas beliscadas sem o numero subir e a tela volta a dizer
 ## para nao girar. Mais que isto deixa a corda errada subir mais.
 const AFINADOR_NA_DUVIDA_BELISCADAS := 3

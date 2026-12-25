@@ -46,6 +46,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tela de tocar: a bola da nota e o que a cerca ficam 26% menores, e o número ou nome 14%. A partitura e a velocidade são as mesmas.
 - Afinador novo: abre perguntando a corda, mostra sempre a frequência ouvida ao lado da certa, diz quanto falta e se gira a cravelha ou o microafinador. Não manda girar quando o som pode ser de outra corda ou de duas juntas, nem quando o número para de andar. O botão Pular saiu.
 - Afinador com corda muito frouxa: manda girar só um tiquinho e segue se o número andar. Ao passar da corda de baixo, pede para tocar ela, para saber se a pessoa não está mexendo na corda errada. Apertar Enter ou tocar a do lado não basta mais, e o arco passeando entre duas cordas não deixa a ordem de apertar sem fim.
+- Afinador: com a escolhida quase afinada, encostar na de baixo não vira pergunta nem apaga o "Parou", e a tela não manda mais apertar a corda errada.
 - Afinador: "Parou" chega em 4 s se a corda ainda não mostrou que anda. Com o arco pulando entre duas cordas, a tela só volta a mandar girar com um som firme, e avisa quando quem anda parece ser a corda errada.
 - Afinador com corda nova, quase solta: em vez de prender em "Duas cordas", pede para beliscar e depois para sentir com o dedo se a corda está mole. Lá e Mi também podem começar do tom de uma corda mais grave que não é a do lado.
 - Sem microfone, a música espera e avisa. Quando ele volta, conta 3, 2, 1 e recomeça da nota interrompida, sem nada virar erro.
@@ -54,3 +55,11 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
 - Afinador: volta a sombra no chão atrás do violinista. Em janela muito larga, os lados escurecem aos poucos onde o cenário acaba.
+- O microfone que demora a abrir não esconde mais o aviso: ele aparece antes da primeira tentativa.
+- Permissão tirada no meio da música: as notas do tempo em que só chegou silêncio voltam, em vez de contar como erro.
+- O segundo Enter de um duplo não abre mais o Windows em "Qual microfone?", nem no aviso da música depois de a tela travar.
+- Microfone novo que demora mais de 1 s para começar não ouve mais o resto do anterior.
+- Afinador: quando o microfone não abre, só culpa a permissão se foi ela.
+- Um arquivo de opções estragado não dá mais erro ao abrir o jogo.
+- Só o microfone escolhido não abre: o aviso deixa escolher outro ali mesmo, por cima da música parada, e ela volta da mesma nota. Em "Qual microfone?", o painel diz se ele está ocupado ou não abriu, e a lista segue valendo.
+- O microfone escolhido que para no meio da música e segue na lista não prende mais o jogo.

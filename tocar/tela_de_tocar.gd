@@ -24,6 +24,7 @@ const Cortina := preload("res://perder/cortina.gd")
 const SemMicrofone := preload("res://pausa/sem_microfone.gd")
 const Volta := preload("res://pausa/volta.gd")
 const Pausa := preload("res://pausa/pausa.gd")
+const Lista := preload("res://opcoes/tela_do_microfone.tscn")
 const Margens := preload("res://ajustes/margens.gd")
 const Susto := Placar.Susto
 const Estado := Juiz.Estado
@@ -123,6 +124,8 @@ var _perdeu_ha := 0.0
 var _sem_microfone := SemMicrofone.new()
 var _volta := Volta.new()
 var _pausa: Pausa
+## "Qual microfone?", aberta por cima da musica parada.
+var _lista: Control
 var _diz_na_volta := Volta.Diz.VOLTEI_A_OUVIR
 ## Pausou com a musica andando, e falta ver em que nota ela volta.
 var _parou_na_nota := false
@@ -291,6 +294,8 @@ func _vigiar_o_microfone(delta: float) -> void:
 		_ouvindo_ha += delta
 		_ja_ouviu = _ja_ouviu or _ouvindo_ha > ESTALO_S or microfone.leitura.nota >= 0
 	_ligando_ha = _ligando_ha + delta if microfone.estado == Microfone.Estado.LIGANDO else 0.0
+	if _lista:
+		return
 	if _pausa.visible:
 		# Parado de proposito: o microfone so importa quando a pessoa continuar.
 		return
@@ -329,14 +334,37 @@ func _antes_da_primeira() -> bool:
 	return not _comecou or _volta_em < _segundo_da_nota(0) - Margens.NOTA_ANTES_S
 
 
+func _abrir_a_lista() -> void:
+	_sem_microfone.hide()
+	_lista = Lista.instantiate()
+	_lista.microfone = microfone
+	_lista.na_musica = true
+	_lista.saiu.connect(_fechar_a_lista)
+	add_child(_lista)
+
+
+## Com um que abriu, a musica volta ja. Sem, o aviso segue como estava.
+func _fechar_a_lista() -> void:
+	# O Esc ou o Enter que fechou a lista nao vale tambem aqui.
+	get_viewport().set_input_as_handled()
+	remove_child(_lista)
+	_lista.queue_free()
+	_lista = null
+	_sem_microfone.show()
+	_vigiar_o_microfone(0.0)
+
+
 func _abrir_o_windows(motivo: Microfone.Motivo) -> void:
 	var abriu := microfone.abrir_permissoes_do_sistema() if motivo == Microfone.Motivo.SEM_PERMISSAO else microfone.abrir_som_do_sistema()
 	if abriu != OK:
 		_sem_microfone.abre_o_windows = false
 
 
-## O jogo leva um tempo para notar que o microfone caiu. Volta para onde ainda ouvia.
+## O jogo leva um tempo para notar que o microfone caiu. Volta para onde ainda ouvia. Sem
+## permissao, o Windows segue mandando silencio: vale o ultimo som de verdade.
 func _ouviu_ate() -> float:
+	if microfone.estado == Microfone.Estado.MUDO and microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO:
+		return _relogio.segundo(microfone.ultimo_som_vivo() - _atraso())
 	return _relogio.segundo(_ultima_leitura - _atraso()) if _ultima_leitura > 0.0 else INF
 
 
@@ -367,6 +395,7 @@ func _continuar_da_pausa() -> void:
 
 
 func _voltar_a_ouvir() -> void:
+	_parou_na_nota = false
 	if _antes_da_primeira():
 		# Nenhuma nota ainda: comeca do zero, com a contagem da propria musica.
 		_som.stream_paused = false
@@ -536,6 +565,7 @@ func _preparar_o_fim() -> void:
 	for aviso in [_sem_microfone, _pausa]:
 		aviso.saiu.connect(saiu.emit)
 	_sem_microfone.pediu_o_windows.connect(_abrir_o_windows)
+	_sem_microfone.pediu_a_lista.connect(_abrir_a_lista)
 	_pausa.de_novo.connect(de_novo.emit)
 	_pausa.continuou.connect(_continuar_da_pausa)
 
