@@ -69,7 +69,6 @@ var _sessao := Sessao.new()
 var _ouvidos := 0
 var _espera_abrir := false
 var _la_ha := 0.0
-var _so_no := {}  # Passo: o que so aparece nele
 var _nos := {}
 var _bipes: Array[Array] = []
 var _titulo: Letra
