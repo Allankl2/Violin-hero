@@ -62,3 +62,5 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Um arquivo de opções estragado não dá mais erro ao abrir o jogo.
 - Só o microfone escolhido não abre: o aviso deixa escolher outro ali mesmo, por cima da música parada, e ela volta da mesma nota. Em "Qual microfone?", o painel diz se ele está ocupado ou não abriu, e a lista segue valendo.
 - O microfone escolhido que para no meio da música e segue na lista não prende mais o jogo.
+- Antes da primeira música, uma tela pergunta se a nota mostra o número do dedo ou o nome, e quanto susto. Aparece uma vez só, e dá para trocar em Opções.
+- Toda música conta 1, 2, 3, 4 antes da primeira nota, uma batida cada, com "Prepare o arco" na faixa de baixo.

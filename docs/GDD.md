@@ -35,7 +35,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 6. Quem criou a música assiste de um trono e reage. A plateia chega mais perto a cada erro.
 7. No fim aparecem a porcentagem e os botões para tocar de novo ou voltar ao menu.
 
-**Decidido:** ninguém precisa mexer no computador durante a música, e tudo se lê de longe. Cada nota mostra o número do dedo ou o nome da nota, à escolha da pessoa.
+**Decidido:** ninguém precisa mexer no computador durante a música, e tudo se lê de longe. Cada nota mostra o número do dedo ou o nome da nota, à escolha da pessoa. Antes da primeira música, o jogo pergunta isso e o susto, uma vez só. Toda música conta 1, 2, 3, 4 antes da primeira nota.
 
 **Decidido:** a tecla Esc pausa, e a pessoa escolhe continuar, começar de novo ou ir ao menu. Ao continuar, o jogo conta 3, 2, 1 e volta no começo da nota interrompida, que vale outra vez. O microfone que cai durante a pausa só é avisado depois de Continuar.
 
