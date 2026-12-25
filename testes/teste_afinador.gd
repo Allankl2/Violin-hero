@@ -29,16 +29,22 @@ func teste_o_aviso_de_cada_distancia(c: Conferidor) -> void:
 				var nota: float = solta + meios + resto
 				var a := Afinador.new()
 				a.escolher_corda(i)
-				tocar(a, 0.0, 0.8, nota)
+				var na_de_baixo: bool = [55, 62, 69].any(func(n): return n < solta and absf(n - nota) <= 1.0)
+				var t := tocar(a, 0.0, 0.8, nota)
+				if na_de_baixo:
+					c.igual(a.estado, Estado.OUTRA, "antes de perguntar, espera a escolhida soar")
+					tocar(a, t, 4.0, nota)
 				var longe := absf(nota - solta)
 				var de_outra := [55, 62, 69, 76].any(func(n): return n != solta and absf(n - nota) <= 1.0)
 				var espera := Estado.LONGE
-				if de_outra:
+				if na_de_baixo:
+					espera = Estado.PARECE_VIZINHA
+				elif de_outra:
 					espera = Estado.OUTRA
 				elif nota - solta >= -13.0 and nota - solta <= -9.0:
-					espera = Estado.DUAS
+					espera = Estado.MUITO_GRAVE
 				elif longe >= 6.0:
-					espera = Estado.CONFIRMA
+					espera = Estado.TIQUINHO
 				elif longe == 0.0:
 					espera = Estado.CERTO
 				elif longe <= 1.0:
@@ -46,7 +52,7 @@ func teste_o_aviso_de_cada_distancia(c: Conferidor) -> void:
 				var texto := "%s, som a %+.1f meios-tons" % [a.nome_da_corda(), nota - solta]
 				c.igual(Estado.keys()[a.estado], Estado.keys()[espera], texto)
 				var girar := Girar.NADA
-				if espera in [Estado.PERTO, Estado.LONGE]:
+				if espera in Afinador.MANDAM:
 					girar = Girar.SUBIR if nota < solta else Girar.DESCER
 				c.igual(a.girar, girar, texto + ", girar")
 				c.certo(a.soando, texto + ": o Hz aparece")
@@ -80,28 +86,289 @@ func teste_duas_cordas_nao_mandam_girar(c: Conferidor) -> void:
 	for enter in [false, true]:
 		var a := Afinador.new()
 		a.escolher_corda(2)
-		var t := tocar(a, 0.0, 1.0, 65.0)
+		var t := tocar(a, 0.0, 1.0, 62.3)
 		if enter:
 			a.confirmar()
 		for i in 60:
-			a.ler(t + i * 0.0116, Notas.nota_para_hz(65.0), true)
+			a.ler(t + i * 0.0116, Notas.nota_para_hz(62.3), true)
 		c.igual([a.estado, a.girar, a.soando], [Estado.DUAS, Girar.NADA, false], "Enter %s" % enter)
 
 
-## A pergunta "E a La?" sai quando ele toca a vizinha: o numero pula.
-func teste_a_vizinha_confirma_a_corda(c: Conferidor) -> void:
+## Longe demais para saber de quem e o som: gira so um pouco, e o numero prova se e ela.
+func teste_o_tiquinho_prova_a_corda(c: Conferidor) -> void:
+	for corda in 4:
+		for lado in [-1.0, 1.0]:
+			var de: float = Afinador.CORDAS[corda].nota + lado * (8.0 if lado > 0.0 and corda == 3 else 8.5)
+			if lado > 0.0 and corda < 3:
+				continue  # Bate com a corda de cima.
+			var texto := "%s a %+.1f" % [Afinador.CORDAS[corda].nome, de - Afinador.CORDAS[corda].nota]
+			var a := Afinador.new()
+			a.escolher_corda(corda)
+			var t := tocar(a, 0.0, 1.0, de)
+			c.igual([a.estado, a.mandou, a.confirmada()], [Estado.TIQUINHO, Girar.SUBIR if lado < 0.0 else Girar.DESCER, false], texto)
+			t = tocar(a, t, 3.0, de)
+			c.igual(a.estado, Estado.TIQUINHO, texto + ": ainda nos 4 s")
+			t = tocar(a, t, 1.0, de)
+			c.igual([a.estado, a.girar], [Estado.PAROU, Girar.NADA], texto + ": o numero nao mudou")
+			t = tocar(a, t, 3.0, de)
+			c.igual(a.estado, Estado.PAROU, texto + ": fica ate o numero andar")
+			t = tocar(a, t, 2.5, de - lado * 0.3)
+			c.igual(a.estado, Estado.TIQUINHO, texto + ": andou 30 cents, ainda sem prova")
+			t = tocar(a, t, 1.5, de - lado * 0.8)
+			c.igual([a.estado, a.confirmada()], [Estado.LONGE, true], texto + ": provou")
+
+
+## Girando devagar, cada 10 cents renovam os 4 s.
+func teste_o_tiquinho_espera_quem_gira_devagar(c: Conferidor) -> void:
 	var a := Afinador.new()
 	a.escolher_corda(2)
-	var t := tocar(a, 0.0, 1.0, 65.0)
-	c.igual([a.estado, a.girar, a.confirmada()], [Estado.LONGE, Girar.SUBIR, false], "La em 350: aumente, com a pergunta")
-	t = tocar(a, t, 0.5, 0.0)
-	t = tocar(a, t, 2.0, 62.0)
-	c.igual([a.estado, a.girar, a.confirmada()], [Estado.CONFIRMA, Girar.NADA, true], "tocando a Re para confirmar: sem dizer que parece a Re")
-	var depois := tocar(a, t, 0.5, 0.0)
-	depois = tocar(a, depois, 1.0, 65.0)
-	c.igual([a.estado, a.girar, a.confirmada()], [Estado.LONGE, Girar.SUBIR, true], "de volta na La, sem a pergunta")
-	tocar(a, depois, 5.0, 62.0)
-	c.igual([a.estado, a.girar], [Estado.OUTRA, Girar.NADA], "se fica na Re, avisa")
+	var t := tocar(a, 0.0, 1.0, 61.0 - 0.5)
+	a.escolher_corda(0)
+	t = tocar(a, t, 1.0, 47.0)
+	for k in 700:
+		t = tocar(a, t, 0.0116, 47.0 + k * 0.0116 * 0.05)
+		c.certo(a.estado != Estado.PAROU, "disse Parou em %.1f s" % (k * 0.0116))
+
+
+## Enter diz que o som e da corda escolhida, mas nunca manda apertar direto.
+func teste_enter_so_abre_a_prova(c: Conferidor) -> void:
+	for espera in [false, true]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var t := tocar(a, 0.0, 5.0, 62.4)
+		c.igual([a.estado, a.girar, a.nome_da_de_baixo()], [Estado.PARECE_VIZINHA, Girar.NADA, "Ré"], "La em 300 Hz")
+		if espera:
+			t = tocar(a, t, 3.0, 0.0)
+			c.igual([a.estado, a.soando], [Estado.PARECE_ESPERA, false], "sem som, a pergunta fica")
+		a.confirmar()
+		t = tocar(a, t, 1.0, 62.4)
+		c.igual([a.estado, a.girar, a.confirmada()], [Estado.TIQUINHO, Girar.SUBIR, false], "Enter, em espera %s" % espera)
+		t = tocar(a, t, 4.5, 62.4)
+		c.igual([a.estado, a.girar], [Estado.PAROU, Girar.NADA], "o numero nao mudou")
+
+
+func teste_enter_na_espera_vale_para_o_ultimo_som(c: Conferidor) -> void:
+	for nota in [62.0, 61.2, 60.5, 66.0, 76.0]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var t := tocar(a, 0.0, 5.0, 62.4)
+		t = tocar(a, t, 1.0, 0.0)
+		a.confirmar()
+		tocar(a, t, 1.0, nota)
+		var espera := {62.0: Estado.TIQUINHO, 61.2: Estado.PARECE_VIZINHA, 60.5: Estado.TIQUINHO, 66.0: Estado.LONGE, 76.0: Estado.OUTRA}
+		c.igual(Estado.keys()[a.estado], Estado.keys()[espera[nota]], "Enter em 62,4 e depois %.1f" % nota)
+		c.certo(not a.confirmada(), "ainda falta a prova")
+
+
+## Sobe a corda ate passar da de baixo. So segue se a de baixo, tocada, tiver outro som.
+func teste_confere_com_a_corda_de_baixo(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var t := tocar(a, 0.0, 5.0, 62.0)
+	a.confirmar()
+	var nota := 62.0
+	while a.estado != Estado.TOQUE_VIZINHA and nota < 64.0:
+		nota += 0.005
+		t = tocar(a, t, 0.0116, nota)
+		c.certo(a.estado in [Estado.PARECE_VIZINHA, Estado.TIQUINHO, Estado.LONGE, Estado.TOQUE_VIZINHA], "subindo, em %.2f: %s" % [nota, Estado.keys()[a.estado]])
+	c.certo(nota > 63.0 and nota < 63.5, "pediu a Re em %.2f" % nota)
+	c.igual(a.girar, Girar.NADA, "e parou de mandar girar")
+	var antes := t
+	t = tocar(a, t, 6.0, nota)
+	c.igual([a.estado, a.girar], [Estado.TOQUE_VIZINHA, Girar.NADA], "o numero nao mudou: nao sai daqui")
+	t = tocar(a, t, 1.0, 0.0)
+	c.igual([a.estado, a.soando], [Estado.TOQUE_VIZINHA, false], "nem no silencio")
+	t = tocar(a, t, 1.0, 60.5)
+	c.igual([a.estado, a.girar], [Estado.VIZINHA_FROUXA, Girar.NADA], "a Re tambem frouxa")
+	t = tocar(a, t, 1.0, 62.0)
+	c.igual(a.estado, Estado.TOQUE_VIZINHA, "a Re respondeu, mas pode ter soado por acaso")
+	t = tocar(a, t, 0.5, 62.0)
+	c.igual([a.estado, a.girar], [Estado.VIZINHA_OK, Girar.NADA], "a Re respondeu")
+	t = tocar(a, t, 1.0, nota)
+	c.igual([a.estado, a.girar, a.confirmada()], [Estado.LONGE, Girar.SUBIR, true], "de volta na La: segue")
+	while nota < 68.9:
+		nota += 0.005
+		t = tocar(a, t, 0.0116, nota)
+		c.certo(a.estado in [Estado.LONGE, Estado.PERTO, Estado.CERTO], "uma vez so, em %.2f: %s" % [nota, Estado.keys()[a.estado]])
+	c.certo(t > antes, "")
+
+
+## A confirmacao vale para aquele som. Outro som recomeca tudo, mesmo depois de um silencio.
+func teste_outro_som_derruba_a_confirmacao(c: Conferidor) -> void:
+	for silencio in [0.0, 2.0]:
+		for outro in [[60.6, Estado.OUTRA], [62.0, Estado.OUTRA], [58.0, Estado.MUITO_GRAVE], [76.0, Estado.OUTRA]]:
+			var a := Afinador.new()
+			a.escolher_corda(2)
+			var t := tocar(a, 0.0, 1.0, 66.0)
+			a._confirmada = true
+			t = tocar(a, t, silencio, 0.0)
+			tocar(a, t, 2.2, outro[0])
+			c.igual([Estado.keys()[a.estado], a.confirmada()], [Estado.keys()[outro[1]], false], "foi para %.1f, silencio %.0f s" % [outro[0], silencio])
+
+
+## Arco passeando entre duas cordas: cada salto recomeca o "Parou", mas nao o tempo de apertar.
+func teste_o_salto_nao_zera_o_tempo_de_apertar(c: Conferidor) -> void:
+	for caso in [[2, 66.0, 60.0, 1.5, 0.4], [1, 60.0, 56.5, 2.0, 0.4], [0, 48.0, 51.0, 3.0, 0.8]]:
+		var a := Afinador.new()
+		a.escolher_corda(caso[0])
+		var apertou := 0.0
+		var saltou_em := 0.0
+		for k in 3500:
+			var t := k * 0.0116
+			if t > saltou_em + caso[3] + caso[4]:
+				saltou_em = t
+			var nota: float = caso[2] if t > saltou_em + caso[3] else caso[1]
+			a.ler(t, Notas.nota_para_hz(nota + 0.1 * sin(t * 9.0)))
+			apertou += 0.0116 if a.girar == Girar.SUBIR else 0.0
+		# Arcada de 1,5 s nunca fica firme: ai mal manda girar.
+		c.certo(apertou > (3.5 if caso[3] > 1.5 else 1.0) and apertou < Margens.AFINADOR_APERTA_NO_MAXIMO_S + 1.5, "%s: mandou apertar por %.1f s de 40" % [caso, apertou])
+		var t := tocar(a, 41.0, 1.0, caso[1])
+		c.igual(a.estado, Estado.PAROU if caso[3] > 1.5 else Estado.DUAS, "%s: continua sem mandar" % [caso])
+		for k in 200:
+			t = tocar(a, t, 0.0116, caso[1] + k * 0.004)
+		t = tocar(a, t, 3.5, caso[1] + 0.8)
+		c.igual([a.estado in Afinador.MANDAM, a.girar], [true, Girar.SUBIR], "%s: a corda andou de verdade" % [caso])
+
+
+## O arco passa pelas duas cordas, a pessoa aperta Enter em toda pergunta, e a cravelha na mao e a da
+## de baixo, perto do tom. Ela sobe pouco, e nunca mais de 5 semitons.
+func teste_arco_nas_duas_e_a_cravelha_errada(c: Conferidor) -> void:
+	var passou := 0
+	for falta in [-8.5, -5.0, -3.0]:
+		for arco in [[1.0, 1.0], [2.0, 1.0], [1.0, 2.0], [1.5, 0.5], [3.0, 3.0]]:
+			var a := Afinador.new()
+			a.escolher_corda(2)
+			var outra := 62.0
+			var viu := []
+			for k in 2600:
+				var t := k * 0.0116
+				a.ler(t, Notas.nota_para_hz((69.0 + falta if fmod(t, arco[0] + arco[1]) < arco[0] else outra) + 0.12 * sin(t * 9.0)))
+				a.confirmar()
+				# Faz o que a tela mandou ha meio segundo, meio semitom por segundo.
+				viu.append(a.girar)
+				if viu.size() > 43 and viu.pop_front() == Girar.SUBIR:
+					outra += 0.0058
+			passou += int(outra > 63.0)
+			c.certo(outra < 67.0, "La a %.1f, arco %s: a Re subiu %.1f" % [falta, arco, outra - 62.0])
+	c.certo(passou <= 6, "passou de 1 semitom em %d de 15" % passou)
+
+
+## A mesma cena, com a cravelha certa: encostar na vizinha nao prende ninguem.
+func teste_encostar_na_vizinha_nao_prende(c: Conferidor) -> void:
+	for caso in [[66.0, 60.7], [66.0, 62.0], [66.0, 75.6], [62.2, 60.7], [62.2, 59.5], [62.2, 62.0]]:
+		for encosta in [0.6, 1.0]:
+			var a := Afinador.new()
+			a.escolher_corda(2)
+			var altura: float = caso[0]
+			var viu := []
+			var t := 0.0
+			var pediu := 0.0
+			while t < 60.0 and altura < 68.9:
+				t += 0.0116
+				a.confirmar()
+				var som: float = caso[1] if fmod(t, 6.0) > 6.0 - encosta else altura
+				# Toca a Re quando a tela pede.
+				pediu = pediu + 0.0116 if a.estado in [Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA] else 0.0
+				if pediu > 0.5:
+					som = 62.0
+				a.ler(t, Notas.nota_para_hz(som + 0.12 * sin(t * 9.0)) if pediu < 0.5 or pediu > 1.0 else 0.0)
+				viu.append(a.girar)
+				if viu.size() > 43:
+					altura += {Girar.SUBIR: 0.0041, Girar.DESCER: -0.0041}.get(viu.pop_front(), 0.0)
+			c.certo(t < 60.0, "%s, encosta %.1f s: ficou em %.1f" % [caso, encosta, altura])
+
+
+## Quase afinada, a cravelha na mao e a da de baixo, e o arco encosta nela. O som dela perto do tom da
+## de baixo nao vira pergunta, e a errada nao sobe 1 semitom, com ou sem Enter.
+func teste_quase_afinada_e_a_cravelha_errada(c: Conferidor) -> void:
+	for corda in [1, 2, 3]:
+		for arco in [[1.5, 1.0], [2.5, 0.5], [1.0, 2.0], [2.0, 2.0]]:
+			for enter in [false, true]:
+				var a := Afinador.new()
+				a.escolher_corda(corda)
+				var tom: float = Afinador.CORDAS[corda].nota
+				var outra: float = Afinador.CORDAS[corda - 1].nota
+				var de := outra
+				var viu := []
+				for k in 3400:
+					var t := k * 0.0116
+					a.ler(t, Notas.nota_para_hz((tom - 0.6 if fmod(t, arco[0] + arco[1]) < arco[0] else outra) + 0.04 * sin(t * 3.0)))
+					if enter:
+						a.confirmar()
+					viu.append(a.girar if a.estado != Estado.PERTO or k % 5 == 0 else Girar.NADA)
+					if viu.size() > 22 and viu.pop_front() == Girar.SUBIR:
+						outra += 0.0058
+				var texto := "%s, arco %s, Enter %s" % [Afinador.CORDAS[corda].nome, arco, enter]
+				c.certo(outra - de < 1.0, "%s: a errada subiu %.2f" % [texto, outra - de])
+				c.certo(not a.prontas[corda], texto + ": e nada ficou Afinada")
+
+
+## Depois de ouvir a escolhida, som perto do da de baixo e da de baixo. Firme por 8 s, e a escolhida,
+## que escorregou.
+func teste_so_pergunta_antes_de_ouvir_a_escolhida(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var t := tocar(a, 0.0, 1.0, 68.5)
+	for nota in [62.0, 63.8]:
+		t = tocar(a, t, 7.0, nota)
+		c.igual([a.estado, a.girar, a.parece_a_corda], [Estado.OUTRA, Girar.NADA, 1], "%.1f: parece a Re" % nota)
+		t = tocar(a, t, 1.0, 68.5)
+		c.igual([a.estado, a.girar], [Estado.PERTO, Girar.SUBIR], "de volta na La")
+	t = tocar(a, t, 9.0, 63.8)
+	c.igual([a.estado, a.girar], [Estado.LONGE, Girar.SUBIR], "firme: a La escorregou")
+	t = tocar(a, t, 1.0, 68.5)
+	t = tocar(a, t, 9.0, 60.6)
+	c.igual([a.estado, a.girar], [Estado.TIQUINHO, Girar.SUBIR], "firme e longe demais: ainda pede a prova")
+	a.escolher_corda(1)
+	a.escolher_corda(2)
+	tocar(a, t, 5.0, 62.0)
+	c.igual(a.estado, Estado.PARECE_VIZINHA, "escolhendo de novo, volta a perguntar")
+
+
+## Encostar na do lado nao apaga o "Parou" da corda parada, e nao diz "Parou" por uma encostada.
+func teste_encostar_nao_apaga_o_parou(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var t := tocar(a, 0.0, 7.5, 68.3)
+	c.igual(a.estado, Estado.PAROU, "6 s sem andar")
+	for vez in 4:
+		t = tocar(a, t, 0.8, 62.0)
+		c.igual(a.estado, Estado.OUTRA, "encostou")
+		t = tocar(a, t, 0.7, 68.3)
+		c.igual([a.estado, a.girar], [Estado.SILENCIO, Girar.NADA], "voltou agora")
+		t = tocar(a, t, 1.5, 68.3)
+		c.igual([a.estado, a.girar], [Estado.PAROU, Girar.NADA], "segue parado")
+	for k in 250:
+		t = tocar(a, t, 0.0116, 68.3 + k * 0.002)
+	c.igual([a.estado, a.girar], [Estado.PERTO, Girar.SUBIR], "andou: volta a mandar girar")
+
+
+## Gira a certa bem devagar, encostando: o avanco do teto segue ao voltar para o mesmo som.
+func teste_o_avanco_segue_depois_de_encostar(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var nota := 65.0
+	for k in 3400:
+		var t := k * 0.0116
+		var encosta := fmod(t, 4.0) > 3.5
+		a.ler(t, Notas.nota_para_hz(60.0 if encosta else nota))
+		nota += 0.0 if encosta else 0.07 * 0.0116
+		c.certo(not a._apertando.acabou(), "o teto acabou em %.1f s, em %.2f" % [t, nota])
+
+
+## Beliscando e girando bem devagar perto do tom, cada som anda pouco. A soma conta: nao e "Parou".
+func teste_arcadas_curtas_perto_do_tom(c: Conferidor) -> void:
+	for por_segundo in [0.04, 0.05]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var nota := 68.15
+		for k in 2000:
+			var t := k * 0.0116
+			var soa := fmod(t, 2.0) < 1.2
+			a.ler(t, Notas.nota_para_hz(nota + 0.08 * sin(t * 9.0)) if soa else 0.0)
+			if soa and nota < 69.0:
+				nota += por_segundo * 0.0116
+			c.certo(a.estado != Estado.PAROU, "%.2f por s: disse Parou em %.1f s, a %.2f" % [por_segundo, t, nota])
 
 
 ## Tocou outra corda por engano e depois a certa: nao fica perguntando.
@@ -112,37 +379,6 @@ func teste_pulou_para_a_corda_certa(c: Conferidor) -> void:
 		var t := tocar(a, 0.0, 1.0, 64.0)
 		tocar(a, t, 0.9, caso[0])
 		c.igual(a.estado, caso[1], "foi para %.1f" % caso[0])
-
-
-func teste_a_vizinha_confirma_de_muito_longe(c: Conferidor) -> void:
-	var a := Afinador.new()
-	a.escolher_corda(0)
-	var t := tocar(a, 0.0, 1.0, 47.5)
-	c.igual([a.estado, a.girar], [Estado.CONFIRMA, Girar.NADA], "Sol 7,5 meios-tons abaixo: pergunta")
-	t = tocar(a, t, 2.0, 60.5)
-	t = tocar(a, t, 1.0, 47.5)
-	c.igual([a.estado, a.girar], [Estado.LONGE, Girar.SUBIR], "o numero mudou com a vizinha: e ela")
-	t = tocar(a, t, 1.0, 40.5)
-	c.igual([a.estado, a.girar], [Estado.CONFIRMA, Girar.NADA], "outro som muito longe: pergunta de novo")
-
-
-func teste_enter_confirma_a_corda(c: Conferidor) -> void:
-	var a := Afinador.new()
-	a.escolher_corda(3)
-	var t := tocar(a, 0.0, 1.0, 67.5)
-	c.igual([a.estado, a.girar], [Estado.CONFIRMA, Girar.NADA], "Mi a 8,5 meios-tons")
-	a.confirmar()
-	t = tocar(a, t, 0.8, 67.5)
-	c.igual([a.estado, a.girar], [Estado.LONGE, Girar.SUBIR], "depois do Enter, manda girar de longe")
-	for nota in [67.8, 67.3, 67.9, 67.75]:
-		t = tocar(a, t, 0.5, 0.0)
-		t = tocar(a, t, 1.0, nota)
-		c.igual(a.girar, Girar.SUBIR, "nao pergunta de novo em %.1f" % nota)
-	t = tocar(a, t, 1.0, 68.6)
-	c.igual([a.estado, a.girar], [Estado.OUTRA, Girar.NADA], "mesmo com Enter, perto da La nao gira")
-	a.escolher_corda(0)
-	tocar(a, t, 1.0, 47.5)
-	c.igual([a.estado, a.girar], [Estado.CONFIRMA, Girar.NADA], "o Enter vale so para aquela corda")
 
 
 ## O ouvido do jogo pode errar de oitava. Isso nunca manda apertar.
@@ -156,8 +392,7 @@ func teste_oitava_errada(c: Conferidor) -> void:
 					a.escolher_corda(i)
 					var t := tocar(a, 0.0, 1.0, solta + desvio)
 					if enter:
-						a._apertou_enter[i] = true
-						a._confirmadas[i] = true
+						a._confirmada = true
 					var texto := "%s %+.1f, oitava %+d, Enter %s" % [a.nome_da_corda(), desvio, oitava, enter]
 					var de := a.hz
 					for k in 60:
@@ -167,15 +402,15 @@ func teste_oitava_errada(c: Conferidor) -> void:
 					for k in 200:
 						a.ler(t, Notas.nota_para_hz(solta + desvio + oitava))
 						t += 0.0116
-						c.certo(a.girar == Girar.NADA or a.hz == de, texto + ": mandou girar")
+						c.certo(a.girar != Girar.SUBIR or a.hz == de, texto + ": mandou apertar")
 					# E se ja comeca errado.
 					t = tocar(a, t, 1.0, 0.0)
 					tocar(a, t, 1.0, solta + desvio + oitava)
-					c.igual(a.girar, Girar.NADA, texto + ", desde o comeco")
+					c.certo(a.girar != Girar.SUBIR, texto + ", desde o comeco")
 
 
 ## A corda ja certa, com o arco encostando na do lado, pode ser lida uma oitava abaixo. Nem com
-## Enter manda apertar: pede para tocar uma corda so.
+## Enter manda apertar: pede para beliscar.
 func teste_oitava_abaixo_nao_aceita_enter(c: Conferidor) -> void:
 	for i in 4:
 		for leitura in [-12.8, -12.4, -12.0, -11.5, -10.0, -9.2]:
@@ -197,7 +432,127 @@ func teste_oitava_abaixo_nao_aceita_enter(c: Conferidor) -> void:
 						a.ler(t, Notas.nota_para_hz(nota + 0.15 * sin(t * 30.0)))
 						t += 0.0116
 						c.certo(a.girar != Girar.SUBIR or k < 43, "%s, antes %s: mandou apertar" % [texto, antes])
-				c.igual([a.estado, a.girar, a.soando], [Estado.DUAS, Girar.NADA, true], texto + ", antes " + antes)
+				c.igual([a.estado, a.girar, a.soando], [Estado.MUITO_GRAVE, Girar.NADA, true], texto + ", antes " + antes)
+
+
+## Belisca a corda: soa, e silencio. Devolve o tempo em que parou.
+static func beliscar(a: Afinador, de: float, nota: float) -> float:
+	return tocar(a, tocar(a, de, 1.2, nota), 0.8, 0.0)
+
+
+## Perto de uma oitava abaixo: beliscar 3 vezes no mesmo lugar leva a duvida, e mais 3 sem o numero
+## andar traz de volta, e ai ela nao convida mais. Nunca manda girar.
+func teste_corda_quase_solta(c: Conferidor) -> void:
+	for i in 4:
+		var solta: int = Afinador.CORDAS[i].nota
+		for falta in [-12.8, -11.0, -9.2]:
+			var a := Afinador.new()
+			a.escolher_corda(i)
+			var t := 0.0
+			var passos := []
+			for vez in 9:
+				t = beliscar(a, t, solta + falta)
+				passos.append(a.estado)
+				c.certo(a.girar == Girar.NADA and not a.confirmada(), "%s a %.1f: nao manda girar" % [a.nome_da_corda(), falta])
+			const G := Estado.MUITO_GRAVE
+			const D := Estado.NA_DUVIDA
+			c.igual(passos, [G, G, D, D, D, G, G, G, G], "%s a %.1f" % [a.nome_da_corda(), falta])
+
+
+## A corda mole sobe pelo dedo. Cada 10 cents zeram a conta, e ao sair da faixa vem o tiquinho.
+func teste_corda_quase_solta_que_sobe(c: Conferidor) -> void:
+	for i in 4:
+		var a := Afinador.new()
+		a.escolher_corda(i)
+		var nota: float = Afinador.CORDAS[i].nota - 12.0
+		var t := 0.0
+		for vez in 3:
+			t = beliscar(a, t, nota)
+		c.igual(a.estado, Estado.NA_DUVIDA, "na duvida")
+		var parada := a.primeira_parada_hz()
+		c.igual(roundf(parada), [0.0, 175.0, 262.0, 392.0][i], "a primeira parada")
+		c.certo(a.numero_aceso(), "o numero fica entre uma beliscada e outra")
+		t = tocar(a, t, 3.0, 0.0)
+		c.igual([a.estado, a.numero_aceso(), a.primeira_parada_hz()], [Estado.NA_DUVIDA, false, parada], "3 s: apaga")
+		t = tocar(a, t, 2.0, 0.0)
+		c.igual([a.estado, a.primeira_parada_hz()], [Estado.NA_DUVIDA, 0.0], "5 s sem numero: some a parada")
+		while nota < Afinador.CORDAS[i].nota - 9.0:
+			nota += 0.2
+			t = beliscar(a, t, nota)
+			if nota < Afinador.CORDAS[i].nota - 9.1:
+				c.igual(a.estado, Estado.NA_DUVIDA, "%s subindo, a %.1f" % [a.nome_da_corda(), nota - Afinador.CORDAS[i].nota])
+		tocar(a, t, 1.2, nota + 0.3)
+		c.igual([a.estado, a.girar], [Estado.TIQUINHO, Girar.SUBIR], "passou da primeira parada")
+
+
+## O convite para subir acaba em 8 s se o numero nao anda, mesmo sem som. Tocar a do lado, uma beliscada
+## mal lida ou o balanco do som nao trazem ele de volta. O numero subir, ou escolher a corda, traz.
+func teste_o_convite_para_subir_acaba(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var nota := 57.5
+	var t := 0.0
+	for vez in 3:
+		t = beliscar(a, t, nota)
+	c.igual(a.estado, Estado.NA_DUVIDA, "convida")
+	t = tocar(a, t, 5.5, 0.0)
+	c.igual(a.estado, Estado.NA_DUVIDA, "ainda convida, sem som")
+	t = tocar(a, t, 1.5, 0.0)
+	c.igual(a.estado, Estado.MUITO_GRAVE, "8 s sem som: nao gire")
+	for som in [nota, nota + 0.03, 62.0, nota, nota, nota, nota + 0.6, nota, nota - 0.1, nota, nota]:
+		t = beliscar(a, t, som)
+		c.certo(a.estado != Estado.NA_DUVIDA and a.girar == Girar.NADA, "%.2f: nao convida" % som)
+	t = beliscar(a, t, nota + 0.07)
+	t = beliscar(a, t, nota + 0.07)
+	c.igual(a.estado, Estado.NA_DUVIDA, "subiu 7 cents: era a certa")
+	t = tocar(a, t, 9.0, 0.0)
+	a.escolher_corda(1)
+	a.escolher_corda(2)
+	for vez in 3:
+		t = beliscar(a, t, nota)
+	c.igual(a.estado, Estado.NA_DUVIDA, "escolheu de novo")
+
+
+## Quem gira devagar a corda certa nao e mandado parar por uma beliscada mal lida.
+func teste_corda_quase_solta_com_beliscada_mal_lida(c: Conferidor) -> void:
+	for erro in [0.8, -0.8]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var nota: float = Afinador.CORDAS[2].nota - 12.0
+		var t := 0.0
+		for vez in 3:
+			t = beliscar(a, t, nota)
+		for vez in 12:
+			nota += 0.12
+			t = beliscar(a, t, nota + (erro if vez % 4 == 1 else 0.0))
+			c.igual(a.estado, Estado.NA_DUVIDA, "erro de %+.1f, beliscada %d" % [erro, vez])
+
+
+## Uma corda grave que nao e a do lado: pergunta, prova, e confere uma vez com cada uma que passar.
+func teste_corda_grave_que_nao_e_a_do_lado(c: Conferidor) -> void:
+	for caso in [[2, 55.0, ["Sol"]], [3, 62.0, ["Ré"]], [3, 55.0, ["Sol", "Ré"]]]:
+		var a := Afinador.new()
+		a.escolher_corda(caso[0])
+		var nota: float = caso[1]
+		var t := tocar(a, 0.0, 5.0, nota)
+		c.igual([a.estado, a.nome_da_de_baixo()], [Estado.PARECE_VIZINHA, caso[2][0]], "%s" % [caso])
+		t = tocar(a, t, 1.0, 0.0)
+		c.igual([a.estado, a.nome_da_de_baixo()], [Estado.PARECE_ESPERA, caso[2][0]], "sem som, a pergunta fica")
+		t = tocar(a, t, 1.0, nota)
+		a.confirmar()
+		var conferiu := []
+		while a.estado != Estado.MUITO_GRAVE and nota < 76.0:
+			nota += 0.005
+			t = tocar(a, t, 0.0116, nota)
+			if a.estado == Estado.TOQUE_VIZINHA:
+				conferiu.append(a.nome_da_de_baixo())
+				t = tocar(a, t, 1.0, 0.0)
+				t = tocar(a, t, 1.5, Afinador.CORDAS[a.de_baixo].nota)
+				c.igual([a.estado, a.nome_da_de_baixo()], [Estado.VIZINHA_OK, conferiu[-1]], "respondeu")
+				t = tocar(a, tocar(a, t, 1.0, 0.0), 1.0, nota)
+		c.igual(conferiu, caso[2], "%s: conferiu" % [caso])
+		c.perto(nota, Afinador.CORDAS[caso[0]].nota - 12.98, 0.15, "%s: na faixa, nunca segue mandando apertar" % [caso])
+		c.igual([a.estado, a.girar, a.confirmada()], [Estado.MUITO_GRAVE, Girar.NADA, false], "%s" % [caso])
 
 
 ## O som de uma corda parada balanca. Sem andar para o lado mandado, a corda que gira e outra.
@@ -205,24 +560,25 @@ func teste_parou_com_o_som_balancando(c: Conferidor) -> void:
 	for balanca in [0.05, 0.1, 0.25]:
 		for depressa in [0.3, 1.3, 5.5]:
 			for nota in [66.0, 68.4, 69.6, 72.0]:
-				var texto := "%.1f, balanca %.0f cents, %.1f vezes por s" % [nota, balanca * 100.0, depressa]
+				var ja_andou: bool = depressa == 1.3
+				var texto := "%.1f, balanca %.0f cents, %.1f vezes por s, ja andou %s" % [nota, balanca * 100.0, depressa, ja_andou]
 				var a := Afinador.new()
 				a.escolher_corda(2)
-				a._apertou_enter[2] = true
-				a._confirmadas[2] = true
+				a._confirmada = true
+				a._ja_andou = ja_andou
 				var parou_em := -1.0
 				for k in 1035:
 					var t := k * 0.0116
 					a.ler(t, Notas.nota_para_hz(nota + balanca / 2.0 * sin(t * TAU * depressa)))
 					if a.estado == Estado.PAROU and parou_em < 0.0:
 						parou_em = t
-				c.certo(parou_em > 5.0 and parou_em < 8.0, "%s: avisou em %.1f s" % [texto, parou_em])
+				var espera := 6.0 if ja_andou or absf(nota - 69.0) <= 1.0 else 4.0
+				c.certo(parou_em > espera - 0.5 and parou_em < espera + 1.5, "%s: avisou em %.1f s" % [texto, parou_em])
 				# Girando a certa, com o mesmo balanco.
 				var lado := signf(69.0 - nota)
 				var b := Afinador.new()
 				b.escolher_corda(2)
-				b._apertou_enter[2] = true
-				b._confirmadas[2] = true
+				b._confirmada = true
 				var anda: float = nota - lado * 1.0
 				for k in 1035:
 					var t := k * 0.0116
@@ -230,12 +586,39 @@ func teste_parou_com_o_som_balancando(c: Conferidor) -> void:
 					c.certo(b.estado != Estado.PAROU, "%s: girando 10 cents por s, disse Parou em %.1f s" % [texto, t])
 
 
+## Longe do tom, a corda que ainda nao andou tem 4 s. Andou 40 cents, tem 6. Salto para outro som
+## volta aos 4, e a conferencia com a de baixo nao.
+func teste_parou_mais_cedo_sem_prova(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var t := tocar(a, 0.0, 4.0, 65.0)
+	c.igual(a.estado, Estado.LONGE, "ainda nao")
+	t = tocar(a, t, 1.0, 65.0)
+	c.igual(a.estado, Estado.PAROU, "4 s sem andar")
+	for k in 60:
+		t = tocar(a, t, 0.0116, 65.0 + k * 0.01)
+	t = tocar(a, t, 5.0, 65.6)
+	c.igual(a.estado, Estado.LONGE, "andou 60 cents: tem 6 s")
+	t = tocar(a, t, 2.5, 65.6)
+	c.igual(a.estado, Estado.PAROU, "e depois avisa")
+	t = tocar(a, t, 4.0, 68.0 - 0.1)
+	c.igual(a.estado, Estado.LONGE, "outro som")
+	t = tocar(a, t, 2.5, 68.0 - 0.1)
+	c.igual(a.estado, Estado.PAROU, "outro som: 4 s de novo")
+	# Pulinho sem girar nao prova nada.
+	var b := Afinador.new()
+	b.escolher_corda(2)
+	t = tocar(b, 0.0, 2.0, 65.0)
+	t = tocar(b, t, 1.0, 66.2)
+	c.certo(not b._ja_andou, "pulou 120 cents: nao e a corda andando")
+
+
 ## Na beira de duas regras a tela troca de aviso toda hora. Mesmo assim o "Parou" chega, e o
 ## silencio entre as arcadas nao conta nem zera.
 func teste_parou_na_beira_de_duas_regras(c: Conferidor) -> void:
-	for caso in [[63.06, 0.12, Estado.OUTRA], [66.0, 0.0, Estado.DUAS], [66.0, 0.0, Estado.SILENCIO]]:
+	for caso in [[67.94, 0.12, Estado.OUTRA, 1], [66.0, 0.0, Estado.DUAS, 2], [66.0, 0.0, Estado.SILENCIO, 2]]:
 		var a := Afinador.new()
-		a.escolher_corda(2)
+		a.escolher_corda(caso[3])
 		var mandou_s := 0.0
 		var viu := {}
 		var parou_com := -1.0
@@ -252,7 +635,7 @@ func teste_parou_na_beira_de_duas_regras(c: Conferidor) -> void:
 				break
 		var texto: String = "na beira com " + Estado.keys()[caso[2]]
 		c.certo(caso[2] in viu, texto + ": o teste precisa da troca")
-		c.certo(parou_com > 5.5 and parou_com < 8.0, "%s: Parou depois de mandar girar por %.1f s" % [texto, parou_com])
+		c.certo(parou_com > 3.5 and parou_com < 6.0, "%s: Parou depois de mandar girar por %.1f s" % [texto, parou_com])
 
 
 ## A cravelha escorrega, e a pessoa volta a apertar: esta andando.
@@ -272,12 +655,13 @@ func teste_parou_de_mudar(c: Conferidor) -> void:
 	for nota in [66.0, 68.5]:
 		var a := Afinador.new()
 		a.escolher_corda(2)
-		a._apertou_enter[2] = true
+		a._confirmada = true
+		a._ja_andou = true
 		var t := tocar(a, 0.0, 5.5, nota)
 		c.igual(a.girar, Girar.SUBIR, "ainda manda girar")
 		t = tocar(a, t, 1.5, nota)
 		c.igual([a.estado, a.girar], [Estado.PAROU, Girar.NADA], "o numero nao mudou em 6 s")
-		t = tocar(a, t, 1.0, nota + 0.2)
+		t = tocar(a, t, 1.8, nota + 0.2)
 		c.igual(a.girar, Girar.SUBIR, "mudou: volta a mandar girar")
 		for k in 12:
 			t = tocar(a, t, 1.0, nota + 0.2 + k * 0.02)

@@ -110,8 +110,10 @@ func _mostrar(delta: float) -> void:
 		_afinar.mostrar(delta)
 
 
+## Clicar na corda ja escolhida so recomeca se o convite para subir acabou. Fora disso, um clique
+## a toa apagaria a prova e o tempo.
 func _escolher(corda: int) -> void:
-	if corda == regras.corda:
+	if corda == regras.corda and not (regras.convite_acabou() and _aviso_ja_apareceu()):
 		return
 	regras.escolher_corda(corda)
 	if _qual.visible:
@@ -128,10 +130,15 @@ func _contar_o_aviso(delta: float) -> void:
 		_aviso_ha = 0.0
 
 
+## Um clique que sobrou de antes do aviso nao e resposta a ele.
+func _aviso_ja_apareceu() -> bool:
+	return regras.estado == _aviso and _aviso_ha >= TravaDeClique.S
+
+
 ## Enter, ou o clique na faixa que pede Enter. Um que sobrou de antes de o aviso aparecer nao
 ## vale: ele deixaria o jogo mandar apertar uma corda que ninguem confirmou.
 func _responder() -> void:
-	if regras.estado != _aviso or _aviso_ha < TravaDeClique.S:
+	if not _aviso_ja_apareceu():
 		return
 	if regras.estado == Estado.TUDO:
 		_comemorar()
