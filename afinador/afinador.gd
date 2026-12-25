@@ -374,6 +374,11 @@ func _no_silencio() -> Estado:
 	return Estado.PARECE_ESPERA if _perguntou else Estado.SILENCIO
 
 
+## A tela esta em "Nao gire", e so convida de novo se a pessoa recomecar a corda.
+func convite_acabou() -> bool:
+	return estado == Estado.MUITO_GRAVE and _quase_solta.acabou()
+
+
 func _na_faixa() -> Estado:
 	return Estado.MUITO_GRAVE if _quase_solta.passo == CordaQuaseSolta.Passo.MUITO_GRAVE else Estado.NA_DUVIDA
 

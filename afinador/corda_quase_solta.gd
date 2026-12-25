@@ -59,6 +59,11 @@ func recomecar() -> void:
 	_mudou_na = -1
 
 
+## Convidou, o numero nao andou, e a tela voltou ao "Nao gire".
+func acabou() -> bool:
+	return passo == Passo.MUITO_GRAVE and _acabou
+
+
 ## O som saiu da faixa. O convite que acabou continua acabado: a pessoa pode ter tocado a do lado.
 func sair() -> void:
 	passo = Passo.FORA

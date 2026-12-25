@@ -279,6 +279,39 @@ func na_arvore_mouse(c: Conferidor, raiz: Window) -> void:
 	tela.free()
 
 
+## Depois do convite que nao deu em nada, clicar na corda ja marcada recomeca. Antes disso, nada muda.
+func na_arvore_clicar_na_mesma_corda(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	_soltar_a_trava(tela)
+	tela._escolher(LA)
+	var ficha := Vector2(555 + 382 * LA, 98)
+	var solta := _hz(LA, -1150.0)
+	for vez in 3:
+		_tocar(tela, solta, 1.0)
+		_tocar(tela, 0.0, 1.0)
+		if vez == 1:
+			Teclado.clique(raiz, ficha)
+	c.igual(tela.regras.estado, Estado.NA_DUVIDA, "um clique a toa nao apaga as beliscadas")
+	_tocar(tela, 0.0, 4.0)
+	Teclado.clique(raiz, ficha)
+	for i in 600:
+		if tela.regras.convite_acabou():
+			break
+		_tocar(tela, 0.0, 0.02)
+	c.igual([tela.regras.estado, tela.regras.convite_acabou()], [Estado.MUITO_GRAVE, true], "nem estica os 8 s")
+	c.certo(tela.regras._quase_solta._convida_ha < 8.1, "nem estica os 8 s")
+	Teclado.clique(raiz, ficha)
+	c.certo(tela.regras.convite_acabou(), "clique que sobrou de antes do aviso")
+	_tocar(tela, 0.0, 0.5)
+	Teclado.clique(raiz, ficha, true)
+	c.igual([tela.regras.corda, tela.regras.estado, tela.regras.convite_acabou()], [LA, Estado.SILENCIO, false], "recomeca")
+	for vez in 3:
+		_tocar(tela, solta, 1.0)
+		_tocar(tela, 0.0, 1.0)
+	c.igual(tela.regras.estado, Estado.NA_DUVIDA, "convida de novo")
+	tela.free()
+
+
 func na_arvore_sem_microfone(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	tela.microfone.estado = Microfone.Estado.SEM_MICROFONE
