@@ -272,6 +272,11 @@ func _procurou(ouvidos: int) -> void:
 
 func _mediu(resultado: Dictionary) -> void:
 	_ouvidos = resultado.ouvidos
+	if resultado.motivo == "microfone":
+		# Ele parou ou trocou no meio dos bipes. Aumentar o volume nao resolve: volta para Medir, como
+		# quando ele some.
+		_ir(Passo.CAIXA if usa_caixa else Passo.FONE)
+		return
 	if not resultado.ok:
 		_ir(Passo.POUCOS)
 		return
