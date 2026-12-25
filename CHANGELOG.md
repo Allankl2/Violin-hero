@@ -46,6 +46,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tela de tocar: a bola da nota e o que a cerca ficam 26% menores, e o número ou nome 14%. A partitura e a velocidade são as mesmas.
 - Afinador novo: abre perguntando a corda, mostra sempre a frequência ouvida ao lado da certa, diz quanto falta e se gira a cravelha ou o microafinador. Não manda girar quando o som pode ser de outra corda ou de duas juntas, nem quando o número para de andar. O botão Pular saiu.
 - Afinador com corda muito frouxa: manda girar só um tiquinho e segue se o número andar. Ao passar da corda de baixo, pede para tocar ela, para saber se a pessoa não está mexendo na corda errada. Apertar Enter ou tocar a do lado não basta mais, e o arco passeando entre duas cordas não deixa a ordem de apertar sem fim.
+- Afinador: "Parou" chega em 4 s se a corda ainda não mostrou que anda. Com o arco pulando entre duas cordas, a tela só volta a mandar girar com um som firme, e avisa quando quem anda parece ser a corda errada.
 - Sem microfone, a música espera e avisa. Quando ele volta, conta 3, 2, 1 e recomeça da nota interrompida, sem nada virar erro.
 - Quando o microfone falha, o aviso diz o motivo: sem permissão do Windows, ocupado por outro programa ou padrão que não abriu, com um botão que abre a página certa do Windows. Se o que falha é o padrão do Windows, a lista de microfones se apaga, porque trocar nela não resolve.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.

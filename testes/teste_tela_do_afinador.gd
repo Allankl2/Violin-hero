@@ -117,6 +117,9 @@ func na_arvore_enter_confirma_e_a_pergunta_sai(c: Conferidor, raiz: Window) -> v
 	c.igual(tela._afinar._dica.texto, "É a Lá? Toque a Ré: o número tem que mudar", "com a pergunta")
 	_tocar(tela, 0.0, 0.7)
 	var t := tela._afinar
+	# Sem o som de antes, que ficou parado enquanto a tela mandava girar.
+	for qual in [0, LA]:
+		tela._escolher(qual)
 	_tocar(tela, 300.0, 0.9)
 	c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Parece a Ré", "Não gire. Toque só a corda Lá", "É a Lá, bem frouxa? Aperte Enter ou clique aqui", "toque a Lá"], "perto da Re")
 	_tocar(tela, 0.0, 1.2)
@@ -124,12 +127,14 @@ func na_arvore_enter_confirma_e_a_pergunta_sai(c: Conferidor, raiz: Window) -> v
 	_tecla(raiz, KEY_ENTER)
 	_tocar(tela, 300.0, 0.9)
 	c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["É a Lá?", "Gire só um tiquinho, rumo ao caracol", "Subiu o número? Siga. Não subiu? Pare e volte", "faltam 140"], "o Enter so abre a prova")
-	_tocar(tela, 312.0, 1.8)
+	for i in 24:
+		_tocar(tela, 300.5 + i * 0.5, 0.05)
+	_tocar(tela, 312.0, 0.6)
 	c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Toque a Ré", "Pare de girar. Passe o arco só na Ré", "Se o número não mudar, essa aí já é a Ré", "toque a Ré"], "passou da Re")
 	_tocar(tela, 0.0, 0.7)
 	_tocar(tela, 270.0, 0.9)
 	c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Toque a Ré", "Não gire. Esse som não é o da Ré", "A Ré também está frouxa? Clique nela e afine", "toque a Ré"], "a Re tambem frouxa")
-	_tocar(tela, 293.7, 0.9)
+	_tocar(tela, 293.7, 1.5)
 	c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["É a Ré", "Isso. Agora volte o arco para a Lá", "Depois é só seguir aumentando", "toque a Lá"], "a Re respondeu")
 	_tocar(tela, 312.0, 0.9)
 	c.igual([t._palavra.texto, t._dica.texto], ["Aumente", "Empurre ela para dentro enquanto gira"], "de volta, ja sem a pergunta")

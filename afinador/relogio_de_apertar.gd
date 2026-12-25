@@ -9,8 +9,10 @@ const Margens := preload("res://ajustes/margens.gd")
 
 const TETO_S := Margens.AFINADOR_APERTA_NO_MAXIMO_S
 ## Andar de verdade: o mesmo som sobe isto. O som de uma corda parada balanca, por isso conta o
-## valor do meio de MEIO_S, com som em pelo menos metade dele, e o avanco precisa ficar.
+## valor do meio de MEIO_S, com som em pelo menos metade dele, e o avanco precisa ficar. A 1
+## semitom do tom ou menos, no microafinador, basta andar menos.
 const AVANCO_CENTS := 15.0
+const AVANCO_PERTO_CENTS := 10.0
 const AVANCO_FICA_S := 0.4
 const MEIO_S := 1.0
 const CONFERE_S := 0.1
@@ -84,15 +86,16 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 	var ordem := _ultimas.map(func(v): return v.y)
 	ordem.sort()
 	var agora: float = ordem[ordem.size() / 2]
+	var avanco := AVANCO_PERTO_CENTS if absf(agora) <= Margens.AFINADOR_PERTO_CENTS else AVANCO_CENTS
 	if _voltou_do_silencio:
 		_voltou_do_silencio = false
-		if -absf(agora) >= _mais_perto + AVANCO_CENTS and _mais_perto != -INF:
+		if -absf(agora) >= _mais_perto + avanco and _mais_perto != -INF:
 			ha = 0.0
 	_mais_perto = maxf(_mais_perto, -absf(agora))
 	if _de == INF:
 		_de = agora
 	_de = minf(_de, agora + ESCORREGOU_CENTS)
-	if agora < _de + AVANCO_CENTS:
+	if agora < _de + avanco:
 		_acima_desde = INF
 	else:
 		_acima_desde = minf(_acima_desde, tempo)

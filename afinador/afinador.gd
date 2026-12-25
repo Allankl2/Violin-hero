@@ -57,12 +57,31 @@ const PROVA_CENTS := 40.0
 const ESPERA_CENTS := 100.0
 ## A corda de baixo so conta como outro som se o numero muda pelo menos isto.
 const DIFERENTE_CENTS := 50.0
+## O arco pulou de corda sem parar o som: a tela so volta a mandar girar com um som firme por isto.
+## Encostar na vizinha e voltar sao dois pulos. Do terceiro em diante, o arco esta nas duas.
+const FIRME_S := 1.5
+const PULOS_DE_DUAS := 3
+## Se quem anda parece ser a corda errada, o som firme que a tela pede dobra a cada vez, ate isto.
+const FIRME_NO_MAXIMO_S := 6.0
+## Um som que andou menos que isto, com a tela mandando girar por GIRANDO_S, e de corda parada.
+const PARADA_CENTS := 25.0
+const GIRANDO_S := 1.0
+## Ate aqui acima do tom da de baixo, o som ainda pode ser o dela, ja apertada um pouco.
+const PERTO_DA_DE_BAIXO_CENTS := 250.0
+## Na conferencia, a de baixo so conta se soar sozinha por isto: com o arco nas duas, ela soa por
+## acaso. Depois de um silencio e um toque novo, e basta VIZINHA_NOVA_S.
+const VIZINHA_FIRME_S := 4.5
+const VIZINHA_NOVA_S := 1.0
+const CALOU_S := 0.2
 ## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
 const OITAVA_FOLGA_CENTS := 40.0
 const OITAVA_S := 1.0
 ## Girando a corda certa, o numero anda pelo menos isto, para o lado mandado, neste tempo. O som
 ## de uma corda parada balanca: por isso conta o valor do meio de MEIO_S, e so um lado.
 const PAROU_S := 6.0
+## Longe do tom, a corda que ainda nao provou que anda tem menos tempo: a cravelha na mao pode
+## ser de outra, e cada segundo a mais aperta ela. Provar e andar PROVA_CENTS no mesmo som.
+const PAROU_SEM_PROVA_S := 4.0
 const PAROU_CENTS := 10.0
 const MEIO_S := 1.0
 const CONFERE_PAROU_S := 0.1
@@ -126,6 +145,9 @@ var _oitava_desde := -1.0
 var _nota := -1.0  # do som mostrado, em meios-tons
 ## Passou na prova: a cravelha que a pessoa gira muda este som.
 var _confirmada := false
+## Este som ja andou PROVA_CENTS para o lado mandado. E de onde ele vem, em _meio.
+var _ja_andou := false
+var _anda_de := INF
 var _provando := false
 var _prova_de := 0.0
 var _prova_ha := 0.0  # sem avancar PAROU_CENTS
@@ -142,6 +164,18 @@ var _falta_conferir := false
 ## A conferencia em andamento: SILENCIO, quando nao ha, ou um dos tres avisos dela.
 var _conferindo := Estado.SILENCIO
 var _guardado := 0.0  # cents da corda escolhida quando a conferencia comecou
+var _conferida := false
+var _vizinha_ha := 0.0  # soando sozinha, na conferencia
+var _vizinha_nova := false  # houve silencio antes dela
+var _calou_ha := 0.0
+## Os dois ultimos sons abaixo do tom: "nasceu" e onde foi ouvido primeiro, "de" conta quanto
+## andou, "agora" o ultimo valor, e "desde" o _girou_ha de quando nasceu.
+var _sons: Array[Dictionary] = []
+var _girou_ha := 0.0  # com a tela mandando girar, desde que a corda foi escolhida
+var _de_outra_cravelha := false
+var _pulos := 0
+var _firme_ha := 0.0
+var _pede_firme_s := FIRME_S
 var _da_vizinha := 0.0  # cents em que a de baixo respondeu
 ## Por quanto tempo a tela ja mandou girar esta corda. Um aviso no meio nao zera a conta: na
 ## beira de duas regras a tela troca toda hora, e "Parou" nunca chegaria.
@@ -194,6 +228,12 @@ func escolher_corda(qual: int) -> void:
 	_certo_desde = -1.0
 	_oitava_desde = -1.0
 	_esquecer_a_corda()
+	_de_outra_cravelha = false
+	_conferida = false
+	_vizinha_nova = false
+	_pulos = 0
+	_sons.clear()
+	_pede_firme_s = FIRME_S
 	_apertando.recomecar()
 
 
@@ -220,6 +260,7 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 	_vale = vale
 	_antes = tempo
 	if soando and estado in MANDAM:
+		_girou_ha += vale
 		_apertando.mandou(vale, mandou == Girar.SUBIR)
 	if soando and estado == Estado.TIQUINHO:
 		_prova_ha += vale
@@ -233,6 +274,8 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		if corda >= 0:
 			_ir(Estado.DUAS, tempo)
 		return
+	_calou_ha = _calou_ha + vale if hz_ouvido <= 0.0 else 0.0
+	_vizinha_nova = _vizinha_nova or _calou_ha >= CALOU_S
 	if hz_ouvido > 0.0:
 		_leituras.append(Vector3(tempo, Notas.hz_para_nota(hz_ouvido), vale))
 	while not _leituras.is_empty() and _leituras[0].x < tempo - JANELA_S:
@@ -266,6 +309,7 @@ func _com_som(tempo: float, nota: float) -> void:
 		if tempo - _oitava_desde < OITAVA_S:
 			return
 	_oitava_desde = -1.0
+	var soava := soando
 	var girando := soando and _deslizou()
 	_nota = nota
 	hz = Notas.nota_para_hz(nota)
@@ -274,9 +318,17 @@ func _com_som(tempo: float, nota: float) -> void:
 		return
 	var antes := cents
 	cents = _cents(nota)
+	_ver_qual_anda(soava, not girando and _ja_soou and absf(cents - antes) > DIFERENTE_CENTS)
 	if _conferindo == Estado.SILENCIO:
 		if not girando and _ja_soou and absf(cents - antes) > OUTRO_SOM_CENTS:
 			_esquecer_a_corda()
+		elif soava and not girando and absf(cents - antes) > DIFERENTE_CENTS:
+			# Pulou sem girar: nao e a corda andando. A prova recomeca daqui, no mesmo relogio.
+			_de_agora.clear()
+			_anda_de = INF
+			_prova_de = cents
+			_prova_andou = -absf(cents)
+			_meio = -absf(cents)
 	elif girando and absf(cents - antes) < DIFERENTE_CENTS and _conferindo == Estado.TOQUE_VIZINHA:
 		# Ainda gira: e o mesmo som, em outro lugar.
 		_guardado += cents - antes
@@ -286,6 +338,10 @@ func _com_som(tempo: float, nota: float) -> void:
 	_espera_o_som = false
 	_medir_o_meio(tempo)
 	var novo := _qual(tempo)
+	if novo in MANDAM and (_de_outra_cravelha or _pulos >= PULOS_DE_DUAS):
+		novo = Estado.DUAS
+	elif novo in MANDAM and _pulos > 0 and absf(cents) > PERTO_CENTS:
+		novo = Estado.SILENCIO
 	if novo in MANDAM:
 		_apertando.ouvir(tempo, cents, _vale)
 		if _apertando.acabou() and cents < 0.0:
@@ -297,6 +353,67 @@ func _com_som(tempo: float, nota: float) -> void:
 		prontas[corda] = true
 		if not false in prontas:
 			_ir(Estado.TUDO, tempo)
+
+
+## O arco passa por duas cordas enquanto a pessoa gira. So a da cravelha na mao anda. Se quem anda
+## veio do tom da corda de baixo e a outra esta parada, a cravelha pode ser a da de baixo.
+func _ver_qual_anda(soava: bool, pulou: bool) -> void:
+	_firme_ha = 0.0 if pulou else _firme_ha + _vale
+	if _firme_ha >= _pede_firme_s:
+		_de_outra_cravelha = false
+	if _firme_ha >= FIRME_S:
+		_pulos = 0
+	if _conferindo != Estado.SILENCIO or cents >= 0.0:
+		return
+	var este := _som_de_agora(soava, pulou)
+	if _sons.size() < 2:
+		return
+	var andou: float = este.agora - este.de
+	if pulou and soava and _girou_ha > 0.0 and andou < PROVA_CENTS:
+		_pulos += 1
+	if andou < PROVA_CENTS or corda == 0 or este.nasceu + _acima_da_de_baixo() - cents > PERTO_DA_DE_BAIXO_CENTS:
+		return
+	# Este anda, e comecou perto do tom da de baixo. Se o outro esta parado e nao e uma corda
+	# solta, pode ser ele a escolhida. Se e a de baixo solta, falta conferir com ela.
+	var outro: Dictionary = _sons[0]
+	if absf(outro.agora - outro.de) >= PARADA_CENTS or _girou_ha - outro.desde < GIRANDO_S:
+		return
+	if not _de_corda_solta(outro.de):
+		_de_outra_cravelha = true
+		_firme_ha = 0.0
+		_pede_firme_s = minf(_pede_firme_s * 2.0, FIRME_NO_MAXIMO_S)
+		este.de = cents
+		_nao_e_mais_ela()
+	elif not _conferida and _e_da_de_baixo(outro.de):
+		_falta_conferir = true
+
+
+## Qual dos dois ultimos sons e este. Um novo entra no lugar do mais antigo, e o de agora fica
+## por ultimo.
+func _som_de_agora(soava: bool, pulou: bool) -> Dictionary:
+	var este := {}
+	for som in _sons:
+		if este.is_empty() or absf(som.agora - cents) < absf(este.agora - cents):
+			este = som
+	# Depois de um silencio perto de onde estava, e a mesma corda: a pessoa girou sem tocar.
+	var folga := OUTRO_SOM_CENTS if _sons.size() > 1 or not soava else DIFERENTE_CENTS
+	if este.is_empty() or pulou and absf(este.agora - cents) > folga:
+		if _sons.size() > 1:
+			_sons.pop_front()
+		este = {"nasceu": cents, "de": cents, "agora": cents, "desde": _girou_ha}
+	else:
+		_sons.erase(este)
+	_sons.append(este)
+	este.agora = cents
+	return este
+
+
+func _de_corda_solta(distancia: float) -> bool:
+	return CORDAS.any(func(c): return absf(distancia + (CORDAS[corda].nota - c.nota) * 100.0) <= OUTRA_CENTS)
+
+
+func _e_da_de_baixo(distancia: float) -> bool:
+	return corda > 0 and absf(distancia + (CORDAS[corda].nota - CORDAS[corda - 1].nota) * 100.0) <= OUTRA_CENTS
 
 
 ## O que o som pede. A ordem importa: primeiro o que proibe girar.
@@ -337,6 +454,8 @@ func _qual(tempo: float) -> Estado:
 		return Estado.TIQUINHO
 	if _falta_conferir and cents < 0.0 and corda > 0 and _acima_da_de_baixo() > OUTRA_CENTS:
 		_conferindo = Estado.TOQUE_VIZINHA
+		_vizinha_ha = 0.0
+		_vizinha_nova = false
 		_guardado = cents
 		return _conferindo
 	var margem := Margens.DEIXA_DE_ESTAR_AFINADO_CENTS if estado in [Estado.CERTO, Estado.TUDO] else Margens.AFINADO_CENTS
@@ -344,7 +463,7 @@ func _qual(tempo: float) -> Estado:
 		return Estado.CERTO if false in prontas else Estado.TUDO
 	if a <= PERTO_CENTS:
 		_confirmada = true
-	if _parou(tempo):
+	if _parou(tempo, a > PERTO_CENTS):
 		return Estado.PAROU
 	return Estado.PERTO if a <= _ate(PERTO_CENTS, Estado.PERTO) else Estado.LONGE
 
@@ -380,6 +499,7 @@ func _prova() -> Estado:
 	if _meio + absf(_prova_de) >= PROVA_CENTS:
 		_provando = false
 		_confirmada = true
+		_ja_andou = true
 		return Estado.LONGE
 	if _meio - _prova_andou >= PAROU_CENTS:
 		_prova_ha = 0.0
@@ -397,7 +517,10 @@ func _conferir() -> void:
 	var bateu := absf(_acima_da_de_baixo()) <= OUTRA_CENTS
 	match _conferindo:
 		Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA:
-			if da_guardada < DIFERENTE_CENTS:
+			if da_guardada < DIFERENTE_CENTS and _calou_ha <= 0.0:
+				_vizinha_nova = false
+			_vizinha_ha = _vizinha_ha + _vale if bateu and da_guardada >= DIFERENTE_CENTS else 0.0
+			if da_guardada < DIFERENTE_CENTS or bateu and _vizinha_ha < (VIZINHA_NOVA_S if _vizinha_nova else VIZINHA_FIRME_S):
 				_conferindo = Estado.TOQUE_VIZINHA
 			elif bateu:
 				_conferindo = Estado.VIZINHA_OK
@@ -415,11 +538,14 @@ func _conferir() -> void:
 					_nao_e_mais_ela()
 				else:
 					_falta_conferir = false
+					_conferida = true
 
 
 ## Outro som, ou som que pode enganar: a prova e a conferencia nao valem mais.
 func _nao_e_mais_ela() -> void:
 	_confirmada = false
+	_ja_andou = false
+	_anda_de = INF
 	_provando = false
 	_reprovou = false
 	_espera_o_som = false
@@ -444,6 +570,7 @@ func _medir_o_meio(tempo: float) -> void:
 	if lado != _lado:
 		_esquecer_o_caminho()
 		_lado = lado
+		_anda_de = INF
 	_de_agora.append(Vector3(tempo, cents * lado, _vale))
 	if tempo - _conferiu_em < CONFERE_PAROU_S:
 		return
@@ -452,21 +579,27 @@ func _medir_o_meio(tempo: float) -> void:
 		return
 	_tem_meio = true
 	_meio = _do_meio(_de_agora.map(func(v): return v.y))
+	_anda_de = minf(_anda_de, _meio)
+	_ja_andou = _ja_andou or _meio - _anda_de >= PROVA_CENTS
 
 
-func _parou(tempo: float) -> bool:
+func _parou(tempo: float, longe: bool) -> bool:
 	if _conferiu_em != tempo:
 		return _parado
+	var espera := PAROU_SEM_PROVA_S if longe and not _ja_andou else PAROU_S
 	if _caminho.is_empty() or _mandando_ha > _caminho[-1].x:
 		_caminho.append(Vector2(_mandando_ha, _meio))
 	# Fica um de antes de PAROU_S, para comparar.
 	while _caminho.size() > 1 and _caminho[1].x <= _mandando_ha - PAROU_S:
 		_caminho.pop_front()
-	if _caminho[0].x > _mandando_ha - PAROU_S:
+	var antes := _caminho.size() - 1
+	while antes >= 0 and _caminho[antes].x > _mandando_ha - espera:
+		antes -= 1
+	if antes < 0:
 		_parado = false
 	elif _parado:
-		_parado = not _avancou_mesmo(_meio - _caminho[0].y, tempo)
-	elif _meio - _caminho[0].y < PAROU_CENTS:
+		_parado = not _avancou_mesmo(_meio - _caminho[antes].y, tempo)
+	elif _meio - _caminho[antes].y < PAROU_CENTS:
 		_parado = _meio - _caminho.map(func(v): return v.y).min() < VOLTOU_A_ANDAR_CENTS
 	return _parado
 
