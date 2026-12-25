@@ -334,6 +334,54 @@ func na_arvore_sem_permissao_no_meio_nao_vira_erro(c: Conferidor, raiz: Window) 
 		_fechar(tela)
 
 
+## Tiraram a permissao, e a musica perdeu antes de o jogo saber: a derrota espera.
+func na_arvore_a_derrota_espera_o_silencio_total(c: Conferidor, raiz: Window) -> void:
+	for causa in [Causa.SEM_PERMISSAO, Causa.NAO_SEI]:
+		var tela := _no_meio(raiz, 6.5)
+		_calar(tela, 1.0)
+		tela.placar.plateia = 0.0
+		tela._process(0.016)
+		c.igual(tela.ja_perdeu, false, "calado ha 1 s: espera")
+		_calar(tela, 2.1)
+		tela.microfone.causa = causa
+		tela.microfone.estado = Liga.MUDO
+		tela._process(0.016)
+		var sem: bool = causa == Causa.SEM_PERMISSAO
+		c.igual([tela._sem_microfone.visible, tela.ja_perdeu], [sem, not sem], "soube: so perde se nao foi a permissao")
+		_fechar(tela)
+
+
+## Esc antes de o jogo saber que tiraram a permissao: volta onde o som sumiu.
+func na_arvore_pausa_no_silencio_total(c: Conferidor, raiz: Window) -> void:
+	for causa in [Causa.SEM_PERMISSAO, Causa.NAO_SEI]:
+		var tela := _no_meio(raiz, 6.5)
+		_calar(tela, 1.5)
+		tela._ultima_leitura = Tela._agora()
+		tela._na_tela = tela._relogio.segundo(Tela._agora())
+		var agora: float = tela._na_tela
+		tela._pausar_e_perguntar()
+		tela.microfone.causa = causa
+		tela.microfone.estado = Liga.MUDO
+		tela.microfone.estado_mudou.emit(Liga.MUDO)
+		c.perto(tela._volta_em, agora - (1.5 + tela._atraso() if causa == Causa.SEM_PERMISSAO else 0.0), 0.05, "causa %d" % causa)
+		_fechar(tela)
+
+
+## O aparelho sai logo depois do silencio total: vale o ultimo som de verdade.
+func na_arvore_aparelho_sai_no_silencio_total(c: Conferidor, raiz: Window) -> void:
+	for caso in [[1.0, 1.0], [0.1, 0.0], [5.0, 0.0]]:
+		var tela := _no_meio(raiz, 6.5)
+		_calar(tela, caso[0])
+		tela._ultima_leitura = Tela._agora()
+		tela.microfone.estado = Liga.DESCONECTADO
+		c.perto(tela._ouviu_ate(), tela._relogio.segundo(Tela._agora()) - tela._atraso() - caso[1], 0.05, "calado ha %.1f s" % caso[0])
+		_fechar(tela)
+
+
+func _calar(tela: Tela, faz: float) -> void:
+	tela.microfone._ultimo_som_vivo_us = int((Tela._agora() - faz) * 1e6)
+
+
 func na_arvore_volta_em_silencio(c: Conferidor, raiz: Window) -> void:
 	var tela := _no_meio(raiz, 6.5)
 	tela.microfone.estado = Liga.DESCONECTADO

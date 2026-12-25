@@ -137,6 +137,8 @@ var _ligando_ha := 0.0
 var _ja_ouviu := false
 var _ouvindo_ha := 0.0
 var _volta_em := 0.0
+## Pausou com o microfone em silencio total: desde quando. Se foi a permissao, a volta e dali.
+var _calado_desde := INF
 var _acaba_a_volta := 0.0
 ## Como estava tudo antes de cada nota julgada, para desfazer as que a parada estragou.
 var _antes_da_nota := {}
@@ -201,6 +203,7 @@ func _ready() -> void:
 		microfone.ligar()
 	microfone.aconteceu.connect(_aconteceu)
 	microfone.leu.connect(_leu)
+	microfone.estado_mudou.connect(_mudou_o_microfone)
 	mostrar(0.0)
 
 
@@ -261,7 +264,7 @@ func _process(delta: float) -> void:
 		return
 	_relogio.acertar(_agora(), _hora_do_som(), delta)
 	_ouvir()
-	if not _surdo():
+	if not _ainda_nao_sabe():
 		_perder_se_acabou()
 	if ja_perdeu:
 		return
@@ -364,14 +367,27 @@ func _abrir_o_windows(motivo: Microfone.Motivo) -> void:
 
 
 ## O jogo leva um tempo para notar que o microfone caiu. Volta para onde ainda ouvia. Sem
-## permissao, o Windows segue mandando silencio: vale o ultimo som de verdade.
+## permissao, o Windows segue mandando silencio: vale o ultimo som de verdade. O aparelho pode sair
+## antes de o jogo notar esse silencio.
 func _ouviu_ate() -> float:
-	if microfone.estado == Microfone.Estado.MUDO and microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO:
-		return _relogio.segundo(microfone.ultimo_som_vivo() - _atraso())
+	var vivo := microfone.ultimo_som_vivo()
+	var calado := _ultima_leitura - vivo
+	if _sem_permissao() or vivo > 0.0 and calado > SURDO_S and calado < Microfone.MUDO_S:
+		return _relogio.segundo(vivo - _atraso())
 	return _relogio.segundo(_ultima_leitura - _atraso()) if _ultima_leitura > 0.0 else INF
 
 
+func _sem_permissao() -> bool:
+	return microfone.estado == Microfone.Estado.MUDO and microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO
+
+
+func _mudou_o_microfone(_novo: Microfone.Estado) -> void:
+	if _pausa.visible and _sem_permissao():
+		_volta_em = minf(_volta_em, _calado_desde)
+
+
 func _pausar_e_perguntar() -> void:
+	_calado_desde = _relogio.segundo(microfone.ultimo_som_vivo() - _atraso()) if _calou() and not _relogio.pausado else INF
 	if _volta.visible:
 		# Parou de novo na contagem: a volta segue sendo na mesma nota.
 		_volta.hide()
@@ -513,6 +529,18 @@ func _surdo() -> bool:
 	return microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.LIGANDO] and _ultima_leitura > 0.0 and _agora() - _ultima_leitura > SURDO_S
 
 
+## Silencio total, e nao sala quieta. Pode ser a permissao que acabaram de tirar, e o jogo so sabe
+## depois de MUDO_S.
+func _calou() -> bool:
+	var vivo := microfone.ultimo_som_vivo()
+	return microfone.estado == Microfone.Estado.OUVINDO and vivo > 0.0 and _agora() - vivo > SURDO_S
+
+
+## A derrota espera saber se o microfone caiu.
+func _ainda_nao_sabe() -> bool:
+	return _surdo() or _calou()
+
+
 func _aconteceu(evento: Dictionary) -> void:
 	var hora: float = evento.hora - _atraso()
 	if evento.tipo == "tocou" and _comecou and not _fim and _relogio.vale(hora):
@@ -545,7 +573,7 @@ func _julgou(qual: int, estado: Estado) -> void:
 			_cara_ate = -10.0
 	elif estado == Estado.ACERTOU and (longa or placar.seguidas == 4 or (placar.seguidas > 4 and (placar.seguidas - 4) % 8 == 0)):
 		_reagir("trono_gostou")
-	if placar.perdeu() and not ja_perdeu and not _relogio.pausado and not _surdo():
+	if placar.perdeu() and not ja_perdeu and not _relogio.pausado and not _ainda_nao_sabe():
 		_perder()
 
 
