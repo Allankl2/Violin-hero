@@ -544,6 +544,42 @@ func teste_o_de_antes_para_na_lista(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## Enquanto o novo e provado, o anterior segue aberto e mandando som, que ninguem le. Esse resto nao
+## pode passar por som do novo: um mudo diria "Estou te ouvindo".
+func teste_resto_do_anterior_nao_e_do_novo(c: Conferidor) -> void:
+	for jeito in ["na lista", "de uma tela para outra"]:
+		for mudo in [false, true]:
+			var m := _novo("resto")
+			m.entrada.prova = true
+			m.opcoes.guardar_microfone("USB")
+			m.ligar()
+			_abrir_e_ouvir(m)
+			c.igual(m.estado, Estado.OUVINDO, "o anterior ouve")
+			if jeito == "na lista":
+				m.experimentar("Webcam")
+			else:
+				m.desligar()
+				m.opcoes.guardar_microfone("Webcam")
+				m.ligar()
+			var violino := Violino.new(44100.0, 0.1)
+			violino.nota(0.0, 0.1, 440.0)
+			m.entrada.fila.append_array(violino.som)
+			m._process(Microfone.ESPERA_PARA_ABRIR_S + 0.01)
+			m._process(0.016)
+			var o_que := "%s, mudo: %s" % [jeito, mudo]
+			c.igual(m.entrada.escolhido(), "Webcam", o_que + ": trocou")
+			for i in 20:
+				OS.delay_msec(5)
+				m._process(0.016)
+				if m.estado != Estado.LIGANDO or m.abriu() or m.leitura.nota >= 0:
+					break
+			c.igual([m.estado, m.abriu(), m.leitura.nota], [Estado.LIGANDO, false, -1], o_que + ": ainda nada do novo")
+			m.entrada.passar(2.1, _barulho(2.1, 0.0) if mudo else _barulho(2.1))
+			m._process(0.016)
+			c.igual(m.estado, Estado.MUDO if mudo else Estado.OUVINDO, o_que + ": o novo")
+			_acabar(m)
+
+
 ## So diz "Sem microfone" se o aparelho saiu do computador. Senao, espera a prova.
 func teste_quando_sabe_o_motivo(c: Conferidor) -> void:
 	for saiu in [false, true]:

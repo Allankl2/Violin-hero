@@ -102,13 +102,13 @@ func aberto() -> bool:
 	return _aberto
 
 
-## O que ficou aberto nao manda mais som. Joga fora o que chegou enquanto ninguem ouvia.
+## O que ficou aberto nao manda mais som. Sem ler: o que chegou enquanto ninguem ouvia nao serve.
 func parou() -> bool:
 	if not _aberto:
 		return false
-	AudioServer.get_input_frames(disponiveis())
+	var antes := disponiveis()
 	var ate := Time.get_ticks_msec() + SOM_CHEGA_MS
-	while disponiveis() == 0:
+	while disponiveis() == antes:
 		if Time.get_ticks_msec() >= ate:
 			return true
 		OS.delay_msec(2)
@@ -121,8 +121,13 @@ func soltar() -> void:
 	if OS.get_name() != "Windows":
 		return
 	escolher(PADRAO)
+	esperar_a_troca(PADRAO)
+
+
+## O Godot troca de microfone em outra linha de execucao, um instante depois de escolher.
+func esperar_a_troca(nome: String) -> void:
 	var ate := Time.get_ticks_msec() + SOLTA_NO_MAXIMO_MS
-	while escolhido() != PADRAO and Time.get_ticks_msec() < ate:
+	while escolhido() != nome and Time.get_ticks_msec() < ate:
 		OS.delay_msec(2)
 
 

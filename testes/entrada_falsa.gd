@@ -55,6 +55,10 @@ func parou() -> bool:
 func ligar() -> Error:
 	if ligado and prova:
 		return OK
+	# Ao abrir, o Godot joga fora o que ninguem leu. Ao trocar com ele aberto, nao.
+	_trava.lock()
+	fila.clear()
+	_trava.unlock()
 	ligado = deixa_ligar and not de_verdade in nao_abrem
 	vezes_que_ligou += 1
 	var deu := OK if ligado else ERR_CANT_OPEN
@@ -86,6 +90,10 @@ func como_foi_a_prova() -> Prova:
 
 
 func parar_a_prova() -> void:
+	pass
+
+
+func esperar_a_troca(_nome: String) -> void:
 	pass
 
 

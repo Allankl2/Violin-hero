@@ -221,6 +221,11 @@ func _abrir() -> void:
 func _abrir_ja() -> void:
 	_so_este_falha = false
 	entrada.escolher(_em_uso)
+	if entrada.aberto():
+		# O Godot guarda o que ninguem leu, e com ele aberto o resto do anterior passaria por som
+		# deste: um mudo pareceria bom. Fechar e abrir joga fora.
+		entrada.esperar_a_troca(_em_uso)
+		entrada.desligar()
 	if entrada.ligar() != OK:
 		_nao_abriu()
 		return
