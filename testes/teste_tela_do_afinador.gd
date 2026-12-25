@@ -153,7 +153,8 @@ func na_arvore_clique_na_faixa(c: Conferidor, raiz: Window) -> void:
 	var lugares := [Vector2(60, 900), Vector2(960, 970), Vector2(1860, 1040)]
 	tela._escolher(LA)
 	for caso in [[0.0, Estado.SILENCIO], [659.0, Estado.OUTRA], [270.0, Estado.TIQUINHO], [350.0, Estado.LONGE], [436.0, Estado.PERTO], [440.0, Estado.CERTO]]:
-		_tocar(tela, 0.0, 0.7)
+		# Com menos silencio, a tela esperaria um som firme.
+		_tocar(tela, 0.0, 2.1)
 		_tocar(tela, caso[0], 0.9)
 		c.igual([tela.regras.estado, area.visible], [caso[1], false], "%.0f Hz" % caso[0])
 		var antes: Array = [tela.regras._provando, tela.regras.corda]

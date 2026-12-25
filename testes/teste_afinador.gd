@@ -251,19 +251,27 @@ func teste_arco_nas_duas_e_a_cravelha_errada(c: Conferidor) -> void:
 
 ## A mesma cena, com a cravelha certa: encostar na vizinha nao prende ninguem.
 func teste_encostar_na_vizinha_nao_prende(c: Conferidor) -> void:
-	for vizinha in [60.7, 62.0, 75.6]:
-		var a := Afinador.new()
-		a.escolher_corda(2)
-		var altura := 66.0
-		var viu := []
-		var t := 0.0
-		while t < 40.0 and altura < 68.9:
-			t += 0.0116
-			a.ler(t, Notas.nota_para_hz((vizinha if fmod(t, 6.0) > 5.4 else altura) + 0.12 * sin(t * 9.0)))
-			viu.append(a.girar)
-			if viu.size() > 43:
-				altura += {Girar.SUBIR: 0.0017, Girar.DESCER: -0.0017}.get(viu.pop_front(), 0.0)
-		c.certo(t < 40.0, "vizinha em %.1f: ficou em %.1f, em %.0f s" % [vizinha, altura, t])
+	for caso in [[66.0, 60.7], [66.0, 62.0], [66.0, 75.6], [62.2, 60.7], [62.2, 59.5], [62.2, 62.0]]:
+		for encosta in [0.6, 1.0]:
+			var a := Afinador.new()
+			a.escolher_corda(2)
+			var altura: float = caso[0]
+			var viu := []
+			var t := 0.0
+			var pediu := 0.0
+			while t < 60.0 and altura < 68.9:
+				t += 0.0116
+				a.confirmar()
+				var som: float = caso[1] if fmod(t, 6.0) > 6.0 - encosta else altura
+				# Toca a Re quando a tela pede.
+				pediu = pediu + 0.0116 if a.estado in [Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA] else 0.0
+				if pediu > 0.5:
+					som = 62.0
+				a.ler(t, Notas.nota_para_hz(som + 0.12 * sin(t * 9.0)) if pediu < 0.5 or pediu > 1.0 else 0.0)
+				viu.append(a.girar)
+				if viu.size() > 43:
+					altura += {Girar.SUBIR: 0.0041, Girar.DESCER: -0.0041}.get(viu.pop_front(), 0.0)
+			c.certo(t < 60.0, "%s, encosta %.1f s: ficou em %.1f" % [caso, encosta, altura])
 
 
 ## Tocou outra corda por engano e depois a certa: nao fica perguntando.

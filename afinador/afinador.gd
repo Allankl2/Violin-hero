@@ -61,11 +61,15 @@ const DIFERENTE_CENTS := 50.0
 ## Encostar na vizinha e voltar sao dois pulos. Do terceiro em diante, o arco esta nas duas.
 const FIRME_S := 1.5
 const PULOS_DE_DUAS := 3
+## Silencio mais curto que isto, na troca de corda, ainda e pulo.
+const PULO_CALADO_S := 1.5
 ## Se quem anda parece ser a corda errada, o som firme que a tela pede dobra a cada vez, ate isto.
 const FIRME_NO_MAXIMO_S := 6.0
 ## Um som que andou menos que isto, com a tela mandando girar por GIRANDO_S, e de corda parada.
 const PARADA_CENTS := 25.0
 const GIRANDO_S := 1.0
+## Soando menos que esta parte do tempo, e o arco que encosta na do lado, e nao a pessoa tocando ela.
+const ENCOSTA_PARTE := 0.2
 ## Ate aqui acima do tom da de baixo, o som ainda pode ser o dela, ja apertada um pouco.
 const PERTO_DA_DE_BAIXO_CENTS := 250.0
 ## Na conferencia, a de baixo so conta se soar sozinha por isto: com o arco nas duas, ela soa por
@@ -168,8 +172,9 @@ var _conferida := false
 var _vizinha_ha := 0.0  # soando sozinha, na conferencia
 var _vizinha_nova := false  # houve silencio antes dela
 var _calou_ha := 0.0
+var _calado := 0.0  # antes deste som
 ## Os dois ultimos sons abaixo do tom: "nasceu" e onde foi ouvido primeiro, "de" conta quanto
-## andou, "agora" o ultimo valor, e "desde" o _girou_ha de quando nasceu.
+## andou, "agora" o ultimo valor, "desde" o _girou_ha de quando nasceu, e "soou" quanto tempo.
 var _sons: Array[Dictionary] = []
 var _girou_ha := 0.0  # com a tela mandando girar, desde que a corda foi escolhida
 var _de_outra_cravelha := false
@@ -282,6 +287,7 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		_leituras.pop_front()
 	var nota := _nota_que_soa(tempo)
 	if nota >= 0.0:
+		_calado = tempo - _ouviu_em
 		_ouviu_em = tempo
 		_com_som(tempo, nota)
 	elif tempo - _ouviu_em >= ESQUECE_S:
@@ -365,18 +371,19 @@ func _ver_qual_anda(soava: bool, pulou: bool) -> void:
 		_pulos = 0
 	if _conferindo != Estado.SILENCIO or cents >= 0.0:
 		return
+	var antes: Dictionary = _sons[-1] if _sons else {}
 	var este := _som_de_agora(soava, pulou)
 	if _sons.size() < 2:
 		return
 	var andou: float = este.agora - este.de
-	if pulou and soava and _girou_ha > 0.0 and andou < PROVA_CENTS:
+	if pulou and not is_same(este, antes) and _calado < PULO_CALADO_S and _girou_ha > 0.0 and andou < PROVA_CENTS:
 		_pulos += 1
 	if andou < PROVA_CENTS or corda == 0 or este.nasceu + _acima_da_de_baixo() - cents > PERTO_DA_DE_BAIXO_CENTS:
 		return
 	# Este anda, e comecou perto do tom da de baixo. Se o outro esta parado e nao e uma corda
 	# solta, pode ser ele a escolhida. Se e a de baixo solta, falta conferir com ela.
 	var outro: Dictionary = _sons[0]
-	if absf(outro.agora - outro.de) >= PARADA_CENTS or _girou_ha - outro.desde < GIRANDO_S:
+	if outro.soou < ENCOSTA_PARTE * (outro.soou + este.soou) or absf(outro.agora - outro.de) >= PARADA_CENTS or _girou_ha - outro.desde < GIRANDO_S:
 		return
 	if not _de_corda_solta(outro.de):
 		_de_outra_cravelha = true
@@ -395,16 +402,17 @@ func _som_de_agora(soava: bool, pulou: bool) -> Dictionary:
 	for som in _sons:
 		if este.is_empty() or absf(som.agora - cents) < absf(este.agora - cents):
 			este = som
-	# Depois de um silencio perto de onde estava, e a mesma corda: a pessoa girou sem tocar.
-	var folga := OUTRO_SOM_CENTS if _sons.size() > 1 or not soava else DIFERENTE_CENTS
+	# Depois de um silencio, um pouco mais agudo, e a mesma corda: a pessoa girou sem tocar.
+	var folga := OUTRO_SOM_CENTS if _sons.size() > 1 or not soava and este and cents > este.agora else DIFERENTE_CENTS
 	if este.is_empty() or pulou and absf(este.agora - cents) > folga:
 		if _sons.size() > 1:
 			_sons.pop_front()
-		este = {"nasceu": cents, "de": cents, "agora": cents, "desde": _girou_ha}
+		este = {"nasceu": cents, "de": cents, "agora": cents, "desde": _girou_ha, "soou": 0.0}
 	else:
 		_sons.erase(este)
 	_sons.append(este)
 	este.agora = cents
+	este.soou += _vale
 	return este
 
 
