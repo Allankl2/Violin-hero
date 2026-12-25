@@ -342,6 +342,23 @@ func na_arvore_lista_apagada(c: Conferidor, raiz: Window) -> void:
 			_fechar(tela)
 
 
+## A tela ja nasce com o botao escolhido: o segundo Enter de um duplo nao abre o Windows.
+func na_arvore_enter_duplo_ao_abrir(c: Conferidor, raiz: Window) -> void:
+	var m := _microfone([REALTEK])
+	m.estado = Estado.NEGADO
+	var tela := _abrir_microfone(raiz, m)
+	tela.abre_o_windows = true
+	tela._mostrar()
+	c.igual([tela._painel, tela._no_botao], [Painel.NAO_ABRIU, true], "nasce no botao")
+	tela._process(0.1)
+	Teclado.tecla(raiz, KEY_ENTER)
+	c.certo(tela.abre_o_windows, "o Enter que ja vinha nao vale")
+	tela._process(0.25)
+	Teclado.tecla(raiz, KEY_ENTER)
+	c.certo(not tela.abre_o_windows, "o de depois tenta abrir")
+	_fechar(tela)
+
+
 func na_arvore_botao_que_abre_o_windows(c: Conferidor, raiz: Window) -> void:
 	var m := _microfone([REALTEK])
 	var tela := _abrir_microfone(raiz, m)

@@ -27,6 +27,8 @@ const ANTES := "A música só começa quando ele abrir."
 ## Um Enter ou clique que ja vinha a caminho nao abre o Windows: conta desde que o botao entrou, ou
 ## mudou de lugar, no lugar do Menu.
 const TRAVA_S := 0.3
+## Abrir o microfone pode congelar a tela. Um quadro comprido nao gasta a trava.
+const QUADRO_NO_MAXIMO_S := 0.05
 
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
 var abre_o_windows := Microfone.tem_paginas_do_sistema()
@@ -53,7 +55,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	_botao_ha = _botao_ha + delta if visible and _abrir.visible else 0.0
+	_botao_ha = _botao_ha + minf(delta, QUADRO_NO_MAXIMO_S) if visible and _abrir.visible else 0.0
 
 
 ## antes: a primeira nota ainda nao passou. Pode chamar a cada quadro: so refaz o que mudou.
