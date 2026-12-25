@@ -69,3 +69,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Antes da primeira música, o jogo mede sozinho o atraso do som: seis bipes baixinhos, pelo fone encostado no microfone ou pela caixa de som. Depois, a corda Lá começa a música. Só na primeira vez, e de novo em Opções, "Medir o atraso".
 - Na primeira vez, quatro notas na corda Lá aquecem antes da música, sem contar pontos, e a bandeira "valendo" mostra onde ela começa.
 - A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
+- Nota repetida com arcada curta, logo depois de uma nota inteira, não sai mais "Errou". E um microfone que falha por um instante não conta como arcada.

@@ -140,6 +140,28 @@ func teste_arcada_curta_na_nota_repetida(c: Conferidor) -> void:
 	c.igual(j.estados, [Estado.ACERTOU, Estado.ERROU] as Array[Estado], "a segunda, que ninguem tocou, com a primeira atrasada")
 
 
+## A primeira vai ate a troca do arco, e a segunda e curta: o volume nao sobe, mas se segura um pouco.
+func teste_so_a_repetida_e_curta(c: Conferidor) -> void:
+	for dura in [0.15, 0.25, 0.35]:
+		for queda in [150.0, 60.0]:
+			var j := _tocar([[69, 0.0, 0.0, 1.0], [69, 0.0, 1.0, 1.0 + dura]], [69, 69], queda)
+			c.certo(j.estados[1] != Estado.ERROU, "a segunda tocada em %.2f da nota, queda de %d dB por segundo" % [dura, queda])
+	for passa in [0.0, 0.05, 0.1]:
+		var j := _tocar([[69, 0.0, 0.0, 1.0 + passa]], [69, 69], 45.0, 1.02 + passa)
+		c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou, com o arco parando %.2f depois da linha" % passa)
+
+
+## O som do microfone some um instante e volta como estava: nao e arcada nova. Se volta mais forte, e.
+func teste_microfone_que_engasga(c: Conferidor) -> void:
+	for corte in [[1.05, 1.09], [1.1, 1.17], [1.02, 1.16]]:
+		var j := _tocar([[69, 0.0, 0.0, 0.95]], [69, 69], 45.0, corte[1] + 0.02, 1.0, corte)
+		c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou, com o som cortado de %.2f a %.2f" % corte)
+		j = _tocar([[69, 0.0, 0.0, 2.0]], [69], 45.0, INF, 1.0, corte)
+		c.igual(j.estados[0], Estado.ACERTOU, "a nota segurada, com o som cortado")
+	var j := _tocar([[69, 0.0, 0.0, 0.5], [69, 0.0, 1.05, 1.3]], [69, 69], 100.0, INF, 1.0, [0.9, 1.05])
+	c.certo(j.estados[1] != Estado.ERROU, "a segunda, tocada depois de um microfone que corta o ruido")
+
+
 func teste_pontos_e_sequencia(c: Conferidor) -> void:
 	var p := Placar.new()
 	for i in 30:
@@ -458,7 +480,7 @@ func _na_faixa(tela: Tela) -> String:
 	return ""
 
 
-func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dura := 1.0) -> Juiz:
+func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dura := 1.0, corte := [INF, INF]) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0
 	for i in notas.size():
@@ -485,6 +507,9 @@ func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dur
 		if t >= falso:
 			j.ouviu_tocar(t * m.batida_s(), notas[-1])
 			falso = INF
-		j.ler(t * m.batida_s(), hz, volume, volume > -34.0)
+		if t >= corte[0] and t < corte[1]:
+			j.ler(t * m.batida_s(), 0.0, -120.0, true)
+		else:
+			j.ler(t * m.batida_s(), hz, volume, volume > -34.0)
 		t += LEITURA_S / m.batida_s()
 	return j
