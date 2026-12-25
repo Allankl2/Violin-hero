@@ -463,6 +463,57 @@ func teste_o_escolhido_cai_e_segue_na_lista(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## Outro programa toma o escolhido com o microfone desligado, entre uma tela e outra. O Godot fica
+## nele: outro da lista tambem nao abre, ate ele abrir de novo.
+func teste_tomado_entre_as_telas(c: Conferidor) -> void:
+	var m := _novo("tomado")
+	m.entrada.prova = true
+	m.opcoes.guardar_microfone("USB")
+	m.ligar()
+	_abrir_e_ouvir(m)
+	m.desligar()
+	m.entrada.nao_abrem = PackedStringArray(["USB"])
+	m.entrada.por_que = Entrada.Causa.OCUPADO
+	m.ligar()
+	m._process(0.016)
+	c.igual([m.estado, m.motivo(), m.sabe_o_motivo()], [Estado.NEGADO, Microfone.Motivo.ESTE_OCUPADO, true], "ocupado")
+	m.experimentar("Webcam")
+	_abrir_e_ouvir(m)
+	c.igual([m.estado, m.preso(), m.motivo()], [Estado.NEGADO, true, Microfone.Motivo.OUTRO], "outro nao abre")
+	m.voltar_ao_guardado()
+	m._process(Microfone.ESPERA_PARA_ABRIR_S + 0.01)
+	m.entrada.nao_abrem.clear()
+	m._process(Microfone.TENTA_DE_NOVO_S)
+	_abrir_e_ouvir(m)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "fechou o outro programa: volta sozinho")
+	_acabar(m)
+
+
+## So diz "Sem microfone" se o aparelho saiu do computador. Senao, espera a prova.
+func teste_quando_sabe_o_motivo(c: Conferidor) -> void:
+	for saiu in [false, true]:
+		var m := _novo("sabe")
+		m.entrada.prova = true
+		m.opcoes.guardar_microfone("USB")
+		m.ligar()
+		_abrir_e_ouvir(m)
+		m.entrada.nao_abrem = PackedStringArray(["USB"])
+		if saiu:
+			m.entrada.nomes = PackedStringArray(["Default", "Webcam"])
+		m._desde_a_lista = 0.0
+		m.entrada.passar(1.2)
+		m._process(0.016)
+		c.igual([m.estado, m.sabe_o_motivo()], [Estado.DESCONECTADO, false], "acabou de parar")
+		m._process(0.016)
+		c.igual(m.sabe_o_motivo(), saiu, "ja olhou a lista; saiu: %s" % saiu)
+		m._process(Microfone.TENTA_LOGO_S)
+		m._process(0.016)
+		c.igual([m.sabe_o_motivo(), m.motivo()], [true, Microfone.Motivo.OUTRO if saiu else Microfone.Motivo.ESTE_NAO_ABRIU], "depois da prova")
+		_abrir_e_ouvir(m)
+		c.igual([m.estado == Estado.OUVINDO, m._sumiu], [saiu, false], "o padrao assume, e o que saiu fica para tras")
+		_acabar(m)
+
+
 func _abrir_e_ouvir(m: Microfone) -> void:
 	m._process(Microfone.ESPERA_PARA_ABRIR_S + 0.01)
 	m._process(0.016)

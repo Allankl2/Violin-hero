@@ -160,6 +160,8 @@ func na_arvore_microfone_cai_na_pausa(c: Conferidor, raiz: Window) -> void:
 		tela.microfone.estado = Liga.DESCONECTADO
 		tela._process(0.016)
 		_esc(tela)
+		for i in 16:
+			tela._process(0.1)
 		c.igual([tela._pausa.visible, tela._sem_microfone.visible, tela._volta.visible], [false, true, false], "sem microfone, avisa em vez de contar")
 		tela.microfone.estado = Liga.OUVINDO
 		tela._process(0.016)

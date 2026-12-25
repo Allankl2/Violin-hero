@@ -99,6 +99,8 @@ var _abre_em := 0.0
 var _provando := false
 ## A prova disse que este nao abre, e que o padrao abre.
 var _so_este_falha := false
+## O que o jogo ouvia saiu do computador.
+var _sumiu := false
 var _linha: Thread
 var _trava := Mutex.new()
 var _parar := false
@@ -340,6 +342,13 @@ func motivo() -> Motivo:
 	return Motivo.OUTRO
 
 
+## Logo que o som para, o jogo ainda nao sabe por que: a prova leva um tempo para responder.
+func sabe_o_motivo() -> bool:
+	if estado in [Estado.LIGANDO, Estado.DESCONECTADO]:
+		return _sumiu or motivo() != Motivo.OUTRO
+	return true
+
+
 ## Abre a pagina do Windows com os aparelhos e o volume de entrada.
 func abrir_som_do_sistema() -> Error:
 	return OS.shell_open("ms-settings:sound") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
@@ -415,6 +424,9 @@ func conferir_lista() -> void:
 	var nomes := _nomes()
 	if nomes == _lista:
 		return
+	var tirados := Array(_lista).filter(func(n: String) -> bool: return not n in nomes)
+	# Pelo padrao, o jogo nao sabe o nome do que ouve.
+	_sumiu = _sumiu or (not tirados.is_empty() if _em_uso == PADRAO and estado == Estado.DESCONECTADO else _em_uso in tirados)
 	_lista = nomes
 	lista_mudou.emit(nomes)
 	if estado == Estado.DESLIGADO:
@@ -438,6 +450,7 @@ func _vigiar() -> void:
 		# Parou de repente: tenta abrir ja, que e quando o Windows diz por que.
 		if chegou > _ligou_us and estado != Estado.DESCONECTADO:
 			_desde_a_tentativa = TENTA_DE_NOVO_S - TENTA_LOGO_S
+			_desde_a_lista = CONFERIR_LISTA_S
 		_mudar(Estado.DESCONECTADO)
 	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
 		if estado != Estado.MUDO:
@@ -450,6 +463,8 @@ func _vigiar() -> void:
 func _mudar(novo: Estado) -> void:
 	if novo == estado:
 		return
+	if novo in [Estado.OUVINDO, Estado.MUDO]:
+		_sumiu = false
 	estado = novo
 	estado_mudou.emit(novo)
 
