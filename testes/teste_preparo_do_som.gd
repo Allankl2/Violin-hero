@@ -27,6 +27,8 @@ func teste_quando_falta_medir(c: Conferidor) -> void:
 	var m := _microfone()
 	c.certo(m.falta_medir(), "nunca mediu")
 	m.opcoes.guardar_atraso(m.chave_do_atraso(), 0.08)
+	c.certo(m.falta_medir(), "mediu, mas nao diz se foi pelo fone ou pela caixa")
+	m.opcoes.guardar_usa_caixa(false)
 	c.certo(not m.falta_medir(), "ja mediu")
 	m.entrada.nome_saidas = PackedStringArray(["Default", "Caixa", "Fone novo"])
 	c.certo(m.falta_medir(), "ligou um fone novo")
@@ -218,7 +220,7 @@ func _escutar(tela: Tela) -> Array:
 
 func _tocar(tela: Tela, nota: int, segundos: float) -> void:
 	for i in int(segundos / Microfone.ENTRE_LEITURAS_S):
-		tela._leu({"nota": nota, "cents": 20.0})
+		tela._leu({"nota": nota, "cents": 20.0, "volume_db": -24.0})
 
 
 func _abriu(tela: Tela) -> void:

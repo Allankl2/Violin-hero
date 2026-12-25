@@ -54,6 +54,10 @@ const LINHA_A_MAIS := Vector2(43, 2)
 
 ## Riscos que passam na contagem, antes da primeira nota. No 1 nao ha.
 const TEMPOS_ANTES := 3
+## A bandeira "valendo", depois do aquecimento: quanto vem antes da nota, e quanto fica acima da
+## bandeira da corda. Quando a corda troca na mesma nota, sobe outro tanto.
+const VALENDO_ANTES := 46.0
+const VALENDO_ACIMA := 22.0
 
 const NOMES: PackedStringArray = ["sol", "re", "la", "mi"]
 const FUNDAS: Array[Color] = [Color("96582c"), Color("35756d"), Color("85702a"), Color("8e4767")]
@@ -115,7 +119,7 @@ func _ready() -> void:
 		_tamanho_da_haste = HASTE_COM_NOME if musica.desce_ao_sol() else 1.0
 	var dados := Pecas.dados(PASTA)
 	for peca in dados:
-		if peca.begins_with("nota_") or "haste_" in peca or peca.begins_with("bandeira_") or peca.begins_with("rapida_") or peca.begins_with("erro_anel") or peca.begins_with("lugar_certo") or peca in ["trava", "disco_errou"]:
+		if peca.begins_with("nota_") or "haste_" in peca or peca.begins_with("bandeira_") or peca == "valendo" or peca.begins_with("rapida_") or peca.begins_with("erro_anel") or peca.begins_with("lugar_certo") or peca in ["trava", "disco_errou"]:
 			var c: Dictionary = dados[peca][0]
 			var imagem: Texture2D = load("%s/%s.png" % [PASTA, c.imagem])
 			_imagens[peca] = [imagem, Rect2(Vector2(c.x, c.y) / K - ORIGEM, imagem.get_size() / K)]
@@ -290,7 +294,7 @@ func _que_vem() -> Array:
 
 func _compassos(no: Node2D) -> void:
 	var fim: float = musica.notas[-1].tempo + musica.notas[-1].dura
-	for b in range(maxi(-TEMPOS_ANTES, floori(batida)), ceili(batida + (ROLO - LINHA) / _batida) + 1):
+	for b in range(maxi(floori(musica.notas[0].tempo) - TEMPOS_ANTES, floori(batida)), ceili(batida + (ROLO - LINHA) / _batida) + 1):
 		if b > fim:
 			break
 		if posmod(b, musica.compasso) == 0:
@@ -333,15 +337,25 @@ func _lugar_da_troca(i: int) -> float:
 
 
 func _bandeiras(no: Node2D) -> void:
-	for i in _trocas():
-		var x := _lugar_da_troca(i)
-		var peca: Array = _imagens["bandeira_" + NOMES[musica.notas[i].corda]]
-		var onde := ponto(x, _bandeira)
-		# A bandeira sai de tras do rolo.
-		var cabe := clampf(((ATRAS_DO_ROLO - x) / escala(x) - peca[1].position.x) / peca[1].size.x, 0.0, 1.0)
-		var parte := Vector2(cabe, 1.0)
-		no.draw_set_transform(onde, 0.0, Vector2.ONE * escala(x))
-		no.draw_texture_rect_region(peca[0], Rect2(peca[1].position, peca[1].size * parte), Rect2(Vector2.ZERO, peca[0].get_size() * parte), Color(1, 1, 1, forca(x)))
+	var trocas := _trocas()
+	for i in trocas:
+		_bandeira_em(no, "bandeira_" + NOMES[musica.notas[i].corda], _lugar_da_troca(i), _bandeira)
+	if musica.aquece == 0:
+		return
+	var x := lugar(musica.notas[musica.aquece].tempo) - VALENDO_ANTES
+	if x > LINHA - 8.0 and x < ROLO:
+		var y := _bandeira - VALENDO_ACIMA * (2.0 if musica.aquece in trocas else 1.0)
+		_faixa(no, x, -6.0, 6.0, y + 18.0, _topo, Color(TINTA, forca(x)), 0.0)
+		_bandeira_em(no, "valendo", x, y)
+
+
+## A bandeira sai de tras do rolo.
+func _bandeira_em(no: Node2D, qual: String, x: float, y: float) -> void:
+	var peca: Array = _imagens[qual]
+	var cabe := clampf(((ATRAS_DO_ROLO - x) / escala(x) - peca[1].position.x) / peca[1].size.x, 0.0, 1.0)
+	var parte := Vector2(cabe, 1.0)
+	no.draw_set_transform(ponto(x, y), 0.0, Vector2.ONE * escala(x))
+	no.draw_texture_rect_region(peca[0], Rect2(peca[1].position, peca[1].size * parte), Rect2(Vector2.ZERO, peca[0].get_size() * parte), Color(1, 1, 1, forca(x)))
 	no.draw_set_transform(Vector2.ZERO)
 
 
