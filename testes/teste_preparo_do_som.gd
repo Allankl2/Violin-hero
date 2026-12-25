@@ -254,6 +254,34 @@ func na_arvore_sem_permissao(c: Conferidor, raiz: Window) -> void:
 		_fechar(tela)
 
 
+## O aviso cobre a tela: o mouse e as setas nao mexem nos botoes de tras.
+func na_arvore_o_aviso_segura_o_clique(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	_abriu(tela)
+	var dono := raiz.gui_get_focus_owner()
+	tela.microfone.estado = Microfone.Estado.SEM_MICROFONE
+	tela._process(0.016)
+	_soltar(tela)
+	for x in range(40, 1920, 80):
+		for y in range(40, 1080, 80):
+			Teclado.mouse(raiz, Vector2(x, y))
+			var em_cima := raiz.gui_get_hovered_control()
+			if em_cima is BaseButton and not tela._sem_microfone.is_ancestor_of(em_cima):
+				c.certo(false, "o mouse chega no botao de tras, em %d, %d" % [x, y])
+	Teclado.clique(raiz, Tela.USO_CAIXA.get_center())
+	for seta in [KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		Teclado.tecla(raiz, seta)
+	Teclado.tecla(raiz, KEY_ENTER)
+	c.igual([tela.passo, tela.usa_caixa, tela._dois.escolhido()], [Passo.FONE, false, 0], "nada mudou atras")
+	tela.microfone.estado = Microfone.Estado.OUVINDO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, raiz.gui_get_focus_owner()], [false, dono], "o anel volta para onde estava")
+	_soltar(tela)
+	Teclado.clique(raiz, Tela.USO_CAIXA.get_center())
+	c.igual(tela.passo, Passo.CAIXA, "sem o aviso, o botao vale")
+	_fechar(tela)
+
+
 ## Tiraram a permissao no fim dos bipes: a medida espera o microfone dizer por que calou.
 func na_arvore_calou_no_fim_dos_bipes(c: Conferidor, raiz: Window) -> void:
 	for ouvidos in [2, 4]:
