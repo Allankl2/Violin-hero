@@ -134,6 +134,46 @@ func na_arvore_medir_por_opcoes(c: Conferidor, raiz: Window) -> void:
 	_fechar(tela)
 
 
+## So ruido, sem nenhum bipe: a tela nao diz que mediu, e o atraso de antes fica guardado.
+func na_arvore_sem_bipe_a_medida_boa_fica(c: Conferidor, raiz: Window) -> void:
+	var m := _microfone()
+	var chave := m.chave_do_atraso()
+	m.opcoes.guardar_atraso(chave, 0.08)
+	var tela := _abrir(raiz, m, true)
+	var fatos := _escutar(tela)
+	_abriu(tela)
+	tela._comecar_a_medir(false)
+	for i in Medidor.QUANTOS:
+		tela._sessao._chegadas.append(1.0 + 0.7 * i if i == 2 else NAN)
+	tela._sessao._comecos.append(0.0)
+	tela._sessao._acabou(Medidor.resumir(tela._sessao._atrasos()))
+	c.igual([tela.passo, fatos], [Passo.POUCOS, []], "nao diz que mediu")
+	c.perto(m.opcoes.atraso(chave), 0.08, 1e-6, "a medida boa fica")
+	_fechar(tela)
+
+
+## Trocou o microfone no meio dos bipes: a medida nao serve para nenhum dos dois.
+func na_arvore_trocou_o_microfone_nos_bipes(c: Conferidor, raiz: Window) -> void:
+	var m := _microfone()
+	var tela := _abrir(raiz, m, true)
+	_abriu(tela)
+	tela._comecar_a_medir(false)
+	var antes := m.chave_do_atraso()
+	for i in Medidor.QUANTOS:
+		tela._sessao._chegadas.append(Medidor.instantes()[i] + 0.08)
+	tela._sessao._comecos.append(0.0)
+	tela._sessao._chegadas.remove_at(5)
+	tela._sessao._conta = Thread.new()
+	tela._sessao._conta.start(func() -> float: return Medidor.instantes()[5] + 0.08)
+	while tela._sessao._conta.is_alive():
+		OS.delay_msec(1)
+	m._em_uso = "Outro"
+	tela._sessao._process(0.0)
+	c.igual(tela.passo, Passo.POUCOS, "nao diz que mediu")
+	c.certo(m.opcoes.atraso(antes) < 0.0 and m.opcoes.atraso(m.chave_do_atraso()) < 0.0, "nada guardado")
+	_fechar(tela)
+
+
 ## Opcoes abre a medida. Depois dela, ou de pular, volta para o mesmo botao. Esc leva ao menu.
 func na_arvore_ida_e_volta_de_opcoes(c: Conferidor, raiz: Window) -> void:
 	var jogo: Control = load("res://jogo/inicio.tscn").instantiate()

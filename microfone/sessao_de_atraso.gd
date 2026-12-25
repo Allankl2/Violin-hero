@@ -78,12 +78,12 @@ func _process(delta: float) -> void:
 			_conta = null
 			procurou.emit(_ouvidos())
 			if _chegadas.size() == Medidor.QUANTOS:
-				_acabou(Medidor.resumir(_atrasos()))
+				_acabou(Medidor.resumir(_atrasos()) if microfone.chave_do_atraso() == _chave else _sem_som("microfone"))
 		return
 	if not _ouve():
 		_acabou({"ok": false, "atraso_s": 0.0, "ouvidos": 0, "motivo": "microfone"})
 	elif _espera > Medidor.duracao() + ESPERA_S:
-		_acabou({"ok": false, "atraso_s": 0.0, "ouvidos": _ouvidos(), "motivo": "nao_tocou" if _comecos.is_empty() else "microfone"})
+		_acabou(_sem_som("nao_tocou" if _comecos.is_empty() else "microfone"))
 	elif not _comecos.is_empty():
 		_procurar_o_proximo()
 
@@ -112,6 +112,10 @@ func _atrasos() -> PackedFloat64Array:
 	for i in _chegadas.size():
 		r.append(_chegadas[i] - _comeco() - Medidor.instantes()[i])
 	return r
+
+
+func _sem_som(motivo: String) -> Dictionary:
+	return {"ok": false, "atraso_s": 0.0, "ouvidos": _ouvidos(), "motivo": motivo}
 
 
 func _ouvidos() -> int:

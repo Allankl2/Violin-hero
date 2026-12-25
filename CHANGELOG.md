@@ -61,4 +61,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - O microfone escolhido que para no meio da música e segue na lista não prende mais o jogo.
 - Antes da primeira música, uma tela pergunta se a nota mostra o número do dedo ou o nome, e quanto susto. Aparece uma vez só, e dá para trocar em Opções.
 - Toda música conta 1, 2, 3, 4 antes da primeira nota, uma batida cada, com "Prepare o arco" na faixa de baixo.
-- Antes da primeira música, o jogo mede sozinho o atraso do som: seis bipes, pelo fone encostado no microfone ou pela caixa de som. Depois, a corda Lá começa a música. Só na primeira vez, e de novo em Opções, "Medir o atraso".
+- Antes da primeira música, o jogo mede sozinho o atraso do som: seis bipes baixinhos, pelo fone encostado no microfone ou pela caixa de som. Depois, a corda Lá começa a música. Só na primeira vez, e de novo em Opções, "Medir o atraso".
