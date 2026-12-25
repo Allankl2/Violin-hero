@@ -103,5 +103,26 @@
    "x": 37,
    "y": 365
   }
+ ],
+ "cade_o_fone": [
+  {
+   "imagem": "cade_o_fone",
+   "x": 169,
+   "y": 183
+  }
+ ],
+ "baixe_a_caixa": [
+  {
+   "imagem": "baixe_a_caixa",
+   "x": 169,
+   "y": 183
+  }
+ ],
+ "nao_ouvi": [
+  {
+   "imagem": "nao_ouvi",
+   "x": 169,
+   "y": 183
+  }
  ]
 }

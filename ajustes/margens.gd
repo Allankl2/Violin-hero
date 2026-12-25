@@ -105,6 +105,9 @@ const TOQUE_CAI_DB_POR_S := 25.0
 const NOTA_SOLTA_S := 0.3
 ## Parte da nota que a pessoa precisa segurar, ate a trava. Baixa, pelo mesmo motivo.
 const NOTA_SEGURA_PARTE := 0.6
+## A musica que volta pelo microfone pode ter ate esta parte da forca do violino. Acima, o jogo
+## pede o fone, ou a caixa mais baixa. Veio de som gerado no computador.
+const MUSICA_NO_MICROFONE_ATE := 0.25
 ## Volume da musica enquanto a pessoa toca. Alta, ela entra no microfone.
 const MUSICA_DB := -12.0
 ## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.

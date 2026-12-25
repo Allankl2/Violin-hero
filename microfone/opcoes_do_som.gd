@@ -50,6 +50,16 @@ func guardar_usa_caixa(sim: bool) -> Error:
 	return _guardar("saida", "por", "caixa" if sim else "fone")
 
 
+## O volume do violino da pessoa neste microfone, em dB, ou NAN se o jogo ainda nao ouviu.
+func forca_do_violino(qual_microfone: String) -> float:
+	var db: Variant = _dados.get_value("violino", qual_microfone.md5_text(), NAN)
+	return db if db is float or db is int else NAN
+
+
+func guardar_forca_do_violino(qual_microfone: String, db: float) -> Error:
+	return _guardar("violino", qual_microfone.md5_text(), db)
+
+
 ## Muda so esta linha do arquivo. O resto pode ter sido guardado por outra parte do jogo
 ## depois que esta copia foi lida.
 func _guardar(parte: String, chave: String, valor: Variant) -> Error:

@@ -118,13 +118,15 @@ func _preparar_o_som(pasta_da_musica: String) -> void:
 	var tela := PreparoDoSom.instantiate()
 	_trocar(tela)
 	tela.saiu.connect(_voltar_ao_menu)
-	tela.pronto.connect(_tocar.bind(pasta_da_musica))
+	tela.pronto.connect(_tocar.bind(pasta_da_musica, true))
 
 
-func _tocar(pasta_da_musica: String) -> void:
+## aquecer: na primeira vez, quatro notas que nao contam antes da musica.
+func _tocar(pasta_da_musica: String, aquecer := false) -> void:
 	_opcoes.guardar_ultima_musica(pasta_da_musica.get_file())
 	var tela := TelaDeTocar.instantiate()
 	tela.pasta_da_musica = pasta_da_musica
+	tela.aquecer = aquecer
 	tela.placar.susto = _opcoes.susto()
 	tela.com_nome = _opcoes.nota() == Opcoes.Nota.NOME
 	_trocar(tela)

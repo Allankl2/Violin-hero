@@ -178,7 +178,7 @@ func _escutar(tela: Tela) -> Array:
 
 func _tocar(tela: Tela, nota: int, segundos: float) -> void:
 	for i in int(segundos / Microfone.ENTRE_LEITURAS_S):
-		tela._leu({"nota": nota, "cents": 20.0})
+		tela._leu({"nota": nota, "cents": 20.0, "volume_db": -24.0})
 
 
 func _abriu(tela: Tela) -> void:
