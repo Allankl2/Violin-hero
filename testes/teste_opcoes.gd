@@ -342,6 +342,33 @@ func na_arvore_lista_apagada(c: Conferidor, raiz: Window) -> void:
 			_fechar(tela)
 
 
+## So o apontado nao abre: a lista responde, e Enter nele nao faz nada.
+func na_arvore_so_este_nao_abre(c: Conferidor, raiz: Window) -> void:
+	for causa in [Microfone.Entrada.Causa.OCUPADO, Microfone.Entrada.Causa.NAO_SEI]:
+		var m := _microfone([REALTEK, "USB"])
+		m.opcoes.guardar_microfone("USB")
+		m._em_uso = "USB"
+		m._so_este_falha = true
+		m.causa = causa
+		m.estado = Estado.DESCONECTADO
+		var tela := _abrir_microfone(raiz, m)
+		tela.abre_o_windows = true
+		tela._mostrar()
+		var saiu := [0]
+		tela.saiu.connect(func(): saiu[0] += 1)
+		c.igual([tela._painel, tela._testando], [Painel.ESTE_OCUPADO if causa == Microfone.Entrada.Causa.OCUPADO else Painel.ESTE_NAO_ABRIU, "USB"], "o motivo, com o anel nele")
+		c.certo(not tela._area_do_botao.visible and tela._areas[0].visible, "a lista responde, sem botao do Windows")
+		var frases := tela._texto.get_children().filter(func(q): return q is Letra).map(func(q): return q.texto)
+		c.certo(not "usar este" in frases and "testar outro" in frases, "%s" % [frases])
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.igual(saiu[0], 0, "Enter nao faz nada")
+		Teclado.tecla(raiz, KEY_UP)
+		c.igual([tela._testando, tela._painel], [REALTEK, Painel.LIGANDO], "cima testa outro")
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.igual([saiu[0], m.escolhido()], [1, REALTEK], "e Enter usa")
+		_fechar(tela)
+
+
 ## A tela ja nasce com o botao escolhido: o segundo Enter de um duplo nao abre o Windows.
 func na_arvore_enter_duplo_ao_abrir(c: Conferidor, raiz: Window) -> void:
 	var m := _microfone([REALTEK])

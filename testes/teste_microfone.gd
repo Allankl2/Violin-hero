@@ -418,6 +418,58 @@ func teste_prova_de_novo_o_que_nao_abria(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## So o escolhido falha: a prova diz por que, o jogo segue solto, e outro da lista abre.
+func teste_so_o_escolhido_nao_abre(c: Conferidor) -> void:
+	for caso in [[Entrada.Causa.OCUPADO, Microfone.Motivo.ESTE_OCUPADO], [Entrada.Causa.NAO_SEI, Microfone.Motivo.ESTE_NAO_ABRIU], [Entrada.Causa.SEM_PERMISSAO, Microfone.Motivo.SEM_PERMISSAO]]:
+		var m := _novo("so_este")
+		m.entrada.prova = true
+		m.entrada.nao_abrem = PackedStringArray(["USB"])
+		m.entrada.por_que = caso[0]
+		m.opcoes.guardar_microfone("USB")
+		m.ligar()
+		c.igual(m.motivo(), Microfone.Motivo.OUTRO, "ainda provando")
+		m._process(0.016)
+		c.igual([m.estado, m.motivo(), m.entrada.escolhido()], [Estado.DESCONECTADO, caso[1], "Default"], "o motivo")
+		m._process(Microfone.TENTA_DE_NOVO_S)
+		c.igual(m.motivo(), caso[1], "provando de novo, o motivo fica")
+		m._process(0.016)
+		m.experimentar("Webcam")
+		c.igual(m.motivo(), Microfone.Motivo.OUTRO, "testando outro, some")
+		_abrir_e_ouvir(m)
+		c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], "outro abre")
+		_acabar(m)
+
+
+## O escolhido para no meio e segue na lista. O jogo passa pelo padrao antes de fechar, senao
+## ficaria preso.
+func teste_o_escolhido_cai_e_segue_na_lista(c: Conferidor) -> void:
+	var m := _novo("cai")
+	m.entrada.prova = true
+	m.opcoes.guardar_microfone("USB")
+	m.ligar()
+	_abrir_e_ouvir(m)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "ouvindo")
+	m.entrada.nao_abrem = PackedStringArray(["USB"])
+	m.entrada.por_que = Entrada.Causa.OCUPADO
+	m.entrada.passar(1.2)
+	m._process(0.016)
+	m._process(Microfone.TENTA_LOGO_S)
+	c.igual(m.entrada.escolhido(), "Default", "solto")
+	m._process(0.016)
+	c.igual([m.estado, m.motivo()], [Estado.DESCONECTADO, Microfone.Motivo.ESTE_OCUPADO], "diz o motivo")
+	m.escolher("Webcam")
+	_abrir_e_ouvir(m)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], "outro abre, sem reiniciar")
+	_acabar(m)
+
+
+func _abrir_e_ouvir(m: Microfone) -> void:
+	m._process(Microfone.ESPERA_PARA_ABRIR_S + 0.01)
+	m._process(0.016)
+	m.entrada.passar(0.1, _barulho(0.1))
+	m._process(0.016)
+
+
 ## O escolhido sai no meio e o proximo demora: o som do antigo nao diz que o novo abriu.
 func teste_o_proximo_ainda_nao_abriu(c: Conferidor) -> void:
 	var m := _novo("proximo")
@@ -515,6 +567,7 @@ func teste_o_processo_que_prova(c: Conferidor) -> void:
 		p.entrada.ligar()
 		c.igual(p.conferir(Prova.NO_MAXIMO_MS + 1), Entrada.SAIU_SEM_SABER, "nunca passou: nao da o microfone como ruim")
 		p.free()
+	c.igual([_resposta(Entrada.SAIU_OCUPADO), _resposta(Entrada.SAIU_SEM_PERMISSAO)], [Entrada.Prova.OCUPADO, Entrada.Prova.SEM_PERMISSAO], "o motivo chega ao jogo")
 	c.igual([_resposta(Entrada.SAIU_ABRE), _resposta(Entrada.SAIU_NAO_ABRE), _resposta(Entrada.SAIU_PADRAO_NAO_ABRE), _resposta(Entrada.SAIU_SEM_SABER), _resposta(1)],
 			[Entrada.Prova.ABRE, Entrada.Prova.NAO_ABRE, Entrada.Prova.PADRAO_NAO_ABRE, Entrada.Prova.ABRE, Entrada.Prova.ABRE], "na duvida, o jogo tenta")
 
