@@ -43,6 +43,8 @@ Um comando roda os testes, gera o `ViolinHero.exe` e põe os créditos e as lice
 GODOT=/caminho/do/godot ferramentas/gerar_exe.sh pasta-de-saida
 ```
 
+Para o zip de quem vai testar, há mais dois caminhos: `--leia-me arquivo` põe o LEIA-ME daquela versão, e `--verificador pasta` põe o `Testar microfone.bat` e o verificador que ele abre. A fonte do verificador não fica neste repositório. Sem um deles, o zip sai sem ele, e o programa avisa no fim.
+
 Precisa do Godot 4.7.2 e dos modelos de exportação da mesma versão, que se baixam no menu **Editor** do Godot. No Windows, rode pelo Git Bash, com o programa que termina em `_console.exe`. O exe não vai para o GitHub.
 
 ## Licença
