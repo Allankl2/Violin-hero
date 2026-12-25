@@ -70,4 +70,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Na primeira vez, quatro notas na corda Lá aquecem antes da música, sem contar pontos, e a bandeira "valendo" mostra onde ela começa.
 - A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
 - O aviso de microfone que parou espera até 1,5 s para já aparecer com o motivo certo, em vez de trocar de texto na frente da pessoa.
-- No Windows, o microfone que para enquanto a pessoa anda pela lista não prende mais o jogo.
+- No Windows, o microfone escolhido que para de abrir no menu não prende mais o jogo: escolher outro na lista funciona. Para isso, o microfone fica aberto de uma tela para a outra até o jogo fechar.

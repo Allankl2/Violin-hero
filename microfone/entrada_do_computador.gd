@@ -92,8 +92,8 @@ func parar_a_prova() -> void:
 	_prova = -1
 
 
-## No Windows, o Godot so sai de um microfone com ele aberto. Na lista, o anterior fica aberto ate o
-## novo passar na prova. Ninguem le o som.
+## No Windows, o Godot so sai de um microfone com ele aberto. Se o jogo fechasse a cada tela, um que
+## parasse de abrir no menu prenderia o jogo: fica aberto de uma tela para a outra. Ninguem le o som.
 func fica_aberto() -> bool:
 	return OS.get_name() == "Windows"
 
