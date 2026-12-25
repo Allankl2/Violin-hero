@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## Separa o som nas frequencias que ele tem. Uma corda so tem multiplos de uma mesma altura.
 
+const Fourier := preload("res://microfone/fourier.gd")
 const TAMANHO := 2048
 const A_CADA_S := 0.12
 const DE_HZ := 90.0
@@ -36,10 +37,7 @@ var _pula: int
 var _fase := 0
 var _x := PackedFloat32Array()
 var _novas := 0
-var _janela := PackedFloat32Array()
-var _cos := PackedFloat32Array()
-var _sen := PackedFloat32Array()
-var _ordem := PackedInt32Array()
+var _fourier := Fourier.new(TAMANHO)
 var _votos := 0
 
 
@@ -47,16 +45,6 @@ var _votos := 0
 func _init(taxa: float) -> void:
 	_pula = maxi(1, roundi(taxa / 11025.0))
 	_taxa = taxa / _pula
-	var bits := roundi(log(TAMANHO) / log(2.0))
-	for i in TAMANHO:
-		_janela.append(0.5 - 0.5 * cos(TAU * i / TAMANHO))
-		var r := 0
-		for b in bits:
-			r |= ((i >> b) & 1) << (bits - 1 - b)
-		_ordem.append(r)
-	for i in TAMANHO / 2:
-		_cos.append(cos(TAU * i / TAMANHO))
-		_sen.append(-sin(TAU * i / TAMANHO))
 
 
 ## tem_som falso esvazia tudo: o silencio nao guarda o que valia antes.
@@ -160,32 +148,10 @@ static func _multiplo(hz: float, f: float) -> bool:
 	return n > 0 and absf(hz - n * f) < minf(FOLGA_HZ + hz * FOLGA_PARTE, f * 0.12)
 
 
-## Transformada rapida de Fourier. A que vem no Godot so ouve a saida de som.
 func _energias() -> PackedFloat32Array:
-	var re := PackedFloat32Array()
-	var im := PackedFloat32Array()
-	re.resize(TAMANHO)
-	im.resize(TAMANHO)
-	for i in TAMANHO:
-		re[_ordem[i]] = _x[i] * _janela[i]
-	var largo := 2
-	while largo <= TAMANHO:
-		var meio := largo / 2
-		var passo := TAMANHO / largo
-		for k in meio:
-			var c := _cos[k * passo]
-			var s := _sen[k * passo]
-			var i := k
-			while i < TAMANHO:
-				var j := i + meio
-				var r := re[j] * c - im[j] * s
-				var m := re[j] * s + im[j] * c
-				re[j] = re[i] - r
-				im[j] = im[i] - m
-				re[i] += r
-				im[i] += m
-				i += largo
-		largo *= 2
+	var partes := _fourier.transformar(_x)
+	var re := partes[0]
+	var im := partes[1]
 	var e := PackedFloat32Array()
 	e.resize(TAMANHO / 2)
 	for i in TAMANHO / 2:

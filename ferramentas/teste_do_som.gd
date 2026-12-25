@@ -140,10 +140,12 @@ func _mostrar_afinador() -> void:
 			fala = "%s a corda (%+d cents)" % ["estique" if a.mandou == Afinador.Girar.SUBIR else "afrouxe", roundi(a.cents)]
 		Afinador.Estado.CERTO, Afinador.Estado.TUDO:
 			fala = "certo"
-		Afinador.Estado.OUTRA:
+		Afinador.Estado.OUTRA, Afinador.Estado.PARECE_VIZINHA, Afinador.Estado.PARECE_ESPERA:
 			fala = "não gire nada. Parece outra corda"
-		Afinador.Estado.CONFIRMA:
-			fala = "longe demais, não gire nada (%+d cents)" % roundi(a.cents)
+		Afinador.Estado.TIQUINHO:
+			fala = "gire só um pouco (%+d cents)" % roundi(a.cents)
+		Afinador.Estado.TOQUE_VIZINHA, Afinador.Estado.VIZINHA_OK, Afinador.Estado.VIZINHA_FROUXA:
+			fala = "pare de girar e toque a corda de baixo"
 		Afinador.Estado.DUAS:
 			fala = "duas cordas juntas"
 		Afinador.Estado.PAROU:

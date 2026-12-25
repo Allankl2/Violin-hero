@@ -32,6 +32,38 @@ func guardar_atraso(chave: String, segundos: float) -> Error:
 	return _guardar("atraso", chave, segundos)
 
 
+## A pessoa pulou a medida com estes aparelhos: nao pergunta de novo.
+func pulou(chave: String) -> bool:
+	return _dados.get_value("pulou", chave, false) is bool and _dados.get_value("pulou", chave, false)
+
+
+func guardar_que_pulou(chave: String) -> Error:
+	return _guardar("pulou", chave, true)
+
+
+## O som da musica sai por uma caixa, e nao pelo fone.
+func usa_caixa() -> bool:
+	return str(_dados.get_value("saida", "por", "")) == "caixa"
+
+
+func sabe_a_saida() -> bool:
+	return str(_dados.get_value("saida", "por", "")) in ["fone", "caixa"]
+
+
+func guardar_usa_caixa(sim: bool) -> Error:
+	return _guardar("saida", "por", "caixa" if sim else "fone")
+
+
+## O volume do violino da pessoa neste microfone, em dB, ou NAN se o jogo ainda nao ouviu.
+func forca_do_violino(qual_microfone: String) -> float:
+	var db: Variant = _dados.get_value("violino", qual_microfone.md5_text(), NAN)
+	return db if db is float or db is int else NAN
+
+
+func guardar_forca_do_violino(qual_microfone: String, db: float) -> Error:
+	return _guardar("violino", qual_microfone.md5_text(), db)
+
+
 ## Muda so esta linha do arquivo. O resto pode ter sido guardado por outra parte do jogo
 ## depois que esta copia foi lida.
 func _guardar(parte: String, chave: String, valor: Variant) -> Error:
