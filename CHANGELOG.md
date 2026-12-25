@@ -57,3 +57,5 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone novo que demora mais de 1 s para começar não ouve mais o resto do anterior.
 - Afinador: quando o microfone não abre, só culpa a permissão se foi ela.
 - Um arquivo de opções estragado não dá mais erro ao abrir o jogo.
+- Só o microfone escolhido não abre: o aviso deixa escolher outro ali mesmo, por cima da música parada, e ela volta da mesma nota. Em "Qual microfone?", o painel diz se ele está ocupado ou não abriu, e a lista segue valendo.
+- O microfone escolhido que para no meio da música e segue na lista não prende mais o jogo.

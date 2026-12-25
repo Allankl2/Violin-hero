@@ -62,11 +62,18 @@ func como_foi_a_prova() -> Prova:
 	# O outro processo tambem comeca pelo padrao.
 	if "Default" in nao_abrem:
 		return Prova.PADRAO_NAO_ABRE
-	return Prova.NAO_ABRE if provados[-1] in nao_abrem else Prova.ABRE
+	if not provados[-1] in nao_abrem:
+		return Prova.ABRE
+	return {Causa.OCUPADO: Prova.OCUPADO, Causa.SEM_PERMISSAO: Prova.SEM_PERMISSAO}.get(por_que, Prova.NAO_ABRE)
 
 
 func parar_a_prova() -> void:
 	pass
+
+
+func soltar() -> void:
+	if prova:
+		escolher(PADRAO)
 
 
 func causa() -> Causa:

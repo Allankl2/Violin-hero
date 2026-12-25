@@ -30,6 +30,8 @@ const PROBLEMAS := {
 const POR_MOTIVO := {
 	Microfone.Motivo.SEM_PERMISSAO: "O Windows não liberou o microfone",
 	Microfone.Motivo.OCUPADO: "Microfone ocupado",
+	Microfone.Motivo.ESTE_OCUPADO: "Microfone ocupado",
+	Microfone.Motivo.ESTE_NAO_ABRIU: "O microfone não abriu",
 }
 
 ## Se vier de fora, ja esta ligado. Senao a tela liga um.
