@@ -277,6 +277,29 @@ func na_arvore_mouse(c: Conferidor, raiz: Window) -> void:
 	tela.free()
 
 
+## A La quase afinada escorregou ate o tom da Re. Clicar nela de novo volta a perguntar. Antes de a
+## tela ficar presa, o clique nao muda nada.
+func na_arvore_clicar_na_que_escorregou(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	_soltar_a_trava(tela)
+	tela._escolher(LA)
+	var ficha := Vector2(555 + 382 * LA, 98)
+	_tocar(tela, 432.0, 1.5)
+	Teclado.clique(raiz, ficha)
+	c.igual(tela.regras.estado, Estado.PERTO, "um clique a toa nao recomeca")
+	_tocar(tela, 0.0, 0.7)
+	_tocar(tela, 295.0, 2.0)
+	Teclado.clique(raiz, ficha)
+	_tocar(tela, 295.0, 8.0)
+	c.igual(tela.regras.estado, Estado.OUTRA, "presa: ainda sabe que a La soou perto")
+	_tocar(tela, 0.0, 1.5)
+	Teclado.clique(raiz, ficha, true)
+	c.igual([tela.regras.corda, tela.regras.estado, tela.regras.presa_na_de_baixo()], [LA, Estado.SILENCIO, false], "recomeca")
+	_tocar(tela, 295.0, 5.0)
+	c.igual(tela.regras.estado, Estado.PARECE_VIZINHA, "e pergunta")
+	tela.free()
+
+
 func na_arvore_sem_microfone(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	tela.microfone.estado = Microfone.Estado.SEM_MICROFONE

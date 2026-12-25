@@ -303,8 +303,8 @@ func teste_quase_afinada_e_a_cravelha_errada(c: Conferidor) -> void:
 				c.certo(not a.prontas[corda], texto + ": e nada ficou Afinada")
 
 
-## Depois de ouvir a escolhida, som perto do da de baixo e da de baixo. Firme por 8 s, e a escolhida,
-## que escorregou.
+## Depois de ouvir a escolhida, som perto do da de baixo e da de baixo. Firme por 8 s, pode ser a
+## escolhida, que escorregou: quem diz e a de baixo.
 func teste_so_pergunta_antes_de_ouvir_a_escolhida(c: Conferidor) -> void:
 	var a := Afinador.new()
 	a.escolher_corda(2)
@@ -315,10 +315,20 @@ func teste_so_pergunta_antes_de_ouvir_a_escolhida(c: Conferidor) -> void:
 		t = tocar(a, t, 1.0, 68.5)
 		c.igual([a.estado, a.girar], [Estado.PERTO, Girar.SUBIR], "de volta na La")
 	t = tocar(a, t, 9.0, 63.8)
-	c.igual([a.estado, a.girar], [Estado.LONGE, Girar.SUBIR], "firme: a La escorregou")
+	c.igual([a.estado, a.girar], [Estado.TOQUE_VIZINHA, Girar.NADA], "firme: pede a Re")
+	t = tocar(a, t, 30.0, 63.8)
+	c.igual([a.estado, a.girar], [Estado.TOQUE_VIZINHA, Girar.NADA], "o mesmo som nao responde")
+	t = tocar(a, t, 1.0, 68.5)
+	c.igual([a.estado, a.girar], [Estado.PERTO, Girar.SUBIR], "a La esta onde estava")
+	t = tocar(a, t, 9.0, 63.8)
+	t = tocar(a, t, 0.8, 0.0)
+	t = tocar(a, t, 1.5, 62.0)
+	c.igual([a.estado, a.girar], [Estado.VIZINHA_OK, Girar.NADA], "a Re respondeu com outro som")
+	t = tocar(a, t, 2.0, 63.8)
+	c.igual([a.estado, a.girar], [Estado.LONGE, Girar.SUBIR], "a La escorregou mesmo")
 	t = tocar(a, t, 1.0, 68.5)
 	t = tocar(a, t, 9.0, 60.6)
-	c.igual([a.estado, a.girar], [Estado.TIQUINHO, Girar.SUBIR], "firme e longe demais: ainda pede a prova")
+	c.igual([a.estado, a.girar], [Estado.TOQUE_VIZINHA, Girar.NADA], "longe demais: tambem pede a Re")
 	a.escolher_corda(1)
 	a.escolher_corda(2)
 	tocar(a, t, 5.0, 62.0)
@@ -369,6 +379,33 @@ func teste_arcadas_curtas_perto_do_tom(c: Conferidor) -> void:
 			if soa and nota < 69.0:
 				nota += por_segundo * 0.0116
 			c.certo(a.estado != Estado.PAROU, "%.2f por s: disse Parou em %.1f s, a %.2f" % [por_segundo, t, nota])
+
+
+## A corda certa subindo, em toques curtos com silencio entre eles: nunca e "Parou". A da cravelha
+## errada, no mesmo jeito de tocar, e "Parou" no tempo de sempre.
+func teste_toques_curtos(c: Conferidor) -> void:
+	for jeito in [[0.5, 0.7], [0.5, 1.5], [0.8, 1.0], [1.0, 0.7], [1.0, 1.5], [1.0, 2.0]]:
+		for por_segundo in [0.1, 0.25, 0.5, 0.0]:
+			var a := Afinador.new()
+			a.escolher_corda(2)
+			var nota := 65.5
+			var parou := -1.0
+			var mandou_ha := 0.0
+			for k in 5200:
+				var t := k * 0.0116
+				var soa: bool = fmod(t, jeito[0] + jeito[1]) < jeito[0]
+				if a.girar == Girar.SUBIR and nota < 69.0:
+					nota += por_segundo * 0.0116
+					mandou_ha += 0.0116
+				a.ler(t, Notas.nota_para_hz(nota + 0.04 * sin(t * 9.0)) if soa else 0.0)
+				if a.estado == Estado.PAROU:
+					parou = mandou_ha
+					break
+			var texto := "%.1f s de som e %.1f s sem, a %.2f por s" % [jeito[0], jeito[1], por_segundo]
+			if por_segundo > 0.0:
+				c.certo(parou < 0.0, "%s: disse Parou em %.2f" % [texto, nota])
+			else:
+				c.certo(parou > 0.0 and parou <= 8.1, "%s: parada, disse Parou aos %.1f s de ordem" % [texto, parou])
 
 
 ## Tocou outra corda por engano e depois a certa: nao fica perguntando.

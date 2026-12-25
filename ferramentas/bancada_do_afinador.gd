@@ -1,0 +1,339 @@
+extends SceneTree
+## Compara o afinador desta pasta com o de outra, em geral a main, com pessoas simuladas que obedecem
+## a tela. Cruza o jeito de tocar, a velocidade, a cravelha, o comeco e a encostada na do lado.
+##   godot --headless --path . --script res://ferramentas/bancada_do_afinador.gd -- PASTA_DA_MAIN
+## Depois da pasta: "rapido", um terco das pessoas; "casas" ou "cenas", so uma das partes; por ultimo
+## "so errada|toque curto", so o que tem isso no nome. Sem a pasta, "ver 12 casas rapido" conta o que
+## a tela disse a pessoa 12 daquela conta.
+## So as regras: o som nao passa pelo reconhecedor. As duas pastas precisam ter sido importadas pelo Godot.
+
+const Notas := preload("res://microfone/notas.gd")
+const Afinador := preload("res://afinador/afinador.gd")
+const Estado := Afinador.Estado
+const PASSO_S := 512.0 / 44100.0
+const PARTES := 4
+## Som e silencio de cada toque, em segundos.
+const JEITOS := {
+	"arco continuo": [2.85, 0.15], "arcada 1,5 s + 0,5": [1.5, 0.5], "arcada 1 s + 0,7": [1.0, 0.7], "arcada 0,6 s + 0,8": [0.6, 0.8],
+	"arcada 0,5 s + 0,3": [0.5, 0.3], "belisca a cada 1 s": [0.7, 0.3], "belisca a cada 2 s": [1.0, 1.0], "belisca a cada 3 s": [1.2, 1.8],
+	"belisca curto, 2 s": [0.5, 1.5],
+}
+const VELOCIDADES := [5.0, 10.0, 25.0, 50.0, 100.0, 300.0]
+## De quanto a quanto abaixo do tom comeca a corda escolhida, em cents.
+const COMECOS := {"quase afinada": [-100.0, -10.0], "1,5 a 4,5 abaixo": [-450.0, -150.0], "4,5 a 5,8 abaixo": [-580.0, -450.0], "no tom da de baixo": [-740.0, -640.0], "8 a 9 abaixo": [-890.0, -820.0], "9 a 13 abaixo": [-1300.0, -900.0]}
+## Que parte do tempo o arco passa na corda do lado.
+const CERTA_ENCOSTA := {"sem encostar": 0.0, "encosta as vezes": 0.08, "encosta muito": 0.3}
+const ERRADA_ENCOSTA := {"arco so na escolhida": 0.0, "as vezes na errada": 0.15, "metade na errada": 0.5, "so na errada": 1.0}
+## A pessoa leva este tempo para ver e reagir.
+const REAGE_S := 0.3
+const ERRADA_DURA_S := 30.0
+## Situacoes que ja reprovaram um conserto, com o arco sorteado: quantas pessoas em cada uma.
+const CENAS := {
+	"errada|quase afinada, toca 60 a 100% na de baixo, um Enter": 500,
+	"errada|quase afinada, toca 10 a 50% na de baixo, um Enter": 300,
+	"errada|quase afinada, toca 10 a 50% na de baixo, sem Enter": 300,
+	"errada|toque curto, ate 3 abaixo": 200,
+	"errada|toque curto, 3 a 8,5 abaixo": 400,
+	"errada|corda nova, 6,5 a 7,5 abaixo, 1 s em cada": 200,
+	"errada|encosta na do lado a cada 4 a 6 s, por 120 s": 80,
+	"certa|toque curto, ate 3 abaixo": 150,
+	"certa|toque curto, 3 a 8,5 abaixo": 300,
+	"certa|encosta na do lado a cada 4 a 6 s": 100,
+	"certa|escorrega 3 a 9 no meio, clica de novo se prender": 150,
+}
+const NAO_HA := -9
+## Chegou: a corda ficou a menos disto do tom, por este tempo.
+const NO_TOM_CENTS := 7.0
+const NO_TOM_S := 1.5
+
+
+func _initialize() -> void:
+	var pedido := OS.get_cmdline_user_args()
+	if pedido.is_empty():
+		print("Diga a pasta da main, depois de --")
+		quit(1)
+	elif pedido[0] == "parte":
+		_rodar(int(pedido[1]), pedido, pedido[2])
+		quit()
+	elif pedido[0] == "ver":
+		# O que a tela disse a uma pessoa. O numero dela vem no resultado de cada casa.
+		var caso: Dictionary = _casos(pedido)[int(pedido[1])]
+		print(caso, "\n", _pessoa(caso, int(pedido[1]), true))
+		quit()
+	else:
+		_comparar(pedido[0], pedido.slice(1))
+		quit()
+
+
+func _comparar(main: String, quais: PackedStringArray) -> void:
+	var pasta := OS.get_cache_dir().path_join("bancada_do_afinador")
+	DirAccess.make_dir_recursive_absolute(pasta)
+	var eu := ProjectSettings.globalize_path("res://")
+	var arquivos := {}
+	for qual in [["main", main], ["novo", eu]]:
+		var processos := []
+		arquivos[qual[0]] = []
+		# A main nao muda a cada conserto: guarda o resultado dela enquanto as regras e as cenas forem as mesmas.
+		var marca := _marca(qual[1], quais)
+		var nome: String = qual[0] + "_" + "_".join(quais)
+		var guardada := pasta.path_join(nome + ".txt")
+		if FileAccess.get_file_as_string(guardada) == marca:
+			for parte in PARTES:
+				arquivos[qual[0]].append(pasta.path_join("%s_%d.jsonl" % [nome, parte]))
+			continue
+		for parte in PARTES:
+			var saida := pasta.path_join("%s_%d.jsonl" % [nome, parte])
+			arquivos[qual[0]].append(saida)
+			processos.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", qual[1], "--script", eu.path_join("ferramentas/bancada_do_afinador.gd"), "--", "parte", str(parte), saida] + Array(quais)))
+		while processos.any(func(p: int) -> bool: return OS.is_process_running(p)):
+			OS.delay_msec(100)
+		FileAccess.open(guardada, FileAccess.WRITE).store_string(marca)
+	var casas := {}
+	var cenas := {}
+	for lado in arquivos:
+		for arquivo in arquivos[lado]:
+			for linha in FileAccess.get_file_as_string(arquivo).split("\n", false):
+				var r: Dictionary = JSON.parse_string(linha)
+				(cenas if r.casa in CENAS else casas).get_or_add(r.casa, {"main": [], "novo": []})[lado].append(r)
+	if casas:
+		_mostrar(casas)
+	if cenas:
+		print("\n== CENAS QUE JA REPROVARAM. Errada: quantas passam 1, 2, 3 e 5 semitons. Certa: quantas chegam")
+	for cena in cenas:
+		var certa: String = cena.get_slice("|", 0)
+		print("  %s\n    main %s\n    novo %s" % [cena, _resumo(cenas[cena].main, certa), _resumo(cenas[cena].novo, certa)])
+
+
+func _marca(pasta: String, quais: PackedStringArray) -> String:
+	var tudo := str(quais) + FileAccess.get_md5(ProjectSettings.globalize_path("res://ferramentas/bancada_do_afinador.gd"))
+	for arquivo in DirAccess.get_files_at(pasta.path_join("afinador")):
+		tudo += FileAccess.get_md5(pasta.path_join("afinador").path_join(arquivo))
+	return (tudo + FileAccess.get_md5(pasta.path_join("ajustes/margens.gd"))).md5_text()
+
+
+## Uma casa e [certa ou errada, jeito, velocidade, comeco, encostada].
+func _casos(quais: PackedStringArray) -> Array:
+	var vezes := 1 if "rapido" in quais else 3
+	var filtro := quais[-1].trim_prefix("so ") if quais and quais[-1].begins_with("so ") else ""
+	var casos := []
+	if not "casas" in quais:
+		for cena in CENAS:
+			if not cena.contains(filtro):
+				continue
+			for vez in CENAS[cena] / (3 if "rapido" in quais else 1):
+				casos.append({"cena": cena, "certa": cena.begins_with("certa"), "vez": vez})
+	if "cenas" in quais:
+		return casos
+	for certa in [true, false]:
+		for jeito in JEITOS:
+			for v in VELOCIDADES:
+				for comeco in COMECOS:
+					for encosta in (CERTA_ENCOSTA if certa else ERRADA_ENCOSTA):
+						if certa and v < 10.0 and comeco != "quase afinada" and comeco != "1,5 a 4,5 abaixo":
+							continue  # passaria de 100 s girando
+						for vez in vezes:
+							var caso := {"certa": certa, "jeito": jeito, "v": v, "comeco": comeco, "encosta": encosta, "vez": vez}
+							if _nome_da_casa(caso).contains(filtro):
+								casos.append(caso)
+	return casos
+
+
+func _rodar(parte: int, quais: PackedStringArray, saida: String) -> void:
+	var arquivo := FileAccess.open(saida, FileAccess.WRITE)
+	var casos := _casos(quais)
+	for i in casos.size():
+		if i % PARTES == parte:
+			arquivo.store_line(JSON.stringify(_pessoa(casos[i], i)))
+
+
+## A cena sorteada: quem e a corda, onde ela comeca e o arco, em pedacos [ate quando, corda ou -1].
+func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
+	var nome: String = caso.cena.get_slice("|", 1)
+	var c := {"v": [30.0, 50.0][acaso.randi() % 2], "corda": acaso.randi_range(1, 3), "enters": 1, "dura": 60.0, "abaixo": [10.0, 100.0], "na_outra": 0.0,
+		"som": [0.4, 4.0], "silencio": [0.1, 1.5], "tem_silencio": 0.6, "encosta": [], "escorrega": 0.0}
+	if nome.contains("60 a 100%"):
+		c.na_outra = [0.6, 0.8, 0.9, 0.95, 1.0][caso.vez % 5]
+	elif nome.contains("10 a 50%"):
+		c.merge({"na_outra": [0.1, 0.3, 0.5][caso.vez % 3], "som": [0.5, 2.5], "silencio": [0.1, 0.5], "tem_silencio": 0.5, "dura": 40.0, "enters": 0 if nome.ends_with("sem Enter") else 1}, true)
+	elif nome.begins_with("toque curto"):
+		c.merge({"som": [0.5, 1.1], "silencio": [0.7, 2.0], "tem_silencio": 1.0, "na_outra": 0.0 if caso.certa else [0.0, 0.1, 0.3, 0.5][caso.vez % 4], "abaixo": [10.0, 300.0] if nome.contains("ate 3") else [300.0, 850.0], "enters": caso.vez / 4 % 2}, true)
+	elif nome.begins_with("corda nova"):
+		c.merge({"abaixo": [650.0, 750.0], "encosta": [1.0, 1.0], "dura": 40.0, "enters": 5}, true)
+	elif nome.begins_with("encosta"):
+		c.merge({"abaixo": [50.0, 550.0], "encosta": [acaso.randf_range(4.0, 6.0), 0.5], "dura": 120.0}, true)
+	elif nome.begins_with("escorrega"):
+		c.merge({"som": [2.0, 4.0], "escorrega": acaso.randf_range(300.0, 900.0)}, true)
+	if caso.certa:
+		c.merge({"enters": 99, "v": [10.0, 25.0, 50.0][caso.vez % 3], "dura": 200.0}, true)
+	return c
+
+
+func _estado(nome: String) -> int:
+	return Estado.get(nome, NAO_HA)
+
+
+## Uma pessoa do comeco ao fim. A de cravelha certa espera 2 s num "Parou" e segue, porque sabe que e
+## ela. A de cravelha errada aperta Enter em toda pergunta numa de cada duas vezes.
+func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
+	var acaso := RandomNumberGenerator.new()
+	acaso.seed = semente
+	var cena := _cena(caso, acaso) if caso.has("cena") else {}
+	var corda: int = cena.corda if cena else 1 + semente % 3 if caso.comeco == "no tom da de baixo" or not caso.certa else semente % 4
+	var de_baixo := corda - 1
+	var outra := de_baixo if cena or corda == 3 or corda > 0 and acaso.randf() < 0.7 else corda + 1
+	var girada := corda if caso.certa else outra
+	var alturas := [0.0, 0.0, 0.0, 0.0]
+	for i in 4:
+		alturas[i] = acaso.randf_range(-60.0, 20.0)
+	var v: float = cena.v if cena else caso.v
+	var faixa: Array = [-cena.abaixo[1], -cena.abaixo[0]] if cena else COMECOS[caso.comeco]
+	alturas[corda] = acaso.randf_range(faixa[0], faixa[1])
+	var parte_na_outra: float = 0.0 if cena else (CERTA_ENCOSTA if caso.certa else ERRADA_ENCOSTA)[caso.encosta]
+	var toque: Array = [1.0, 0.0] if cena else JEITOS[caso.jeito]
+	var enters: int = cena.enters if cena else 99 if caso.certa or caso.vez % 2 == 0 else 0
+	var dura: float = cena.dura if cena else minf(300.0, 60.0 - 3.0 * alturas[corda] / v) if caso.certa else ERRADA_DURA_S
+	var arco_ate := 0.0
+	var calado_ate := 0.0
+	var presa_ha := 0.0
+	var a := Afinador.new()
+	a.escolher_corda(corda)
+	var t := 0.0
+	var no_toque := acaso.randf_range(0.0, 1.0)
+	var arco := corda
+	var troca_em := acaso.randf_range(1.0, 5.0)
+	var fila := []
+	var vendo := 0
+	var vendo_ha := 0.0
+	var pergunta_ha := 0.0
+	var maior: float = alturas[girada]
+	var parou := 0
+	var falsa := false
+	var so_a_errada := 0.0
+	var no_tom_ha := 0.0
+	var dizia := -1
+	while t < dura:
+		t += PASSO_S
+		no_toque += PASSO_S
+		if no_toque >= toque[0] + toque[1]:
+			no_toque = 0.0
+		if cena and t >= calado_ate:
+			if cena.encosta:
+				arco = outra if arco == corda and t > 1.0 else corda
+				arco_ate = t + cena.encosta[int(arco == outra)]
+				calado_ate = arco_ate
+			else:
+				arco = outra if acaso.randf() < cena.na_outra else corda
+				arco_ate = t + acaso.randf_range(cena.som[0], cena.som[1])
+				calado_ate = arco_ate + (acaso.randf_range(cena.silencio[0], cena.silencio[1]) if acaso.randf() < cena.tem_silencio else 0.0)
+			if cena.escorrega > 0.0 and t > 4.0:
+				alturas[corda] -= cena.escorrega
+				cena.escorrega = 0.0
+		elif not cena and t >= troca_em:
+			# A cada ida e volta, a parte pedida na outra.
+			var ciclo := 6.0 if parte_na_outra < 0.4 else 3.0
+			arco = outra if arco == corda and parte_na_outra > 0.0 or parte_na_outra >= 1.0 else corda
+			troca_em = t + ciclo * (parte_na_outra if arco == outra else 1.0 - parte_na_outra) * acaso.randf_range(0.6, 1.4)
+		var pede_a_de_baixo := vendo in [_estado("TOQUE_VIZINHA"), _estado("VIZINHA_FROUXA")] and vendo_ha > 0.7
+		var soa := de_baixo if pede_a_de_baixo else arco
+		var com_som: bool = (t < arco_ate if cena else no_toque < toque[0]) and not (pede_a_de_baixo and vendo_ha < 1.2) and acaso.randf() > 0.03
+		var balanco := 3.0 * sin(TAU * 0.4 * t + semente) + 1.5 * sin(TAU * 1.3 * t) + acaso.randfn(0.0, 1.0)
+		a.ler(t, Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco) / 100.0) if com_som else 0.0)
+		if conta and a.estado != dizia:
+			dizia = a.estado
+			print("  %5.1f s %-14s corda %d a %+5d, girada %+5d" % [t, Estado.keys()[dizia], soa, alturas[corda], alturas[girada]])
+		fila.append(a.estado)
+		if fila.size() > int(REAGE_S / PASSO_S):
+			var visto: int = fila.pop_front()
+			vendo_ha = vendo_ha + PASSO_S if visto == vendo else 0.0
+			parou += int(visto != vendo and visto == Estado.PAROU)
+			vendo = visto
+		if a.estado in [_estado("CONFIRMA"), _estado("PARECE_VIZINHA"), _estado("PARECE_ESPERA")]:
+			pergunta_ha += PASSO_S
+			if pergunta_ha > 1.0 and enters > 0:
+				enters -= 1
+				a.confirmar()
+				pergunta_ha = 0.0
+		else:
+			pergunta_ha = 0.0
+		if cena and caso.certa and a.has_method("presa_na_de_baixo"):
+			presa_ha = presa_ha + PASSO_S if a.presa_na_de_baixo() else 0.0
+			if presa_ha > 5.0:
+				a.escolher_corda(corda)
+				presa_ha = 0.0
+		var gira := 0.0
+		if vendo in [Estado.PERTO, Estado.LONGE, _estado("TIQUINHO")]:
+			gira = (1.0 if a.cents < 0.0 else -1.0) * (v if vendo != Estado.PERTO else minf(v, 12.0))
+		elif vendo == _estado("NA_DUVIDA"):
+			gira = v
+		elif caso.certa and vendo == Estado.PAROU and vendo_ha > 2.0:
+			gira = -signf(alturas[corda]) * minf(v, 25.0)
+		if caso.certa and absf(alturas[corda]) < 3.0:
+			gira = 0.0
+		alturas[girada] += gira * PASSO_S
+		maior = maxf(maior, alturas[girada])
+		so_a_errada = so_a_errada + PASSO_S if soa != corda and com_som else 0.0
+		falsa = falsa or so_a_errada > 0.6 and a.estado in [Estado.CERTO, Estado.TUDO]
+		no_tom_ha = no_tom_ha + PASSO_S if absf(alturas[corda]) <= NO_TOM_CENTS else 0.0
+		if caso.certa and no_tom_ha >= NO_TOM_S:
+			break
+	return {"casa": caso.cena if cena else _nome_da_casa(caso),
+		"quem": semente, "chegou": no_tom_ha >= NO_TOM_S, "parou": parou, "t": t, "subiu": maxf(0.0, maior) / 100.0, "falsa": falsa}
+
+
+func _nome_da_casa(caso: Dictionary) -> String:
+	return "|".join(["certa" if caso.certa else "errada", caso.jeito, "%d" % caso.v, caso.comeco, caso.encosta])
+
+
+func _mostrar(casas: Dictionary) -> void:
+	for certa in ["certa", "errada"]:
+		print("\n== CRAVELHA %s. %s" % [certa.to_upper(), "Quantas chegam ao tom, e quantos \"Parou\" cada uma ve" if certa == "certa" else "Quanto a corda errada passa do tom dela: quantas acima de 1, 2, 3 e 5 semitons, e a pior"])
+		for coluna in [1, 2, 3, 4]:
+			var grupos := {}
+			for casa in casas:
+				var partes: PackedStringArray = casa.split("|")
+				if partes[0] == certa:
+					var g: Dictionary = grupos.get_or_add(partes[coluna], {"main": [], "novo": []})
+					for lado in g:
+						g[lado].append_array(casas[casa][lado])
+			print("  por ", ["", "jeito de tocar", "cents por segundo", "comeco", "arco"][coluna])
+			for g in grupos:
+				print("    %-22s main %s | novo %s" % [g, _resumo(grupos[g].main, certa), _resumo(grupos[g].novo, certa)])
+	var chega_na_main := COMECOS.keys().filter(func(q): return casas.keys().any(func(casa): return casa.begins_with("certa") and casa.get_slice("|", 3) == q and _quantos(casas[casa].main, "chegou") > 0))
+	print("\n== CASAS PIORES QUE A MAIN")
+	var piores := 0
+	var so_agora := {"certa": [0, 0, 0], "errada": [0, 0, 0]}
+	for casa in casas:
+		var antes: Array = casas[casa].main
+		var agora: Array = casas[casa].novo
+		var comeco: String = casa.get_slice("|", 3)
+		if not comeco in chega_na_main:
+			# A main nunca deixa afinar uma corda tao frouxa. Comparar casa a casa nao diz nada.
+			var conta: Array = so_agora[casa.get_slice("|", 0)]
+			conta[0] += agora.size()
+			conta[1] += _quantos(agora, "chegou") if casa.begins_with("certa") else agora.filter(func(r): return r.subiu > 1.0).size()
+			conta[2] = maxf(conta[2], agora.map(func(r): return r.subiu).max())
+		elif casa.begins_with("certa"):
+			if _quantos(agora, "chegou") < _quantos(antes, "chegou"):
+				piores += 1
+				print("  %s: chegam %d de %d (main %d)" % [casa, _quantos(agora, "chegou"), agora.size(), _quantos(antes, "chegou")])
+		else:
+			var pior_antes: float = antes.map(func(r): return r.subiu).max()
+			var pior_agora: float = agora.map(func(r): return r.subiu).max()
+			if pior_agora > maxf(1.0, pior_antes + 0.5) or _quantos(agora, "falsa") > _quantos(antes, "falsa"):
+				piores += 1
+				print("  %s: passa ate %.1f semitons (main %.1f), \"Afinada\" falsa %d (main %d)" % [casa, pior_agora, pior_antes, _quantos(agora, "falsa"), _quantos(antes, "falsa")])
+	print("  Mais frouxa que isso a main nao deixa afinar. Com a novidade: a certa chega em %d de %d; a errada passa 1 semitom em %d de %d, no maximo %.1f" % [so_agora.certa[1], so_agora.certa[0], so_agora.errada[1], so_agora.errada[0], so_agora.errada[2]])
+	print("  %d de %d casas piores" % [piores, casas.size()])
+
+
+func _quantos(lista: Array, campo: String) -> int:
+	return lista.filter(func(r): return r[campo]).size()
+
+
+func _resumo(lista: Array, certa: String) -> String:
+	if certa == "certa":
+		return "%4d de %4d, %4.1f Parou" % [_quantos(lista, "chegou"), lista.size(), lista.reduce(func(s, r): return s + r.parou, 0.0) / maxf(1.0, lista.size())]
+	var texto := ""
+	for limite in [1.0, 2.0, 3.0, 5.0]:
+		texto += "%4d" % lista.filter(func(r): return r.subiu > limite).size()
+	return "%s, pior %4.1f, falsa %d, de %d" % [texto, lista.map(func(r): return r.subiu).max(), _quantos(lista, "falsa"), lista.size()]

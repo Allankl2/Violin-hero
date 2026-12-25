@@ -23,6 +23,18 @@ const ESCORREGOU_CENTS := 30.0
 ## Depois deste silencio a pessoa pode ter girado sem tocar.
 const SILENCIO_S := 0.8
 const NO_TOM_S := 0.5
+## Um toque curto, beliscado ou de arco, tambem tem um valor: o do meio deste comeco dele, que ja vem
+## de um quarto de segundo de som. Um toque se compara com os de antes.
+const TOQUE_S := 0.15
+## Silencio que separa um toque do outro.
+const ENTRE_TOQUES_S := 0.4
+## Um toque volta a menos disto do valor de outro, depois de GIROU_S mandando girar, com um terceiro no
+## meio em outro lugar: sao duas cordas, e a que ficou parada pode ser a escolhida.
+const MESMO_LUGAR_CENTS := 10.0
+const OUTRO_LUGAR_CENTS := 20.0
+const GIROU_S := 1.0
+const SOBE_SEGUIDOS := 4
+const SOBE_CENTS := 5.0
 
 var ha := 0.0
 var _antes := INF
@@ -37,6 +49,14 @@ var _mais_perto := -INF
 var _marco := -INF
 var _no_tom_desde := -1.0
 var _voltou_do_silencio := false
+## O comeco do toque depois de um silencio, e se ja foi comparado.
+var _toque: Array[float] = []
+var _toque_ha := 0.0
+var _tocou_em := -INF
+var _comparou := true
+var _valores: Array[Vector2] = []  # (cents, _mandou_ha) dos ultimos toques
+var _mandou_ha := 0.0
+var _duas_cordas := false
 ## O som que o arco deixou: onde estava e de onde vinha. Voltando para perto dele, o avanco segue.
 var _deixado := Vector2(INF, INF)
 
@@ -49,6 +69,8 @@ func recomecar() -> void:
 	ha = 0.0
 	_mais_perto = -INF
 	_marco = -INF
+	_valores.clear()
+	_duas_cordas = false
 	_soltar()
 	_deixado = Vector2(INF, INF)
 
@@ -66,10 +88,15 @@ func _soltar() -> void:
 ## A tela mandou girar por este tempo, com som. Afrouxar devolve o tempo.
 func mandou(quanto: float, apertar: bool) -> void:
 	ha = maxf(0.0, ha + (quanto if apertar else -quanto))
+	_mandou_ha += quanto
+	if not apertar:
+		# A propria corda desce, e pode voltar a um valor de antes.
+		_valores.clear()
 
 
-## Um som que vale para a conta: a tela manda girar, ou ja disse "Parou" por ela.
-func ouvir(tempo: float, cents: float, vale: float) -> void:
+## Um som que vale para a conta: a tela manda girar, ou ja disse "Parou" por ela. solta: ele bate com
+## outra corda solta, e pode ser so o arco encostando nela.
+func ouvir(tempo: float, cents: float, vale: float, solta := false) -> void:
 	if tempo - _ouviu_em >= SILENCIO_S:
 		_soltar()
 		_voltou_do_silencio = true
@@ -82,6 +109,7 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 	if _antes != INF and _antes < 0.0 and cents >= 0.0:
 		recomecar()
 	_antes = cents
+	_comparar_o_toque(solta)
 	if _ultimas.is_empty():
 		_comecou_em = tempo
 	_ultimas.append(Vector3(tempo, cents, vale))
@@ -96,13 +124,10 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 	var ordem := _ultimas.map(func(v): return v.y)
 	ordem.sort()
 	var agora: float = ordem[ordem.size() / 2]
-	var avanco := AVANCO_PERTO_CENTS if absf(agora) <= Margens.AFINADOR_PERTO_CENTS else AVANCO_CENTS
+	var avanco := _avanco(agora)
 	if _voltou_do_silencio:
 		_voltou_do_silencio = false
-		# Em arcadas curtas cada uma anda pouco: vale a soma, se nunca esteve tao perto.
-		if _marco != -INF and -absf(agora) >= maxf(_mais_perto, _marco + avanco):
-			ha = 0.0
-			_marco = -absf(agora)
+		_comparar(agora)
 	_mais_perto = maxf(_mais_perto, -absf(agora))
 	if _marco == -INF:
 		_marco = _mais_perto
@@ -118,6 +143,71 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 			_marco = _mais_perto
 			_de = agora
 			_acima_desde = INF
+
+
+## Todo som, antes de a tela decidir o que diz. O toque so conta em ouvir(), se for desta corda.
+func tocou(tempo: float, cents: float, vale: float) -> void:
+	if tempo - _tocou_em >= ENTRE_TOQUES_S:
+		_toque.clear()
+		_toque_ha = 0.0
+		_comparou = false
+	elif not _toque.is_empty() and absf(cents - _toque[-1]) > SALTO_CENTS:
+		_comparou = true
+	_tocou_em = tempo
+	if _toque_ha < TOQUE_S:
+		_toque.append(cents)
+		_toque_ha += vale
+
+
+func _comparar_o_toque(solta: bool) -> void:
+	if not _comparou and _toque_ha >= TOQUE_S:
+		_comparou = true
+		var ordem := _toque.duplicate()
+		ordem.sort()
+		var valor: float = ordem[ordem.size() / 2]
+		if not solta:
+			_ver_se_sao_duas(valor)
+		if not _duas_cordas:
+			_comparar(valor)
+		_mais_perto = maxf(_mais_perto, -absf(valor))
+		if _marco == -INF:
+			_marco = _mais_perto
+
+
+func _ver_se_sao_duas(valor: float) -> void:
+	var saiu := false
+	for i in range(_valores.size() - 1, -1, -1):
+		if absf(_valores[i].x - valor) > OUTRO_LUGAR_CENTS:
+			saiu = true
+		elif saiu and absf(_valores[i].x - valor) <= MESMO_LUGAR_CENTS and _mandou_ha - _valores[i].y >= GIROU_S:
+			_duas_cordas = true
+	_valores.append(Vector2(valor, _mandou_ha))
+	if _so_sobe():
+		_duas_cordas = false
+	if _valores.size() > 12:
+		_valores.pop_front()
+
+
+## Os ultimos SOBE_SEGUIDOS toques, cada um acima do de antes: quem parecia parada anda.
+func _so_sobe() -> bool:
+	if _valores.size() < SOBE_SEGUIDOS:
+		return false
+	for i in range(_valores.size() - SOBE_SEGUIDOS + 1, _valores.size()):
+		if _valores[i].x - _valores[i - 1].x < SOBE_CENTS:
+			return false
+	return true
+
+
+static func _avanco(cents: float) -> float:
+	return AVANCO_PERTO_CENTS if absf(cents) <= Margens.AFINADOR_PERTO_CENTS else AVANCO_CENTS
+
+
+## Em toques curtos cada um anda pouco: vale a soma, se nunca esteve tao perto. Um som de outra corda
+## so passa aqui uma vez.
+func _comparar(cents: float) -> void:
+	if _marco != -INF and -absf(cents) >= maxf(_mais_perto, _marco + _avanco(cents)):
+		ha = 0.0
+		_marco = -absf(cents)
 
 
 ## A tela diz outra coisa. O som de agora nao conta como avanco. no_tom: ela diz "Afinada".
