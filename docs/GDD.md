@@ -131,7 +131,7 @@ As 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computa
 
 **Decidido:** as telas de computador também foram aprovadas em 24/12/2026. São a escolha da música, Opções, a pausa, o bote, o fim da música, os avisos do afinador e o preparo do som.
 
-**Leitura do PO:** a aprovação inclui o aviso de jogo sem microfone, mostrado junto com o preparo do som. Sem microfone, a música para e nada conta como erro. O aviso diz o motivo quando dá para saber: sem permissão, ocupado ou padrão do Windows que não abriu. No Windows, o microfone fica aberto de uma tela para a outra até o jogo fechar, sem ninguém ouvir o som, porque fechado ele poderia prender o jogo.
+**Leitura do PO:** a aprovação inclui o aviso de jogo sem microfone, mostrado junto com o preparo do som. Sem microfone, a música para e nada conta como erro. O aviso diz o motivo quando dá para saber: sem permissão, ocupado ou padrão do Windows que não abriu.
 
 ```mermaid
 flowchart LR

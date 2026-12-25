@@ -463,55 +463,19 @@ func teste_o_escolhido_cai_e_segue_na_lista(c: Conferidor) -> void:
 	_acabar(m)
 
 
-## O escolhido para de abrir no menu, entre uma tela e outra. A tela nova diz o motivo, e outro da
-## lista abre.
-func teste_tomado_entre_as_telas(c: Conferidor) -> void:
-	for caso in [[Entrada.Causa.OCUPADO, Microfone.Motivo.ESTE_OCUPADO], [Entrada.Causa.NAO_SEI, Microfone.Motivo.ESTE_NAO_ABRIU]]:
-		for mudo in [false, true]:
-			var antes := _novo("tomado")
-			antes.entrada.prova = true
-			antes.opcoes.guardar_microfone("USB")
-			antes.ligar()
-			_abrir_e_ouvir(antes)
-			if mudo:
-				antes.entrada.passar(2.1, _barulho(2.1, 0.0))
-				antes._process(0.016)
-			c.igual([antes.estado, antes.entrada.escolhido()], [Estado.MUDO if mudo else Estado.OUVINDO, "USB"], "antes")
-			antes.desligar()
-			var m := _novo("tomado")
-			m.entrada = antes.entrada
-			m.opcoes.guardar_microfone("USB")
-			m.entrada.nao_abrem = PackedStringArray(["USB"])
-			m.entrada.por_que = caso[0]
-			m.ligar()
-			m._process(0.016)
-			c.igual([m.estado, m.motivo(), m.sabe_o_motivo()], [Estado.DESCONECTADO, caso[1], true], "diz o motivo; mudo: %s" % mudo)
-			m.experimentar("Webcam")
-			_abrir_e_ouvir(m)
-			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], "outro abre; mudo: %s" % mudo)
-			_acabar(m)
-			antes.free()
-
-
-## No Windows, o microfone bom segue aberto de uma tela para a outra: nada de provar de novo. O mudo
-## fecha, porque a pessoa pode ter liberado a permissao. Fora do Windows, fecha sempre.
-func teste_fica_aberto_entre_as_telas(c: Conferidor) -> void:
-	for caso in [[true, false, true], [true, true, false], [false, false, false]]:
-		var m := _novo("fica")
-		m.entrada.prova = caso[0]
+## O microfone fecha ao sair de cada tela, e a tela nova ouve de novo.
+func teste_fecha_entre_as_telas(c: Conferidor) -> void:
+	for windows in [false, true]:
+		var m := _novo("fecha")
+		m.entrada.prova = windows
 		m.opcoes.guardar_microfone("USB")
 		m.ligar()
 		_abrir_e_ouvir(m)
-		if caso[1]:
-			m.entrada.passar(2.1, _barulho(2.1, 0.0))
-			m._process(0.016)
 		m.desligar()
-		c.igual([m.estado, m.entrada.ligado], [Estado.DESLIGADO, caso[2]], "%s" % [caso])
-		var provas: int = m.entrada.provados.size()
+		c.igual([m.estado, m.entrada.ligado], [Estado.DESLIGADO, false], "fecha; Windows: %s" % windows)
 		m.ligar()
 		_abrir_e_ouvir(m)
-		c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "a tela nova ouve: %s" % [caso])
-		c.igual(m.entrada.provados.size() - provas, 1 if caso[1] else 0, "provas: %s" % [caso])
+		c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "a tela nova ouve; Windows: %s" % windows)
 		_acabar(m)
 
 

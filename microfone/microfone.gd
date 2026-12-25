@@ -197,8 +197,7 @@ func ligar() -> void:
 
 
 func desligar() -> void:
-	# O mudo reabre do zero. Veja _notification.
-	_fechar(estado != Estado.MUDO)
+	_fechar()
 	_mudar(Estado.DESLIGADO)
 
 
