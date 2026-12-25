@@ -7,6 +7,7 @@ extends Control
 
 const Menu := preload("res://menu/menu.tscn")
 const EscolhaDaMusica := preload("res://escolha_da_musica/escolha_da_musica.tscn")
+const EscolhaDaNota := preload("res://antes_da_musica/escolha_da_nota.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
@@ -60,7 +61,7 @@ func _abrir(qual: String) -> void:
 		tela.ultima = _opcoes.ultima_musica()
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
-		tela.escolheu.connect(_tocar)
+		tela.escolheu.connect(_antes_de_tocar)
 	else:
 		_abrir_opcoes(0)
 
@@ -80,6 +81,18 @@ func _abrir_microfone() -> void:
 	var tela := TelaDoMicrofone.instantiate()
 	_trocar(tela)
 	tela.saiu.connect(_abrir_opcoes.bind(de_onde))
+
+
+## Na primeira vez, pergunta o que ainda nao foi escolhido em Opcoes.
+func _antes_de_tocar(pasta_da_musica: String) -> void:
+	if _opcoes.escolheu_a_nota() and _opcoes.escolheu_o_susto():
+		_tocar(pasta_da_musica)
+		return
+	var tela := EscolhaDaNota.instantiate()
+	tela.opcoes = _opcoes
+	_trocar(tela)
+	tela.saiu.connect(_voltar_ao_menu)
+	tela.tocar.connect(_tocar.bind(pasta_da_musica))
 
 
 func _tocar(pasta_da_musica: String) -> void:

@@ -52,6 +52,9 @@ const FAIXA_DE_BAIXO := 402.0
 ## Linhas a mais, para as notas abaixo da pauta: metade da largura e da grossura.
 const LINHA_A_MAIS := Vector2(43, 2)
 
+## Riscos que passam na contagem, antes da primeira nota. No 1 nao ha.
+const TEMPOS_ANTES := 3
+
 const NOMES: PackedStringArray = ["sol", "re", "la", "mi"]
 const FUNDAS: Array[Color] = [Color("96582c"), Color("35756d"), Color("85702a"), Color("8e4767")]
 const TINTA := Color("121212")
@@ -287,7 +290,7 @@ func _que_vem() -> Array:
 
 func _compassos(no: Node2D) -> void:
 	var fim: float = musica.notas[-1].tempo + musica.notas[-1].dura
-	for b in range(maxi(0, floori(batida)), ceili(batida + (ROLO - LINHA) / _batida) + 1):
+	for b in range(maxi(-TEMPOS_ANTES, floori(batida)), ceili(batida + (ROLO - LINHA) / _batida) + 1):
 		if b > fim:
 			break
 		if posmod(b, musica.compasso) == 0:

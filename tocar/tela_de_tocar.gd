@@ -17,6 +17,7 @@ const Musica := preload("res://tocar/musica.gd")
 const Juiz := preload("res://tocar/juiz.gd")
 const Placar := preload("res://tocar/placar.gd")
 const Partitura := preload("res://tocar/partitura.gd")
+const Contagem := preload("res://tocar/contagem.gd")
 const RelogioDaMusica := preload("res://tocar/relogio_da_musica.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Bote := preload("res://perder/bote.gd")
@@ -94,6 +95,7 @@ var _cabecas: Array[Node2D] = []
 ## A partitura e o painel, que saem juntos quando a cortina fecha.
 var _frente := Node2D.new()
 var _partitura := Partitura.new()
+var _contagem := Contagem.new()
 var _bolinhas: Array[Node2D] = []
 var _barras := Node2D.new()
 var _vezes := _letra(378, 370, 52)
@@ -185,6 +187,7 @@ func _ready() -> void:
 		_frente.add_child(_bolinhas[i])
 	for no in [_vezes, _pontos, _seguidas, _barras]:
 		_frente.add_child(no)
+	_frente.add_child(_contagem)
 	_barras.draw.connect(_desenhar_barras)
 	_nivel = placar.perto()
 	_som.stream = musica.som
@@ -643,6 +646,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 func mostrar(segundo: float) -> void:
 	_partitura.batida = (segundo - musica.comeco_s) / musica.batida_s()
 	_partitura.atualizar()
+	_contagem.mostrar(_partitura.batida)
+	# Com a musica parada, quem conta e a volta.
+	_contagem.visible = _contagem.visible and not (_relogio.pausado or _volta.visible)
 	_mostrar_plateia()
 	_mostrar_trono()
 	_mostrar_faixa()

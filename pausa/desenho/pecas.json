@@ -96,5 +96,12 @@
    "x": 386,
    "y": 895
   }
+ ],
+ "bola_da_contagem": [
+  {
+   "imagem": "bola_da_contagem",
+   "x": 37,
+   "y": 365
+  }
  ]
 }
