@@ -463,29 +463,84 @@ func teste_o_escolhido_cai_e_segue_na_lista(c: Conferidor) -> void:
 	_acabar(m)
 
 
-## Outro programa toma o escolhido com o microfone desligado, entre uma tela e outra. O Godot fica
-## nele: outro da lista tambem nao abre, ate ele abrir de novo.
+## O escolhido para de abrir no menu, entre uma tela e outra. A tela nova diz o motivo, e outro da
+## lista abre.
 func teste_tomado_entre_as_telas(c: Conferidor) -> void:
-	var m := _novo("tomado")
+	for caso in [[Entrada.Causa.OCUPADO, Microfone.Motivo.ESTE_OCUPADO], [Entrada.Causa.NAO_SEI, Microfone.Motivo.ESTE_NAO_ABRIU]]:
+		for mudo in [false, true]:
+			var antes := _novo("tomado")
+			antes.entrada.prova = true
+			antes.opcoes.guardar_microfone("USB")
+			antes.ligar()
+			_abrir_e_ouvir(antes)
+			if mudo:
+				antes.entrada.passar(2.1, _barulho(2.1, 0.0))
+				antes._process(0.016)
+			c.igual([antes.estado, antes.entrada.escolhido()], [Estado.MUDO if mudo else Estado.OUVINDO, "USB"], "antes")
+			antes.desligar()
+			var m := _novo("tomado")
+			m.entrada = antes.entrada
+			m.opcoes.guardar_microfone("USB")
+			m.entrada.nao_abrem = PackedStringArray(["USB"])
+			m.entrada.por_que = caso[0]
+			m.ligar()
+			m._process(0.016)
+			c.igual([m.estado, m.motivo(), m.sabe_o_motivo()], [Estado.DESCONECTADO, caso[1], true], "diz o motivo; mudo: %s" % mudo)
+			m.experimentar("Webcam")
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], "outro abre; mudo: %s" % mudo)
+			_acabar(m)
+			antes.free()
+
+
+## No Windows, o microfone bom segue aberto de uma tela para a outra: nada de provar de novo. O mudo
+## fecha, porque a pessoa pode ter liberado a permissao. Fora do Windows, fecha sempre.
+func teste_fica_aberto_entre_as_telas(c: Conferidor) -> void:
+	for caso in [[true, false, true], [true, true, false], [false, false, false]]:
+		var m := _novo("fica")
+		m.entrada.prova = caso[0]
+		m.opcoes.guardar_microfone("USB")
+		m.ligar()
+		_abrir_e_ouvir(m)
+		if caso[1]:
+			m.entrada.passar(2.1, _barulho(2.1, 0.0))
+			m._process(0.016)
+		m.desligar()
+		c.igual([m.estado, m.entrada.ligado], [Estado.DESLIGADO, caso[2]], "%s" % [caso])
+		var provas: int = m.entrada.provados.size()
+		m.ligar()
+		_abrir_e_ouvir(m)
+		c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "a tela nova ouve: %s" % [caso])
+		c.igual(m.entrada.provados.size() - provas, 1 if caso[1] else 0, "provas: %s" % [caso])
+		_acabar(m)
+
+
+## A prova diz que o padrao nao abre, mas o jogo esta com ele aberto: passa para o escolhido.
+func teste_padrao_ja_aberto_serve_de_passagem(c: Conferidor) -> void:
+	var m := _novo("passagem")
+	m.entrada.prova = true
+	m.ligar()
+	_abrir_e_ouvir(m)
+	m.experimentar("USB")
+	m._process(Microfone.ESPERA_PARA_ABRIR_S - 0.01)
+	m._abrir()
+	m.entrada.nao_abrem = PackedStringArray(["Default"])
+	_abrir_e_ouvir(m)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "abre")
+	_acabar(m)
+
+
+## O de antes morre enquanto a pessoa anda pela lista: o jogo passa para o novo sem fechar.
+func teste_o_de_antes_para_na_lista(c: Conferidor) -> void:
+	var m := _novo("na_lista")
 	m.entrada.prova = true
 	m.opcoes.guardar_microfone("USB")
 	m.ligar()
 	_abrir_e_ouvir(m)
-	m.desligar()
 	m.entrada.nao_abrem = PackedStringArray(["USB"])
-	m.entrada.por_que = Entrada.Causa.OCUPADO
-	m.ligar()
-	m._process(0.016)
-	c.igual([m.estado, m.motivo(), m.sabe_o_motivo()], [Estado.NEGADO, Microfone.Motivo.ESTE_OCUPADO, true], "ocupado")
 	m.experimentar("Webcam")
 	_abrir_e_ouvir(m)
-	c.igual([m.estado, m.preso(), m.motivo()], [Estado.NEGADO, true, Microfone.Motivo.OUTRO], "outro nao abre")
-	m.voltar_ao_guardado()
-	m._process(Microfone.ESPERA_PARA_ABRIR_S + 0.01)
-	m.entrada.nao_abrem.clear()
-	m._process(Microfone.TENTA_DE_NOVO_S)
-	_abrir_e_ouvir(m)
-	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "fechou o outro programa: volta sozinho")
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], "abre")
 	_acabar(m)
 
 

@@ -36,7 +36,21 @@ func escolher(nome: String) -> void:
 	_passar_para_o_escolhido()
 
 
+func fica_aberto() -> bool:
+	return prova
+
+
+func aberto() -> bool:
+	return ligado
+
+
+func parou() -> bool:
+	return prova and ligado and de_verdade in nao_abrem
+
+
 func ligar() -> Error:
+	if ligado and prova:
+		return OK
 	ligado = deixa_ligar and not de_verdade in nao_abrem
 	vezes_que_ligou += 1
 	var deu := OK if ligado else ERR_CANT_OPEN

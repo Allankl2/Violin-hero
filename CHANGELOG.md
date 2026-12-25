@@ -59,3 +59,5 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Um arquivo de opções estragado não dá mais erro ao abrir o jogo.
 - Só o microfone escolhido não abre: o aviso deixa escolher outro ali mesmo, por cima da música parada, e ela volta da mesma nota. Em "Qual microfone?", o painel diz se ele está ocupado ou não abriu, e a lista segue valendo.
 - O microfone escolhido que para no meio da música e segue na lista não prende mais o jogo.
+- O aviso de microfone que parou espera até 1,5 s para já aparecer com o motivo certo, em vez de trocar de texto na frente da pessoa.
+- No Windows, o microfone escolhido que para de abrir no menu não prende mais o jogo: escolher outro na lista funciona. Para isso, o microfone fica aberto de uma tela para a outra até o jogo fechar.

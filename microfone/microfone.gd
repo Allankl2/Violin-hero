@@ -197,13 +197,17 @@ func ligar() -> void:
 
 
 func desligar() -> void:
-	_fechar()
+	# O mudo reabre do zero. Veja _notification.
+	_fechar(estado != Estado.MUDO)
 	_mudar(Estado.DESLIGADO)
 
 
 func _abrir() -> void:
 	_abre_em = 0.0
 	_desde_a_tentativa = 0.0
+	if entrada.parou():
+		entrada.soltar()
+		entrada.desligar()
 	var qual := _qual_ligar(_lista)
 	_so_este_falha = _so_este_falha and qual == _em_uso
 	_em_uso = qual
@@ -240,7 +244,8 @@ func _nao_abriu() -> void:
 	_mudar(Estado.NEGADO)
 
 
-func _fechar() -> void:
+## fica: se o microfone esta bom, para de ouvir sem fechar ele. Veja fica_aberto().
+func _fechar(fica := false) -> void:
 	_abre_em = 0.0
 	if _provando:
 		_provando = false
@@ -251,9 +256,10 @@ func _fechar() -> void:
 		_trava.unlock()
 		_linha.wait_to_finish()
 		_linha = null
-		if estado == Estado.DESCONECTADO and _em_uso != PADRAO:
-			entrada.soltar()
-		entrada.desligar()
+		if not (fica and estado != Estado.DESCONECTADO and entrada.fica_aberto()):
+			if estado in [Estado.DESCONECTADO, Estado.MUDO] and _em_uso != PADRAO:
+				entrada.soltar()
+			entrada.desligar()
 	_primeiro_som_us = 0
 
 
@@ -298,7 +304,7 @@ func _trocar_ja_ja() -> void:
 		return
 	if _qual_ligar(_lista) == _em_uso and _linha:
 		return
-	_fechar()
+	_fechar(true)
 	_esquecer_o_que_ouviu()
 	_em_uso = _qual_ligar(_lista)
 	_abre_em = ESPERA_PARA_ABRIR_S
@@ -402,8 +408,8 @@ func _ver_a_prova() -> void:
 		_so_este_falha = true
 		causa = NAO_ABRE_POR[foi]
 		_mudar(Estado.DESCONECTADO)
-	elif foi == Entrada.Prova.ABRE or entrada.escolhido() != PADRAO:
-		# O padrao nao abre, mas o jogo ja passou dele: so resta tentar.
+	elif foi == Entrada.Prova.ABRE or entrada.aberto() or entrada.escolhido() != PADRAO:
+		# O padrao nao abre, mas o jogo ja passou dele, ou esta com ele aberto: so resta tentar.
 		_abrir_ja()
 	elif entrada.ligar() == OK:
 		# Voltou a abrir enquanto a prova corria. Prova de novo na proxima tentativa.
