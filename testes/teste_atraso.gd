@@ -6,6 +6,8 @@ const Medidor := preload("res://microfone/medidor_de_atraso.gd")
 const Relogio := preload("res://microfone/relogio_do_som.gd")
 const Opcoes := preload("res://microfone/opcoes_do_som.gd")
 const COMECO := 0.13
+## Menos amostras por segundo, para as cenas longas.
+const TAXA_LEVE := 16000.0
 
 
 ## Som que o microfone ouviria. eco = forca do eco da sala, 25 ms depois.
@@ -68,6 +70,69 @@ func teste_com_fone_nao_inventa(c: Conferidor) -> void:
 	var r := medir(44100.0, gravar(44100.0, 0.07, 0.0, 0.01))
 	c.igual(r.ok, false, "mediu sem ouvir nada")
 	c.igual(r.motivo, "nao_ouviu", "motivo")
+
+
+## Nenhum bipe, e o microfone ouvindo a sala, alguem falando, violino ou batidas na mesa: nunca mede.
+func teste_sem_bipe_nunca_mede(c: Conferidor) -> void:
+	for cena in ["sala", "fala", "violino", "batidas", "no ritmo"]:
+		for vez in [5, 10]:
+			var r := medir(TAXA_LEVE, _sem_bipe(cena, vez))
+			c.certo(not r.ok, "%s %d: mediu %.1f ms com %d" % [cena, vez, r.atraso_s * 1000.0, r.ouvidos])
+
+
+## As mesmas cenas, com os bipes: continua medindo.
+func teste_bipe_no_meio_do_barulho(c: Conferidor) -> void:
+	for cena in ["sala", "fala", "violino", "batidas"]:
+		var x := _sem_bipe(cena, 9)
+		var bipes := gravar(TAXA_LEVE, 0.07, Medidor.FORCA, 0.0)
+		for i in x.size():
+			x[i] += bipes[i]
+		var r := medir(TAXA_LEVE, x)
+		c.certo(r.ok, "%s: nao mediu" % cena)
+		c.perto(r.atraso_s, 0.07, 0.001, cena)
+
+
+## Cada cena de um sorteio diferente. Fala: silabas de voz grave. Violino: arcadas com vibrato.
+static func _sem_bipe(cena: String, vez: int) -> PackedFloat32Array:
+	var x := gravar(TAXA_LEVE, 0.0, 0.0, 0.003)
+	var acaso := RandomNumberGenerator.new()
+	acaso.seed = 100 + vez
+	for i in x.size():
+		x[i] = acaso.randfn(0.0, 0.01 if cena == "sala" else 0.001)
+	if cena == "sala":
+		return x
+	if cena == "no ritmo":
+		# Beliscando a corda com os bipes que so a pessoa ouve, cada vez um pouco fora.
+		for t in Medidor.instantes():
+			var comeca := int((COMECO + t + 0.1 + acaso.randfn(0.0, 0.02)) * TAXA_LEVE)
+			for i in range(comeca, mini(comeca + 8000, x.size())):
+				var foi := (i - comeca) / TAXA_LEVE
+				for h in range(1, 9):
+					x[i] += 0.05 / h * exp(-4.0 * h * foi) * sin(TAU * 440.0 * h * foi + h)
+		return x
+	var de := 0
+	while de < x.size():
+		var dura := int({"fala": acaso.randf_range(0.08, 0.25), "violino": acaso.randf_range(0.2, 0.8), "batidas": 0.03}[cena] * TAXA_LEVE)
+		var hz := acaso.randf_range(90.0, 220.0) if cena == "fala" else 196.0 * pow(2.0, acaso.randi_range(0, 24) / 12.0)
+		var forca := acaso.randf_range(0.02, 0.1)
+		var fase := 0.0
+		for i in range(de, mini(de + dura, x.size())):
+			var foi := float(i - de) / dura
+			if cena == "batidas":
+				x[i] += acaso.randfn(0.0, forca) * exp(-6.0 * foi)
+				continue
+			fase += TAU * hz * (1.0 + 0.01 * sin(TAU * 5.5 * i / TAXA_LEVE)) / TAXA_LEVE
+			for h in range(1, 9):
+				x[i] += forca * sin(PI * foi) / h * sin(h * fase + h)
+		de += dura + int(acaso.randf_range(0.02, 0.4) * TAXA_LEVE)
+	return x
+
+
+## Achado antes de o bipe sair: e outro som, e nunca vira atraso negativo.
+func teste_antes_do_bipe_nao_vale(c: Conferidor) -> void:
+	c.igual(Medidor.resumir(PackedFloat64Array([-0.018, -0.019, -0.018, -0.02, NAN, 0.06])).ok, false, "tudo antes")
+	var r := Medidor.resumir(PackedFloat64Array([-0.001, 0.0, -0.001, -0.001, NAN, -0.019]))
+	c.igual([r.ok, r.atraso_s, r.ouvidos], [true, 0.0, 4], "o erro da conta conta como zero")
 
 
 func teste_medidas_espalhadas_nao_valem(c: Conferidor) -> void:

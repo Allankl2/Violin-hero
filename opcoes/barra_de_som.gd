@@ -9,6 +9,7 @@ const DESCE_S := 0.2
 const SEGURA_S := 1.0 / 3.0
 
 var quantas := 10
+var cor_apagada := APAGADA
 var primeira_x := 0.0
 var passo := 0.0
 var largura := 0.0
@@ -58,5 +59,5 @@ func zerar() -> void:
 func _draw() -> void:
 	for i in quantas:
 		var alto := lerpf(alturas.x, alturas.y, i / (quantas - 1.0))
-		_estilo.bg_color = ACESA if i < acesas else APAGADA
+		_estilo.bg_color = ACESA if i < acesas else cor_apagada
 		draw_style_box(_estilo, Rect2(primeira_x + passo * i, pe - alto, largura, alto))
