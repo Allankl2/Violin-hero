@@ -27,6 +27,10 @@ func listar() -> PackedStringArray:
 	return nomes
 
 
+func saidas() -> PackedStringArray:
+	return nome_saidas
+
+
 func escolhido() -> String:
 	return de_verdade
 

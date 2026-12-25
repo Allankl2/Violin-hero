@@ -180,7 +180,7 @@ O teste com violino de verdade ainda não foi feito. O reconhecimento da nota j�
 - **O violino, e não a música:** na página de teste, antes do Godot, com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
 
-**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
+**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Quem usa caixa de som mede do mesmo jeito, com ela no lugar de sempre e mais baixa que o violino. Trocou de fone, caixa ou microfone: ele mede de novo. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
 
 **Sugestão:** o som é analisado no próprio computador, sem gravar nem enviar nada.
 

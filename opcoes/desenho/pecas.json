@@ -207,6 +207,13 @@
    "y": 822
   }
  ],
+ "medir_caixa": [
+  {
+   "imagem": "medir_caixa",
+   "x": 1257,
+   "y": 821
+  }
+ ],
  "anel_nota": [
   {
    "imagem": "anel_nota",

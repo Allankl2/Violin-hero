@@ -92,6 +92,7 @@ func na_arvore_opcoes_com_teclado_e_mouse(c: Conferidor, raiz: Window) -> void:
 	var pedidos := []
 	tela.saiu.connect(func(): pedidos.append("menu"))
 	tela.abriu_o_microfone.connect(func(): pedidos.append("microfone"))
+	tela.abriu_o_atraso.connect(func(): pedidos.append("atraso"))
 	c.igual(tela._escolhas.escolhido(), Botao.NUMERO, "comeca na primeira linha")
 	c.igual(_marcados(tela), [Botao.NUMERO, Botao.COMPLETO], "antes de escolher")
 	Teclado.tecla(raiz, KEY_RIGHT)
@@ -111,12 +112,12 @@ func na_arvore_opcoes_com_teclado_e_mouse(c: Conferidor, raiz: Window) -> void:
 	Teclado.tecla(raiz, KEY_RIGHT)
 	c.igual(tela._escolhas.escolhido(), Botao.ATRASO, "ao lado do microfone")
 	Teclado.tecla(raiz, KEY_ENTER)
-	c.igual(pedidos, ["microfone"], "Medir o atraso ainda nao abre nada")
+	c.igual(pedidos, ["microfone", "atraso"], "Medir o atraso")
 	Teclado.clique(raiz, Vector2(1100, 600))
 	c.igual(_marcados(tela), [Botao.NOME, Botao.LEVE], "marcado com o mouse")
 	Teclado.clique(raiz, Vector2(200, 110))
 	Teclado.tecla(raiz, KEY_ESCAPE)
-	c.igual(pedidos, ["microfone", "menu", "menu"], "o botao Menu e Esc voltam")
+	c.igual(pedidos, ["microfone", "atraso", "menu", "menu"], "o botao Menu e Esc voltam")
 	_fechar(tela)
 	var guardadas := Opcoes.new(ARQUIVO)
 	c.igual([guardadas.nota(), guardadas.susto()], [Opcoes.Nota.NOME, Opcoes.Susto.LEVE], "guardadas")
@@ -134,7 +135,11 @@ func na_arvore_opcoes_diz_o_microfone_e_o_atraso(c: Conferidor, raiz: Window) ->
 	m.estado = Estado.OUVINDO
 	_som(m, -30.0)
 	tela._process(0.016)
-	c.igual([tela._nome_do_microfone.texto, tela._atraso.texto], ["USB PnP Sound Device", "85 ms, certo"], "escolhido e medido")
+	c.igual([tela._nome_do_microfone.texto, tela._atraso.texto], ["USB PnP Sound Device", "fone, 85 ms"], "escolhido e medido")
+	c.igual([tela._com_fone.visible, tela._com_caixa.visible], [true, false], "com o icone do fone")
+	m.opcoes.guardar_usa_caixa(true)
+	tela._process(0.016)
+	c.igual([tela._atraso.texto, tela._com_fone.visible, tela._com_caixa.visible], ["caixa, 85 ms", false, true], "e o da caixa")
 	c.igual(tela._barra.acesas, 5, "a barrinha mexe")
 	# Desligou o escolhido: quem mexe a barrinha e o automatico.
 	for caso in [[[REALTEK], "Automático"], [[REALTEK, USB], "USB PnP Sound Device"]]:

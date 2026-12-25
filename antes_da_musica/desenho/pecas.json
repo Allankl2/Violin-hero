@@ -162,15 +162,15 @@
  "anel_susto": [
   {
    "imagem": "anel_susto",
-   "x": 401,
-   "y": 678
+   "x": 400,
+   "y": 677
   }
  ],
  "anel_tocar": [
   {
    "imagem": "anel_tocar",
-   "x": 1202,
-   "y": 833
+   "x": 1212,
+   "y": 844
   }
  ]
 }
