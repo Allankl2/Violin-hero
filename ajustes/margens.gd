@@ -100,6 +100,10 @@ const RESTO_OLHA_MINIMO_S := 0.15
 ## toque, foi a corda ressoando que pareceu um toque.
 const TOQUE_SOBE_DB := 3.0
 const TOQUE_CAI_DB_POR_S := 25.0
+## O volume que sobe isto num instante e arcada nova, mesmo que o som logo caia: a corda
+## que so ressoa oscila menos, ate uns 8 dB.
+const ARCADA_SOBE_DB := 10.0
+const ARCADA_SOBE_S := 0.15
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
 ## musica tambem esconde a nota por instantes.
 const NOTA_SOLTA_S := 0.3
