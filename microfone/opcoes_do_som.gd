@@ -46,6 +46,10 @@ func usa_caixa() -> bool:
 	return str(_dados.get_value("saida", "por", "")) == "caixa"
 
 
+func sabe_a_saida() -> bool:
+	return str(_dados.get_value("saida", "por", "")) in ["fone", "caixa"]
+
+
 func guardar_usa_caixa(sim: bool) -> Error:
 	return _guardar("saida", "por", "caixa" if sim else "fone")
 

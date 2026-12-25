@@ -33,6 +33,15 @@ func ultima_musica() -> String:
 	return _valor("ultima_musica")
 
 
+## Mediu o som e ainda nao fez as quatro notas de aquecimento.
+func falta_aquecer() -> bool:
+	return _valor("falta_aquecer") == "sim"
+
+
+func guardar_falta_aquecer(sim: bool) -> Error:
+	return _guardar("falta_aquecer", "sim" if sim else "nao")
+
+
 ## Falso ate a pessoa escolher, para o jogo poder perguntar antes da primeira musica.
 func escolheu_a_nota() -> bool:
 	return _valor("nota") in NOTAS

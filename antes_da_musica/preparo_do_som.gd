@@ -64,6 +64,8 @@ var so_medir := false
 var microfone: Microfone
 var passo := Passo.FONE
 var usa_caixa := false
+## A pessoa pediu para pular.
+var pulado := false
 
 var _sessao := Sessao.new()
 var _ouvidos := 0
@@ -301,6 +303,9 @@ func _pular() -> void:
 	_sessao.parar()
 	if not so_medir and passo != Passo.PRONTO:
 		microfone.opcoes.guardar_que_pulou(microfone.chave_do_atraso())
+		if passo != Passo.FONE:
+			microfone.opcoes.guardar_usa_caixa(usa_caixa)
+	pulado = true
 	pronto.emit()
 
 

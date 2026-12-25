@@ -6,6 +6,8 @@ extends Control
 signal saiu
 ## A musica chegou ao fim.
 signal acabou(porcentagem: int)
+## Acabaram as notas de aquecimento.
+signal aqueceu
 ## A barra da plateia chegou a zero. fim = bote ou cortina, pelo susto escolhido.
 signal perdeu(fim: Placar.Fim, porcentagem: int)
 ## Pediu a mesma musica outra vez, na pausa ou depois de perder.
@@ -380,14 +382,16 @@ func _introducao() -> Vector2:
 
 
 ## A musica entra no microfone. Com violino nenhum guardado, nao ha com o que comparar.
-func _mediu_a_musica(musica_db: float) -> void:
-	_musica_db = musica_db
+func _mediu_a_musica(musica_db: float, no_maximo_db: float) -> void:
+	_musica_db = no_maximo_db
 	# Ate aqui, a propria musica podia passar por violino.
 	_ouviu_o_violino = false
 	var violino_db: float = microfone.opcoes.forca_do_violino(microfone.nome_atual())
 	if is_nan(violino_db):
 		return
 	_vazamento.limite_db = violino_db + linear_to_db(Margens.MUSICA_NO_MICROFONE_ATE)
+	# Sem saber direito, nao avisa, e o violino de sempre continua contando como violino.
+	_musica_db = minf(_musica_db, maxf(musica_db, _vazamento.limite_db))
 	if musica_db <= _vazamento.limite_db:
 		_avisos_de_vazar = 0
 	elif _avisos_de_vazar < AVISOS_DE_VAZAR:
@@ -668,6 +672,8 @@ func _julgou(qual: int, estado: Estado) -> void:
 	if qual < musica.aquece:
 		if estado == Estado.ACERTOU:
 			_sons[estado].play()
+		if qual == musica.aquece - 1:
+			aqueceu.emit()
 		return
 	if estado in _sons:
 		_sons[estado].play()

@@ -564,11 +564,11 @@ func chave_do_atraso(qual := _em_uso) -> String:
 	return "|".join([qual, entrada.saida(), ",".join(entrada.saidas()), ",".join(_lista)]).md5_text()
 
 
-## Ainda nao mediu com estes aparelhos, nem pulou a medida. Pergunta antes de ligar. Sem
-## microfone nenhum nao ha o que medir.
+## Ainda nao mediu com estes aparelhos, nem pulou a medida. Uma medida que nao diz se foi pelo fone
+## ou pela caixa nao vale. Pergunta antes de ligar. Sem microfone nenhum nao ha o que medir.
 func falta_medir() -> bool:
 	var chave := chave_do_atraso(_qual_ligar(listar()))
-	return not _sem_nenhum(_lista) and opcoes.atraso(chave) < 0.0 and not opcoes.pulou(chave)
+	return not _sem_nenhum(_lista) and (opcoes.atraso(chave) < 0.0 or not opcoes.sabe_a_saida()) and not opcoes.pulou(chave)
 
 
 func _comecar_a_ouvir(taxa: float) -> void:

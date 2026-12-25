@@ -52,6 +52,34 @@ func teste_acha_a_musica_no_microfone(c: Conferidor) -> void:
 				c.certo(r.tudo_db > r.musica_db, "%s: ha outro som junto" % o_que)
 
 
+## Quem ja segura a La quando a musica entra: ela combina com a La do acompanhamento, e nao pode
+## passar por musica. E a musica que volta mesmo nao some por causa dela.
+func teste_corda_parada_na_introducao(c: Conferidor) -> void:
+	for nome in ["estrelinha", "frere_jacques", "ode_a_alegria"]:
+		var m: Musica = Musica.abrir("res://musicas/" + nome)
+		var b: float = m.batida_s()
+		var musica := Vazamento.da_musica(m.som, Vector2(m.comeco_s - 8.0 * b, m.comeco_s - 4.0 * b))
+		var da_musica := Vazamento.forca_db(musica)
+		for hz in [440.0, 440.1, 441.0, 293.7]:
+			var corda := PackedFloat32Array()
+			corda.resize(musica.size())
+			for i in corda.size():
+				for h in range(1, 8):
+					corda[i] += 0.1 / h * sin(TAU * hz * h * i / Vazamento.TAXA + h)
+			var limite := Vazamento.forca_db(corda) + linear_to_db(0.25)
+			for volta_db in [-64.0, -40.0, -26.0]:
+				var ouvido := corda.duplicate()
+				for i in range(55, ouvido.size()):
+					ouvido[i] += musica[i - 55] * db_to_linear(volta_db - da_musica)
+				var r := Vazamento.comparar(ouvido, musica)
+				var o_que := "%s, %.1f Hz, musica em %.0f: %s" % [nome, hz, volta_db, r]
+				if volta_db < -60.0:
+					c.certo(r.musica_db < limite - 10.0, o_que)
+				else:
+					c.perto(r.musica_db, volta_db, 4.0, o_que)
+				c.certo(r.no_maximo_db > volta_db - 1.5, "pode estar ate " + o_que)
+
+
 ## O microfone manda 44100 ou 48000 amostras por segundo, e o jogo compara as duas contas.
 func teste_reduz_sem_perder_a_hora(c: Conferidor) -> void:
 	for taxa in [44100.0, 48000.0]:
@@ -127,6 +155,13 @@ func na_arvore_so_depois_do_preparo(c: Conferidor, raiz: Window) -> void:
 		jogo._tela.pronto.emit()
 		c.igual(jogo._tela.musica.aquece, 4, "vindo do preparo")
 		jogo._tela.de_novo.emit()
+		c.igual(jogo._tela.musica.aquece, 4, "comecou de novo sem aquecer: ainda falta")
+		jogo._tela._ouviu_o_violino = true
+		for i in 4:
+			c.certo(jogo._opcoes.falta_aquecer(), "ainda na nota %d" % i)
+			jogo._tela._julgou(i, Estado.ACERTOU)
+		c.certo(not jogo._opcoes.falta_aquecer(), "fez as quatro")
+		jogo._tela.de_novo.emit()
 	c.igual(jogo._tela.musica.aquece, 0, "de novo, ou ja medido: sem aquecer")
 	jogo.free()
 	DirAccess.remove_absolute(ARQUIVO_DO_JOGO)
@@ -143,7 +178,7 @@ func na_arvore_a_musica_entra_no_microfone(c: Conferidor, raiz: Window) -> void:
 			tela.microfone.opcoes.guardar_forca_do_violino(tela.microfone.nome_atual(), -20.0)
 			tela.comecar()
 			_por_no_tempo(tela, -3.6)
-			tela._mediu_a_musica(-31.9)
+			tela._mediu_a_musica(-31.9, -31.9)
 			c.igual(tela._aviso_de_som.visible, vez < 2, "caixa %s, vez %d" % [caixa, vez + 1])
 			if vez < 2:
 				c.igual(tela._aviso_de_som.qual, Qual.BAIXE_A_CAIXA if caixa else Qual.CADE_O_FONE, "o aviso certo")
@@ -167,7 +202,7 @@ func na_arvore_musica_baixa_nao_avisa(c: Conferidor, raiz: Window) -> void:
 		if not is_nan(caso[0]):
 			tela.microfone.opcoes.guardar_forca_do_violino(tela.microfone.nome_atual(), caso[0])
 		tela.comecar()
-		tela._mediu_a_musica(caso[1])
+		tela._mediu_a_musica(caso[1], caso[1])
 		c.igual([tela._aviso_de_som.visible, Tela._avisos_de_vazar], [false, caso[2]], "violino %s, musica %s" % [caso[0], caso[1]])
 		_fechar(tela)
 
@@ -205,7 +240,7 @@ func na_arvore_quem_tocou_errado_foi_ouvido(c: Conferidor, raiz: Window) -> void
 		tela.comecar()
 		# A introducao entrou no microfone e pareceu uma nota.
 		tela._ouviu_o_violino = true
-		tela._mediu_a_musica(caso[1])
+		tela._mediu_a_musica(caso[1], caso[1])
 		_por_no_tempo(tela, 0.2)
 		_soa(tela, 62, caso[2])
 		tela._ouvir()
@@ -224,7 +259,7 @@ func na_arvore_aviso_e_microfone_que_sai(c: Conferidor, raiz: Window) -> void:
 		tela.comecar()
 		_por_no_tempo(tela, -3.6 if qual == Qual.CADE_O_FONE else 4.0)
 		if qual == Qual.CADE_O_FONE:
-			tela._mediu_a_musica(-10.0)
+			tela._mediu_a_musica(-10.0, -10.0)
 		tela._process(0.016)
 		c.igual([tela._aviso_de_som.visible, tela._aviso_de_som.qual], [true, qual], "o aviso")
 		var saidas := [0]

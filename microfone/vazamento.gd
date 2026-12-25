@@ -5,8 +5,9 @@ extends Node
 ## e o resto e a sala ou o violino. Assim a medida vale tambem com a pessoa ja tocando. Uma batida
 ## sozinha e curta demais para isso, e ai so vale se nao houver outro som alto junto.
 
-## A forca da musica no microfone, em dB, como o volume do reconhecedor.
-signal mediu(musica_db: float)
+## A forca da musica no microfone, em dB, como o volume do reconhecedor. no_maximo_db: com outro som
+## junto, uma musica baixa some no meio dele, e ela pode estar ate aqui.
+signal mediu(musica_db: float, no_maximo_db: float)
 ## A musica baixou, nas ultimas batidas.
 signal baixou
 
@@ -25,6 +26,10 @@ const MINIMO_S := 1.0
 ## O som chega em blocos: espera o ultimo por este tempo a mais.
 const FOLGA_S := 0.15
 const CALADO_DB := -120.0
+## Onde a musica tem menos que esta parte da frequencia mais forte dela, nao da para comparar.
+const TEM_MUSICA := 1e-5
+## Quantas vezes o erro da conta, com outro som junto, a musica ainda pode passar do medido.
+const ERRO_VEZES := 4.0
 
 const BATIDA_A_CADA_S := 2.0
 const BATIDAS_BAIXAS := 2
@@ -91,7 +96,7 @@ func seguir(agora: float, comecou_em: float) -> void:
 			var r: Dictionary = _conta.wait_to_finish()
 			_conta = null
 			_medindo = false
-			mediu.emit(r.musica_db)
+			mediu.emit(r.musica_db, r.no_maximo_db)
 	elif agora > comecou_em + _trecho.y + FOLGA_S:
 		var gravado := microfone.som_ate_agora()
 		microfone.guardar_som(0.0)
@@ -174,9 +179,10 @@ func _contar(gravado: Dictionary, comecou_em: float, trecho: Vector2, vale_por: 
 	_conta.start(func() -> Dictionary:
 		var musica := da_musica(tocado, Vector2(de, ate))
 		var r := comparar(reduzir(gravado.amostras, gravado.taxa, comecou_em + de - gravado.hora, musica.size()), musica)
-		if trecho != vale_por and r.musica_db > CALADO_DB:
-			r.musica_db += forca_db(da_musica(tocado, vale_por)) - forca_db(musica)
-			r.tudo_db += forca_db(da_musica(tocado, vale_por)) - forca_db(musica)
+		if trecho != vale_por:
+			var a_mais := forca_db(da_musica(tocado, vale_por)) - forca_db(musica)
+			for qual in r:
+				r[qual] = maxf(CALADO_DB, r[qual] + a_mais)
 		return r)
 	return true
 
@@ -216,8 +222,10 @@ static func forca_db(x: PackedFloat32Array) -> float:
 	return 10.0 * log(soma / maxi(1, x.size()) + 1e-12) / log(10.0)
 
 
-## Quanto do som ouvido e a musica, em dB, e quanto e tudo. Em cada frequencia, conta a parte que
-## muda junto com a musica de um pedaco para o outro.
+## Quanto do som ouvido e a musica, em dB, e quanto e tudo. Em cada frequencia, a parte que muda
+## junto com a musica de um pedaco para o outro diz quanto dela voltou. Uma corda parada na mesma
+## nota da musica tambem parece mudar junto, e ali a volta parece enorme. Por isso vale a volta do
+## meio, entre todas as frequencias: uma nota so ocupa poucas.
 static func comparar(ouvido: PackedFloat32Array, musica: PackedFloat32Array) -> Dictionary:
 	var fourier := Fourier.new(TAMANHO)
 	var meio := TAMANHO / 2
@@ -246,19 +254,47 @@ static func comparar(ouvido: PackedFloat32Array, musica: PackedFloat32Array) -> 
 			ouvida[k] += our * our + oui * oui
 	var novos := pedacos * NOVO_EM_CADA
 	if novos <= 1.0:
-		return {"musica_db": CALADO_DB, "tudo_db": CALADO_DB}
-	var parte := 0.0
-	var tudo := 0.0
+		return {"musica_db": CALADO_DB, "tudo_db": CALADO_DB, "no_maximo_db": CALADO_DB}
+	var mais_forte := 0.0
 	for k in range(PRIMEIRA_FAIXA, meio):
-		var combina := (junto_re[k] * junto_re[k] + junto_im[k] * junto_im[k]) / (da_musica_[k] + 1e-9)
-		# Dois sons sem relacao combinam um pouco por acaso: desconta.
-		parte += (novos * combina - ouvida[k]) / (novos - 1.0)
+		mais_forte = maxf(mais_forte, da_musica_[k])
+	var tudo := 0.0
+	var toda := 0.0
+	var voltas: Array[Vector2] = []  # (quanto voltou, quanto conta)
+	var erros: Array[Vector2] = []
+	for k in range(PRIMEIRA_FAIXA, meio):
 		tudo += ouvida[k]
+		toda += da_musica_[k]
+		if da_musica_[k] <= mais_forte * TEM_MUSICA:
+			continue
+		var combina := (junto_re[k] * junto_re[k] + junto_im[k] * junto_im[k]) / da_musica_[k]
+		var conta := sqrt(da_musica_[k])
+		# Dois sons sem relacao combinam um pouco por acaso: desconta.
+		voltas.append(Vector2((novos * combina - ouvida[k]) / (novos - 1.0) / da_musica_[k], conta))
+		erros.append(Vector2(ouvida[k] / novos / da_musica_[k], conta))
+	var volta := maxf(0.0, _do_meio(voltas))
 	var janela := 0.0
 	for v in fourier.janela:
 		janela += v * v
 	var escala := 2.0 / (TAMANHO * janela * pedacos)
-	return {"musica_db": _db(parte * escala), "tudo_db": _db(tudo * escala)}
+	return {
+		"musica_db": _db(volta * toda * escala),
+		"no_maximo_db": _db((volta + ERRO_VEZES * _do_meio(erros)) * toda * escala),
+		"tudo_db": _db(tudo * escala),
+	}
+
+
+## O valor do meio, contando cada um tantas vezes quanto diz o y dele.
+static func _do_meio(valores: Array[Vector2]) -> float:
+	var falta := 0.0
+	for v in valores:
+		falta += v.y * 0.5
+	valores.sort()
+	for v in valores:
+		falta -= v.y
+		if falta <= 0.0:
+			return v.x
+	return 0.0
 
 
 static func _db(energia: float) -> float:

@@ -27,6 +27,8 @@ func teste_quando_falta_medir(c: Conferidor) -> void:
 	var m := _microfone()
 	c.certo(m.falta_medir(), "nunca mediu")
 	m.opcoes.guardar_atraso(m.chave_do_atraso(), 0.08)
+	c.certo(m.falta_medir(), "mediu, mas nao diz se foi pelo fone ou pela caixa")
+	m.opcoes.guardar_usa_caixa(false)
 	c.certo(not m.falta_medir(), "ja mediu")
 	m.entrada.nome_saidas = PackedStringArray(["Default", "Caixa", "Fone novo"])
 	c.certo(m.falta_medir(), "ligou um fone novo")
