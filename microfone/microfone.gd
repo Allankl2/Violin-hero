@@ -220,13 +220,18 @@ func _abrir() -> void:
 
 func _abrir_ja() -> void:
 	_so_este_falha = false
+	var o_mesmo: bool = entrada.escolhido() == _em_uso
 	entrada.escolher(_em_uso)
-	if entrada.aberto():
+	if entrada.aberto() and o_mesmo:
+		# Ja esta aberto e ouvindo. Fechar para abrir de novo prenderia o jogo, se outro programa pegou
+		# ele, ou se tiraram a permissao. So joga fora o que chegou enquanto ninguem ouvia.
+		entrada.ler(entrada.disponiveis())
+	elif entrada.aberto():
 		# O Godot guarda o que ninguem leu, e com ele aberto o resto do anterior passaria por som
 		# deste: um mudo pareceria bom. Fechar e abrir joga fora.
 		entrada.esperar_a_troca(_em_uso)
 		entrada.desligar()
-	if entrada.ligar() != OK:
+	if not entrada.aberto() and entrada.ligar() != OK:
 		_nao_abriu()
 		return
 	if estado == Estado.NEGADO:

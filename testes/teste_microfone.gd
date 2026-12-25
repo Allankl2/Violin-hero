@@ -493,6 +493,43 @@ func teste_tomado_entre_as_telas(c: Conferidor) -> void:
 			antes.free()
 
 
+## O escolhido segue vivo no menu, mas nao abriria de novo. A tela nova ouve por ele, sem fechar. O que
+## chegou enquanto ninguem ouvia nao vira nota.
+func teste_vivo_mas_nao_abre_de_novo(c: Conferidor) -> void:
+	for causa in [Entrada.Causa.OCUPADO, Entrada.Causa.NAO_SEI, Entrada.Causa.SEM_PERMISSAO]:
+		for escolhido in ["USB", "Default"]:
+			var antes := _novo("vivo")
+			antes.entrada.prova = true
+			antes.opcoes.guardar_microfone(escolhido)
+			antes.ligar()
+			_abrir_e_ouvir(antes)
+			c.igual([antes.estado, antes.entrada.escolhido()], [Estado.OUVINDO, escolhido], "antes")
+			antes.desligar()
+			var m := _novo("vivo")
+			m.entrada = antes.entrada
+			m.opcoes.guardar_microfone(escolhido)
+			m.entrada.nao_reabrem = PackedStringArray([escolhido])
+			m.entrada.por_que = causa
+			var violino := Violino.new(44100.0, 0.2)
+			violino.nota(0.0, 0.2, 440.0)
+			m.entrada.fila.append_array(violino.som)
+			var notas := []
+			m.leu.connect(func(l: Dictionary): notas.append(l.nota))
+			m.aconteceu.connect(func(_e: Dictionary): notas.append("nota"))
+			m.ligar()
+			var texto := "%s, %s" % [escolhido, Entrada.Causa.keys()[causa]]
+			c.igual(m.entrada.disponiveis(), 0, texto + ": o som velho foi jogado fora")
+			m.entrada.passar(0.5, _barulho(0.5))
+			m._process(0.016)
+			c.igual([m.estado, m.preso()], [Estado.OUVINDO, false], texto + ": segue ouvindo")
+			c.certo(not notas.is_empty() and notas.all(func(n): return n is int and n < 0), texto + ": nenhuma nota do som velho")
+			m.experimentar("Webcam")
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], texto + ": e outro da lista abre")
+			_acabar(m)
+			antes.free()
+
+
 ## No Windows, o microfone bom segue aberto de uma tela para a outra: nada de provar de novo. O mudo
 ## fecha, porque a pessoa pode ter liberado a permissao. Fora do Windows, fecha sempre.
 func teste_fica_aberto_entre_as_telas(c: Conferidor) -> void:
