@@ -36,6 +36,7 @@ var _toque_em := -10.0  # ultimo toque ouvido na altura da nota da vez
 var _horas := PackedFloat32Array()  # fim do som da nota, depois da linha
 var _volumes := PackedFloat32Array()
 var _toque_firme := false  # o toque na nota repetida foi mesmo do arco
+var _ha_pouco := PackedVector2Array()  # (hora, volume) dos ultimos instantes desta nota
 
 
 ## musica: veja musica.gd
@@ -84,6 +85,7 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 	var passo := clampf(tempo - _antes, 0.0, 0.05)
 	_antes = tempo
 	avancar(tempo)
+	var subiu := _subiu(tempo, volume_db)
 	if _espera_a_volta() or tempo < _comeca[atual] - _antes_da_linha():
 		return
 	var cents := Notas.cents(hz, Notas.nota_para_hz(_midi[atual])) if hz > 0.0 else INF
@@ -91,6 +93,8 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 		cents = _sem_a_musica(cents)
 	if absf(cents) > Margens.NOTA_VIZINHA_CENTS:
 		return
+	if subiu:
+		_toque_firme = true
 	if _repete() and (tempo >= _comeca[atual] or _tem_toque()):
 		_guardar_volume(tempo, volume_db)
 	var resto := _so_o_resto()
@@ -185,6 +189,18 @@ func _guardar_volume(tempo: float, volume_db: float) -> void:
 		_volumes.remove_at(0)
 
 
+## O som subiu de repente, desde o menor volume de ha pouco. Uma arcada curta depois de uma pausa
+## sobe muito e logo cai: olhando so a queda, parecia a corda ressoando.
+func _subiu(tempo: float, volume_db: float) -> bool:
+	_ha_pouco.append(Vector2(tempo, volume_db))
+	while tempo - _ha_pouco[0].x > Margens.ARCADA_SOBE_S:
+		_ha_pouco.remove_at(0)
+	for antes in _ha_pouco:
+		if volume_db - antes.y >= Margens.ARCADA_SOBE_DB:
+			return true
+	return false
+
+
 ## O som so cai, como a corda que ressoa. Enquanto ha pouco som para medir, tambem diz que sim.
 func _so_cai() -> bool:
 	if _horas.size() < 3 or _horas[-1] - _horas[0] < Margens.RESTO_OLHA_MINIMO_S:
@@ -236,6 +252,7 @@ func _esquecer() -> void:
 	_horas.clear()
 	_volumes.clear()
 	_toque_firme = false
+	_ha_pouco.clear()
 
 
 func _mudar(estado: Estado) -> void:

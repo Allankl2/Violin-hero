@@ -232,14 +232,14 @@
   {
    "imagem": "anel_medir",
    "x": 1233,
-   "y": 797
+   "y": 796
   }
  ],
  "anel_susto": [
   {
    "imagem": "anel_susto",
-   "x": 355,
-   "y": 355
+   "x": 354,
+   "y": 354
   }
  ],
  "cartao_marcado": [
