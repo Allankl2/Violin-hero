@@ -25,9 +25,9 @@ VERIFICADOR=""
 while [[ "${1:-}" == --* ]]; do
 	[[ -n "${2:-}" ]] || parar "falta dizer o caminho depois de $1"
 	case "$1" in
-		--leia-me) [[ -s "$2" ]] || parar "nao achei o arquivo $2"; LEIA_ME="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" ;;
+		--leia-me) [[ -f "$2" && -s "$2" ]] || parar "nao achei o arquivo $2"; LEIA_ME="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" ;;
 		--verificador)
-			for peca in teste_do_microfone/teste_do_microfone.gd gancho.diff "$O_BAT"; do [[ -s "$2/$peca" ]] || parar "falta \"$peca\" em $2"; done
+			for peca in teste_do_microfone/teste_do_microfone.gd gancho.diff "$O_BAT"; do [[ -f "$2/$peca" && -s "$2/$peca" ]] || parar "falta \"$peca\" em $2"; done
 			VERIFICADOR="$(cd "$2" && pwd)" ;;
 		*) parar "nao conheco $1" ;;
 	esac
