@@ -71,4 +71,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
 - A medida do atraso aceita fone Bluetooth cujo atraso anda um pouco durante os bipes, e os bipes ficaram um pouco mais altos, para uma conversa por perto não atrapalhar.
 - Sem a permissão do microfone, antes ou no meio dos bipes, a medida do atraso para e mostra "Abrir a permissão", em vez de mandar aumentar o volume.
-- Avisos: com um aviso aberto, o mouse e as setas não mexem mais nos botões da tela de trás. No preparo do som, um clique no aviso podia trocar o fone pela caixa sem a pessoa ver.
+- Avisos: com um aviso aberto, o mouse, as setas e o Tab não mexem mais nos botões da tela de trás. No preparo do som, um clique no aviso podia trocar o fone pela caixa sem a pessoa ver.
