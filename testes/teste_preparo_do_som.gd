@@ -9,6 +9,8 @@ const Tela := preload("res://antes_da_musica/preparo_do_som.gd")
 const Medidor := preload("res://microfone/medidor_de_atraso.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const OpcoesDoSom := preload("res://microfone/opcoes_do_som.gd")
+const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.gd")
+const Menu := preload("res://menu/menu.gd")
 const Passo := Tela.Passo
 const ARQUIVO := "user://teste_preparo.cfg"
 
@@ -130,6 +132,23 @@ func na_arvore_medir_por_opcoes(c: Conferidor, raiz: Window) -> void:
 	tela._sessao.terminou.emit({"ok": true, "atraso_s": 0.05, "ouvidos": 6, "motivo": ""})
 	c.igual([fatos, m.opcoes.usa_caixa()], [["pronto"], false], "acaba nos bipes, ja com o fone")
 	_fechar(tela)
+
+
+## Opcoes abre a medida. Depois dela, ou de pular, volta para o mesmo botao. Esc leva ao menu.
+func na_arvore_ida_e_volta_de_opcoes(c: Conferidor, raiz: Window) -> void:
+	var jogo: Control = load("res://jogo/inicio.tscn").instantiate()
+	raiz.add_child(jogo)
+	jogo._abrir_opcoes(TelaDeOpcoes.Botao.ATRASO)
+	jogo._tela._trava.aberta_ha = 1.0
+	Teclado.tecla(raiz, KEY_ENTER)
+	c.certo(jogo._tela is Tela and jogo._tela.so_medir, "abre a medida")
+	jogo._tela.pronto.emit()
+	c.certo(jogo._tela is TelaDeOpcoes, "volta para Opcoes")
+	c.igual(jogo._tela._escolhas.escolhido(), TelaDeOpcoes.Botao.ATRASO, "no mesmo botao")
+	jogo._medir_o_atraso()
+	jogo._tela.saiu.emit()
+	c.certo(jogo._tela is Menu, "Esc: menu")
+	jogo.free()
 
 
 ## Sem microfone no meio dos bipes: para de medir e mostra o cartao. Voltou, comeca de novo.
