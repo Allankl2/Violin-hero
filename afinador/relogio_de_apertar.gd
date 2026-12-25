@@ -20,6 +20,7 @@ const CONFERE_S := 0.1
 const SALTO_CENTS := 50.0
 ## Desceu isto: a cravelha escorregou, e o avanco passa a contar dali.
 const ESCORREGOU_CENTS := 30.0
+const ESCORREGA_ATE_CENTS := Margens.AFINADOR_CONFIRMA_CENTS
 ## Depois deste silencio a pessoa pode ter girado sem tocar.
 const SILENCIO_S := 0.8
 const NO_TOM_S := 0.5
@@ -33,6 +34,11 @@ const ENTRE_TOQUES_S := 0.4
 const MESMO_LUGAR_CENTS := 10.0
 const OUTRO_LUGAR_CENTS := 20.0
 const GIROU_S := 1.0
+## Quem gira devagar anda bem mais que PARADA_CENTS_POR_S, contando so o tempo com som, depois de um
+## instante para ver a tela.
+const PARADA_S := 0.7
+const PARADA_CENTS_POR_S := 5.0
+const REAGE_S := 0.3
 const SOBE_SEGUIDOS := 4
 const SOBE_CENTS := 5.0
 
@@ -58,6 +64,7 @@ var _valores: Array[Vector2] = []  # (cents, _mandou_ha) dos ultimos toques
 var _mandou_ha := 0.0
 var _duas_cordas := false
 var _valor_antes := INF
+var _toque_antes := INF
 ## Bate com outra corda solta: pode ser so o arco encostando nela.
 var _toque_solto := false
 ## O som que o arco deixou: onde estava e de onde vinha. Voltando para perto dele, o avanco segue.
@@ -75,6 +82,7 @@ func recomecar() -> void:
 	_valores.clear()
 	_duas_cordas = false
 	_valor_antes = INF
+	_toque_antes = INF
 	_soltar()
 	_deixado = Vector2(INF, INF)
 
@@ -149,7 +157,8 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 
 
 ## Todo som, antes de a tela decidir o que diz. O toque so conta em ouvir(), se for desta corda.
-func tocou(tempo: float, cents: float, vale: float, solta: bool) -> void:
+## Verdadeiro uma vez, quando a cravelha escorregou.
+func tocou(tempo: float, cents: float, vale: float, solta: bool) -> bool:
 	if tempo - _tocou_em >= ENTRE_TOQUES_S:
 		if not _comparou and not _toque_solto and _toque_ha >= TOQUE_S:
 			# A tela dizia outra coisa. Nao conta como avanco, mas mostra que sao duas cordas.
@@ -162,9 +171,11 @@ func tocou(tempo: float, cents: float, vale: float, solta: bool) -> void:
 		_comparou = true
 	_tocou_em = tempo
 	_toque_solto = solta
-	if _toque_ha < TOQUE_S:
-		_toque.append(cents)
-		_toque_ha += vale
+	if _toque_ha >= TOQUE_S:
+		return false
+	_toque.append(cents)
+	_toque_ha += vale
+	return _toque_ha >= TOQUE_S and not solta and _escorregou(_valor_do_toque())
 
 
 func _comparar_o_toque() -> void:
@@ -182,6 +193,32 @@ func _comparar_o_toque() -> void:
 			_marco = _mais_perto
 
 
+## Dois toques seguidos bem abaixo de onde a corda ja esteve: a cravelha escorregou, e o avanco conta
+## dali. Mais abaixo que ESCORREGA_ATE_CENTS pode ser a corda do lado.
+func _escorregou(valor: float) -> bool:
+	var antes := _toque_antes
+	_toque_antes = valor
+	var caiu := minf(valor, antes)
+	if _duas_cordas or maxf(valor, antes) > _mais_perto - ESCORREGOU_CENTS or caiu < -ESCORREGA_ATE_CENTS or _estava_parada():
+		return false
+	_mais_perto = caiu
+	_marco = caiu
+	# Subindo de novo, ela passa pelos mesmos valores.
+	_valores.clear()
+	return true
+
+
+## Antes de cair, dois toques no mesmo lugar com a tela mandando girar entre eles: nao e a corda da
+## cravelha na mao, e o som mais baixo e o da outra.
+func _estava_parada() -> bool:
+	for i in _valores.size() - 1:
+		for j in range(i + 1, _valores.size() - 1):
+			var mandou_ha := _valores[j].y - _valores[i].y
+			if mandou_ha >= PARADA_S and absf(_valores[i].x - _valores[j].x) <= minf(MESMO_LUGAR_CENTS, PARADA_CENTS_POR_S * (mandou_ha - REAGE_S)):
+				return true
+	return false
+
+
 func _valor_do_toque() -> float:
 	var ordem := _toque.duplicate()
 	ordem.sort()
@@ -195,6 +232,8 @@ func _ver_se_sao_duas(valor: float) -> void:
 			saiu = true
 		elif saiu and absf(_valores[i].x - valor) <= MESMO_LUGAR_CENTS and _mandou_ha - _valores[i].y >= GIROU_S:
 			_duas_cordas = true
+	if _valores and _mandou_ha - _valores[-1].y < REAGE_S and absf(_valores[-1].x - valor) <= MESMO_LUGAR_CENTS:
+		return  # quase nada mandou girar desde o de antes: nao diz nada novo
 	_valores.append(Vector2(valor, _mandou_ha))
 	if _so_sobe():
 		_duas_cordas = false

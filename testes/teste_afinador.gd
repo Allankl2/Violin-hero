@@ -253,6 +253,23 @@ func teste_arco_nas_duas_e_a_cravelha_errada(c: Conferidor) -> void:
 	c.certo(passou <= 6, "passou de 1 semitom em %d de 15" % passou)
 
 
+## A La muito frouxa nao anda, porque a cravelha na mao e a da Re. Depois a pessoa toca so a Re, que ja
+## passou do tom dela: antes de mandar apertar, a tela pede para conferir.
+func teste_pulou_para_logo_acima_da_de_baixo(c: Conferidor) -> void:
+	for da_re in [63.2, 63.8]:
+		for arco in [[1.0, 0.7], [1.5, 0.5], [2.85, 0.15]]:
+			var a := Afinador.new()
+			a.escolher_corda(2)
+			var re: float = da_re
+			for k in 2600:
+				var t := k * 0.0116
+				var soa: bool = fmod(t, arco[0] + arco[1]) < arco[0]
+				a.ler(t, Notas.nota_para_hz((60.4 if t < 3.0 else re) + 0.03 * sin(t * 9.0)) if soa else 0.0)
+				if a.girar == Girar.SUBIR and t > 3.0:
+					re += 0.0058
+			c.certo(re < da_re + 0.6, "Re em %.1f, arco %s: subiu mais %.1f" % [da_re, arco, re - da_re])
+
+
 ## A mesma cena, com a cravelha certa: encostar na vizinha nao prende ninguem.
 func teste_encostar_na_vizinha_nao_prende(c: Conferidor) -> void:
 	for caso in [[66.0, 60.7], [66.0, 62.0], [66.0, 75.6], [62.2, 60.7], [62.2, 59.5], [62.2, 62.0]]:
@@ -422,6 +439,46 @@ func teste_toques_curtos_em_duas_cordas(c: Conferidor) -> void:
 		a.ler(t, Notas.nota_para_hz((re if vez % 5 > 2 else 64.7) + 0.03 * sin(t * 9.0)) if fmod(t, 1.8) < 0.8 else 0.0)
 	c.certo(re < 66.5, "a Re subiu %.1f" % (re - 62.0))
 	c.certo(not a.prontas[2], "e nada ficou Afinada")
+
+
+## Em toques curtos, a cravelha escorrega uma vez, 2 semitons ou mais, sem som. Quem volta a subir chega
+## ao tom sem "Parou".
+func teste_escorrega_em_toques_curtos(c: Conferidor) -> void:
+	for caiu in [2.0, 2.5, 3.0]:
+		for jeito in [[0.8, 1.0], [1.0, 1.5], [1.0, 2.0]]:
+			var a := Afinador.new()
+			a.escolher_corda(2)
+			var nota := 66.0
+			var escorregou := false
+			var parou := false
+			for k in 7000:
+				var t := k * 0.0116
+				var soa: bool = fmod(t, jeito[0] + jeito[1]) < jeito[0]
+				if a.girar == Girar.SUBIR:
+					nota += 0.5 * 0.0116
+				if not escorregou and nota > 67.5 and not soa:
+					escorregou = true
+					nota -= caiu
+				a.ler(t, Notas.nota_para_hz(nota + 0.04 * sin(t * 9.0)) if soa else 0.0)
+				parou = parou or a.estado == Estado.PAROU
+				if escorregou and nota > 68.4:
+					break
+			c.certo(escorregou and not parou and nota > 68.4, "caiu %.1f, %.1f s de som: parou %s em %.2f" % [caiu, jeito[0], parou, nota])
+
+
+## A La nao anda, porque a cravelha na mao e a da Re. Tocar a Re, mais embaixo, nao e escorregao: o
+## "Parou" vem na hora de sempre e fica.
+func teste_outra_corda_nao_e_escorregao(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var girou := 0.0
+	for k in 3400:
+		var t := k * 0.0116
+		if a.girar == Girar.SUBIR:
+			girou += 0.0116
+		var nota := 65.0 if t < 16.0 else 63.4
+		a.ler(t, Notas.nota_para_hz(nota + 0.03 * sin(t * 9.0)) if fmod(t, 1.8) < 0.8 else 0.0)
+	c.certo(girou <= 8.1, "girou %.1f s" % girou)
 
 
 ## Tocou outra corda por engano e depois a certa: nao fica perguntando.

@@ -96,6 +96,7 @@ const PAROU_S := 6.0
 ## ser de outra, e cada segundo a mais aperta ela. Provar e andar PROVA_CENTS no mesmo som.
 const PAROU_SEM_PROVA_S := 4.0
 const PAROU_CENTS := 10.0
+const ESCORREGOU_PROVA_S := 2.5
 const MEIO_S := 1.0
 const CONFERE_PAROU_S := 0.1
 const TOQUE_S := RelogioDeApertar.TOQUE_S
@@ -371,6 +372,9 @@ func _com_som(tempo: float, nota: float) -> void:
 			_deixar(antes)
 			_esquecer_a_corda()
 			_voltar_ao_deixado()
+			if cents > antes and corda > 0 and not _conferida and _acima_da_de_baixo() > 0.0 and _acima_da_de_baixo() <= PERTO_DA_DE_BAIXO_CENTS:
+				# Pulou para logo acima da de baixo: pode ser a de baixo, que alguem apertou.
+				_falta_conferir = true
 		elif soava and not girando and absf(cents - antes) > DIFERENTE_CENTS:
 			# Pulou sem girar: nao e a corda andando. A prova recomeca daqui, no mesmo relogio.
 			_de_agora.clear()
@@ -385,8 +389,11 @@ func _com_som(tempo: float, nota: float) -> void:
 	if _espera_o_som and absf(cents - _prova_de) > ESPERA_CENTS:
 		_provando = false
 	_espera_o_som = false
+	if _apertando.tocou(tempo, cents, _vale, _de_corda_solta(cents)) and _caminho and _caminho[0].y > -absf(cents) + PAROU_CENTS:
+		# O caminho recomeca de onde ela caiu, com menos tempo para provar que anda.
+		_esquecer_o_caminho()
+		_caminho.append(Vector2(ESCORREGOU_PROVA_S - PAROU_S, -absf(cents)))
 	_medir_o_meio(tempo)
-	_apertando.tocou(tempo, cents, _vale, _de_corda_solta(cents))
 	_perto_ha = _perto_ha + _vale if corda > 0 and cents < OUTRA_CENTS and _acima_da_de_baixo() > LONGE_DA_DE_BAIXO_CENTS else 0.0
 	if _perto_ha >= PERTO_FIRME_S:
 		_ja_soou_perto = true

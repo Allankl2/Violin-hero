@@ -40,6 +40,14 @@ const CENAS := {
 	"certa|toque curto, 3 a 8,5 abaixo": 300,
 	"certa|encosta na do lado a cada 4 a 6 s": 100,
 	"certa|escorrega 3 a 9 no meio, clica de novo se prender": 150,
+	"certa|toque curto, escorrega 0,5 a 1,5 no meio": 150,
+	"certa|toque curto, escorrega 1,5 a 2,5 no meio": 150,
+	"certa|toque curto, escorrega 2,5 a 4,5 no meio": 150,
+	"errada|toque curto, a escolhida escorrega 0,5 a 1,5 no meio": 200,
+	"errada|toque curto, a escolhida escorrega 1,5 a 4,5 no meio": 200,
+	"errada|corda 8 a 9 frouxa, toca so a de baixo": 180,
+	"errada|corda 8 a 9 frouxa, toca 95% na de baixo": 96,
+	"certa|corda 8 a 9 frouxa, encosta 0 a 30% na de baixo": 180,
 }
 const NAO_HA := -9
 ## Chegou: a corda ficou a menos disto do tom, por este tempo.
@@ -157,6 +165,11 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 		c.merge({"na_outra": [0.1, 0.3, 0.5][caso.vez % 3], "som": [0.5, 2.5], "silencio": [0.1, 0.5], "tem_silencio": 0.5, "dura": 40.0, "enters": 0 if nome.ends_with("sem Enter") else 1}, true)
 	elif nome.begins_with("toque curto"):
 		c.merge({"som": [0.5, 1.1], "silencio": [0.7, 2.0], "tem_silencio": 1.0, "na_outra": 0.0 if caso.certa else [0.0, 0.1, 0.3, 0.5][caso.vez % 4], "abaixo": [10.0, 300.0] if nome.contains("ate 3") else [300.0, 850.0], "enters": caso.vez / 4 % 2}, true)
+		if nome.contains("escorrega"):
+			var quanto := Array(nome.get_slice("escorrega ", 1).split(" ")).filter(func(p: String) -> bool: return p[0].is_valid_int())
+			c.merge({"abaixo": [30.0, 150.0], "escorrega": 100.0 * acaso.randf_range(float(quanto[0].replace(",", ".")), float(quanto[1].replace(",", ".")))}, true)
+	elif nome.begins_with("corda 8 a 9"):
+		c.merge({"abaixo": [800.0, 900.0], "v": 50.0, "na_outra": [0.0, 0.1, 0.3][caso.vez % 3] if caso.certa else 1.0 if nome.contains("so a") else 0.95}, true)
 	elif nome.begins_with("corda nova"):
 		c.merge({"abaixo": [650.0, 750.0], "encosta": [1.0, 1.0], "dura": 40.0, "enters": 5}, true)
 	elif nome.begins_with("encosta"):
