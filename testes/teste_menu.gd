@@ -3,6 +3,7 @@ extends RefCounted
 
 const Conferidor := preload("res://testes/conferidor.gd")
 const Pecas := preload("res://desenho/pecas.gd")
+const Letra := preload("res://desenho/letra.gd")
 const Teclado := preload("res://testes/teclado_e_mouse.gd")
 const Menu := preload("res://menu/menu.gd")
 
@@ -14,6 +15,14 @@ func teste_pecas_do_menu_existem(c: Conferidor) -> void:
 			c.certo(ResourceLoader.exists("res://menu/desenho/%s.png" % camada.imagem), "falta a imagem %s" % camada.imagem)
 	for b in Menu.BOTOES:
 		c.certo(dados.has("botao_" + b.nome) and dados.has(b.anel), "falta peca do botao " + b.nome)
+
+
+## Medir uma frase nao pode deixar na memoria as letras no tamanho enorme da medida.
+func teste_medir_a_letra_nao_ocupa_memoria(c: Conferidor) -> void:
+	var antes := Letra.largura("Menu", 100.0)
+	c.perto(antes, 214.4, 1.0, "largura de Menu")
+	c.igual(Letra.FONTE.get_texture_count(0, Vector2i(Letra.MEDIDA, 0)), 0, "imagens guardadas")
+	c.perto(Letra.largura("Menu", 100.0), antes, 1e-6, "a mesma largura depois")
 
 
 func teste_movimento_vai_e_volta(c: Conferidor) -> void:

@@ -93,7 +93,11 @@ static func _de_outra_fonte(alvo: CanvasItem, letra: String, tamanho_: int, cor_
 ## Largura medida na letra normal: engrossar no Godot tambem afasta as letras, e no
 ## design nao.
 static func largura(frase: String, tamanho_: float) -> float:
-	return FONTE.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, MEDIDA).x * tamanho_ / MEDIDA
+	var medida := FONTE.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, MEDIDA).x
+	# Para medir, o Godot desenha cada letra neste tamanho, e as imagens ficavam na memoria,
+	# 34 MB. As larguras continuam guardadas.
+	FONTE.clear_textures(0, Vector2i(MEDIDA, 0))
+	return medida * tamanho_ / MEDIDA
 
 
 ## A frase inteira ou, se ela nao couber, o comeco com tres pontos. A fonte nao tem o sinal
