@@ -381,7 +381,7 @@ func na_arvore_aparelho_sai_no_silencio_total(c: Conferidor, raiz: Window) -> vo
 ## Microfone que corta todo o som fraco: o erro que perde veio no meio da nota, e a pessoa aperta Esc
 ## antes de o jogo saber por que calou. A pausa nao apaga esse erro.
 func na_arvore_esc_no_silencio_nao_foge_da_derrota(c: Conferidor, raiz: Window) -> void:
-	for caso in ["continua ja", "espera", "tocou na pausa", "permissao", "permissao que voltou"]:
+	for caso in ["continua ja", "espera", "tocou na pausa", "permissao", "permissao que voltou", "esc quando ja sabe"]:
 		var tela := _no_meio(raiz, 6.5)
 		tela.placar.usou_a_chance = true
 		tela.placar.plateia = 1
@@ -390,6 +390,11 @@ func na_arvore_esc_no_silencio_nao_foge_da_derrota(c: Conferidor, raiz: Window) 
 		tela._na_tela = tela._relogio.segundo(Tela._agora())
 		tela._julgou(6, Estado.ERROU)
 		c.igual([tela.placar.perdeu(), tela.ja_perdeu], [true, false], "%s: a derrota espera" % caso)
+		if caso == "esc quando ja sabe":
+			# O microfone acabou de virar mudo, e o Esc entra antes de a derrota ser conferida.
+			_calar(tela, 2.1)
+			tela.microfone.estado = Liga.MUDO
+			tela.microfone.estado_mudou.emit(Liga.MUDO)
 		tela._pausar_e_perguntar()
 		if caso == "tocou na pausa":
 			_calar(tela, 0.0)

@@ -342,7 +342,7 @@ func na_arvore_guarda_a_forca_ao_acabar(c: Conferidor, raiz: Window) -> void:
 		if quanto == 100:
 			c.certo(is_nan(forca), "pouco som")
 		else:
-			c.perto(forca, -25.0, 1.0, "o volume do meio")
+			c.perto(forca, -22.0, 1.0, "quase o mais forte")
 		_fechar(tela)
 
 

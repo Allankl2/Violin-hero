@@ -95,6 +95,8 @@ const FOLGA_DA_BATIDA_S := Vector2(0.02, 0.05)
 const ANTES_DA_CONTAGEM_S := 0.1
 ## So violino, por este tempo ao todo, para guardar a forca dele.
 const OUVIU_BASTANTE_S := 2.0
+## A forca guardada e o volume que esta parte do som nao passa.
+const FORCA_DO_VIOLINO := 0.8
 ## Uma nota firme por este tempo, com o aviso na tela, e o violino. Fala muda de nota antes.
 const NOTA_FIRME_S := 1.0
 ## O violino soa mais alto que a musica no microfone, contando o quanto ela sobe e desce.
@@ -491,8 +493,9 @@ func _seguir_o_aviso(delta: float) -> void:
 func _guardar_a_forca_do_violino() -> void:
 	if _volumes_do_violino.size() * Microfone.ENTRE_LEITURAS_S < OUVIU_BASTANTE_S:
 		return
+	# Com arcadas curtas, a maior parte e a corda ressoando, mais fraca que o arco: vale quase o topo.
 	_volumes_do_violino.sort()
-	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), _volumes_do_violino[_volumes_do_violino.size() / 2])
+	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), _volumes_do_violino[int(_volumes_do_violino.size() * FORCA_DO_VIOLINO)])
 
 
 func _dizer_o_motivo() -> void:
@@ -565,7 +568,7 @@ func _mudou_o_microfone(_novo: Microfone.Estado) -> void:
 
 
 func _pausar_e_perguntar() -> void:
-	_derrota_na_pausa = placar.perdeu() and _calou() and not _surdo() and not _relogio.pausado
+	_derrota_na_pausa = placar.perdeu() and not _surdo() and not _falta_microfone() and not _relogio.pausado
 	_calado_desde = _relogio.segundo(microfone.ultimo_som_vivo() - _atraso()) if _calou() and not _relogio.pausado else INF
 	if _volta.visible:
 		# Parou de novo na contagem: a volta segue sendo na mesma nota.
