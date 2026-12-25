@@ -14,10 +14,11 @@ enum Causa { NAO_SEI, SEM_PERMISSAO, OCUPADO }
 
 ## Onde o Windows guarda as chaves de Privacidade e seguranca, Microfone. Basta uma negada.
 const PERMISSOES := "\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
-## Outro programa abriu o microfone so para ele (AUDCLNT_E_DEVICE_IN_USE).
-const ERRO_OCUPADO := "0x8889000a"
+## Outro programa abriu o microfone so para ele (AUDCLNT_E_DEVICE_IN_USE). O Godot escreve o codigo
+## com sinal, "0xffffffff8889000a": procura so o fim.
+const ERRO_OCUPADO := "8889000a"
 ## E_ACCESSDENIED.
-const ERRO_SEM_PERMISSAO := "0x80070005"
+const ERRO_SEM_PERMISSAO := "80070005"
 
 ## Tempo para o outro processo abrir e responder.
 const PROVA_NO_MAXIMO_MS := 20_000
@@ -84,15 +85,21 @@ func ligar() -> Error:
 	OS.add_logger(ouvido)
 	var deu := AudioServer.set_input_device_active(true)
 	OS.remove_logger(ouvido)
-	_erro = ouvido.texto.to_lower()
+	_erro = ouvido.texto
 	return deu
 
 
 ## Por que o microfone nao abriu, ou por que so manda silencio, ate onde da para saber.
 func causa() -> Causa:
-	if ERRO_SEM_PERMISSAO in _erro or _proibido():
+	var do_erro := causa_do_erro(_erro)
+	return Causa.SEM_PERMISSAO if do_erro != Causa.SEM_PERMISSAO and _proibido() else do_erro
+
+
+static func causa_do_erro(texto: String) -> Causa:
+	texto = texto.to_lower()
+	if ERRO_SEM_PERMISSAO in texto:
 		return Causa.SEM_PERMISSAO
-	return Causa.OCUPADO if ERRO_OCUPADO in _erro else Causa.NAO_SEI
+	return Causa.OCUPADO if ERRO_OCUPADO in texto else Causa.NAO_SEI
 
 
 func _proibido() -> bool:
