@@ -58,6 +58,8 @@ func na_arvore_clique_sobrevive_a_tela(c: Conferidor, raiz: Window) -> void:
 	c.igual(cliques.size(), 1, "um clique, fora da tela")
 	cliques[0].finished.emit()
 	c.certo(cliques[0].is_queued_for_deletion(), "some no fim")
+	# Na fila, so sairia no fim do quadro: ate la, o Tab dos outros testes acharia os botoes dele.
+	menu.free()
 
 
 func _anel(menu: Menu) -> int:
