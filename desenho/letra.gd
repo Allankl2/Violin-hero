@@ -33,6 +33,11 @@ var cor_do_contorno := Color.BLACK
 var lado := Lado.ESQUERDA
 
 static var _fonte: FontVariation
+## Largura de cada letra e de cada par de letras vizinhas, no tamanho MEDIDA.
+static var _larguras := {}
+static var _vai_limpar := false
+## Medir de uma linha de execucao e limpar de outra derruba o Godot.
+static var _trava := Mutex.new()
 
 
 static func criar(onde: Vector2, tamanho_: float, cor_: Color, lado_ := Lado.ESQUERDA) -> Node2D:
@@ -93,11 +98,42 @@ static func _de_outra_fonte(alvo: CanvasItem, letra: String, tamanho_: int, cor_
 ## Largura medida na letra normal: engrossar no Godot tambem afasta as letras, e no
 ## design nao.
 static func largura(frase: String, tamanho_: float) -> float:
-	var medida := FONTE.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, MEDIDA).x
-	# Para medir, o Godot desenha cada letra neste tamanho, e as imagens ficavam na memoria,
-	# 34 MB. As larguras continuam guardadas.
-	FONTE.clear_textures(0, Vector2i(MEDIDA, 0))
-	return medida * tamanho_ / MEDIDA
+	if frase.length() < 2:
+		return _medir(frase) * tamanho_ / MEDIDA
+	# Duas letras vizinhas podem ficar mais juntas: conta os pares, e tira as letras contadas em dois.
+	var soma := 0.0
+	for i in frase.length() - 1:
+		soma += _medir(frase.substr(i, 2)) - (_medir(frase[i]) if i > 0 else 0.0)
+	return soma * tamanho_ / MEDIDA
+
+
+## Deixa medidos todos os pares de algarismos, para o placar nao medir no meio da musica.
+static func decorar_os_numeros() -> void:
+	for a in 10:
+		for b in 10:
+			_medir(str(a))
+			_medir("%d%d" % [a, b])
+
+
+## Para medir, o Godot desenha cada letra neste tamanho, meio milissegundo cada, e guarda as imagens:
+## 34 MB no jogo inteiro. Aqui fica so a largura, e as imagens saem de uma vez no fim do quadro.
+static func _medir(pedaco: String) -> float:
+	_trava.lock()
+	if not _larguras.has(pedaco):
+		_larguras[pedaco] = FONTE.get_string_size(pedaco, HORIZONTAL_ALIGNMENT_LEFT, -1, MEDIDA).x
+		if not _vai_limpar:
+			_vai_limpar = true
+			_limpar.call_deferred()
+	var medida: float = _larguras[pedaco]
+	_trava.unlock()
+	return medida
+
+
+static func _limpar() -> void:
+	_trava.lock()
+	_vai_limpar = false
+	FONTE.remove_size_cache(0, Vector2i(MEDIDA, 0))
+	_trava.unlock()
 
 
 ## A frase inteira ou, se ela nao couber, o comeco com tres pontos. A fonte nao tem o sinal

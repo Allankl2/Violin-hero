@@ -18,11 +18,28 @@ func teste_pecas_do_menu_existem(c: Conferidor) -> void:
 
 
 ## Medir uma frase nao pode deixar na memoria as letras no tamanho enorme da medida.
-func teste_medir_a_letra_nao_ocupa_memoria(c: Conferidor) -> void:
+func na_arvore_medir_a_letra_nao_ocupa_memoria(c: Conferidor, _raiz: Window) -> void:
 	var antes := Letra.largura("Menu", 100.0)
 	c.perto(antes, 214.4, 1.0, "largura de Menu")
-	c.igual(Letra.FONTE.get_texture_count(0, Vector2i(Letra.MEDIDA, 0)), 0, "imagens guardadas")
+	Letra._limpar()
+	c.igual(Letra.FONTE.get_size_cache_list(0).has(Vector2i(Letra.MEDIDA, 0)), false, "imagens guardadas")
 	c.perto(Letra.largura("Menu", 100.0), antes, 1e-6, "a mesma largura depois")
+	c.igual(Letra.FONTE.get_size_cache_list(0).has(Vector2i(Letra.MEDIDA, 0)), false, "medir de novo nao desenha de novo")
+
+
+func na_arvore_placar_nao_mede_na_musica(c: Conferidor, _raiz: Window) -> void:
+	Letra.decorar_os_numeros()
+	Letra._limpar()
+	Letra.largura("12345678900", 100.0)
+	c.igual(Letra.FONTE.get_size_cache_list(0).has(Vector2i(Letra.MEDIDA, 0)), false, "numero novo nao desenha nada")
+
+
+## Medida pelos pares de letras, a frase da a mesma largura que medida inteira.
+func na_arvore_largura_igual_a_da_frase_inteira(c: Conferidor, _raiz: Window) -> void:
+	for frase in ["", "M", "Antes da primeira música", "AVATAR Ty Wo LT", "ffi fl", "5.550 pontos", "Câmera João - Áudio"]:
+		var inteira: float = Letra.FONTE.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, Letra.MEDIDA).x
+		c.perto(Letra.largura(frase, Letra.MEDIDA), inteira, 0.01, "largura de '%s'" % frase)
+	Letra._limpar()
 
 
 func teste_movimento_vai_e_volta(c: Conferidor) -> void:

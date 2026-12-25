@@ -156,6 +156,7 @@ static func _letra(x: float, y: float, tamanho: float) -> Node2D:
 
 
 func _ready() -> void:
+	Letra.decorar_os_numeros()
 	if musica == null:
 		musica = Musica.abrir(pasta_da_musica)
 	if musica.desce_ao_sol():
