@@ -530,6 +530,58 @@ func teste_vivo_mas_nao_abre_de_novo(c: Conferidor) -> void:
 			antes.free()
 
 
+## Outro programa pegou o microfone no menu, e ele segue aberto, so com silencio. O jogo ve em outro
+## processo se ele ainda abre: se nao, diz o motivo; se abre, e um mudo, e o som dele nao para.
+func teste_aproveitado_que_so_manda_silencio(c: Conferidor) -> void:
+	for escolhido in ["USB", "Default"]:
+		for caso in [
+			["abre", [], Entrada.Causa.NAO_SEI, Estado.MUDO, Microfone.Motivo.OUTRO],
+			["ocupado", [escolhido], Entrada.Causa.OCUPADO, Estado.DESCONECTADO, Microfone.Motivo.ESTE_OCUPADO],
+			["nao abre", [escolhido], Entrada.Causa.NAO_SEI, Estado.DESCONECTADO, Microfone.Motivo.ESTE_NAO_ABRIU],
+			["e tambem o padrao", ["USB", "Default"], Entrada.Causa.OCUPADO, Estado.NEGADO, Microfone.Motivo.OCUPADO],
+			["voltou a tempo", [escolhido], Entrada.Causa.OCUPADO, Estado.OUVINDO, Microfone.Motivo.OUTRO],
+		]:
+			var texto := "%s, %s" % [escolhido, caso[0]]
+			var antes := _novo("silencio")
+			antes.entrada.prova = true
+			antes.opcoes.guardar_microfone(escolhido)
+			antes.ligar()
+			_abrir_e_ouvir(antes)
+			antes.desligar()
+			var m := _novo("silencio")
+			m.entrada = antes.entrada
+			m.opcoes.guardar_microfone(escolhido)
+			m.entrada.nao_reabrem = PackedStringArray(caso[1])
+			m.entrada.por_que = caso[2]
+			var provas: int = m.entrada.provados.size()
+			var ligou: int = m.entrada.vezes_que_ligou
+			m.ligar()
+			m.entrada.passar(0.4, _barulho(0.4, 0.0))
+			m._process(0.016)
+			c.igual([m.estado, m._provando], [Estado.LIGANDO, false], texto + ": ainda cedo")
+			m.entrada.passar(0.2, _barulho(0.2, 0.0))
+			m._vigiar()
+			c.igual([m._provando, m.entrada.provados.size()], [true, provas + 1], texto + ": ve se ainda abre")
+			m.entrada.passar(0.1, _barulho(0.1, 0.001 if caso[0] == "voltou a tempo" else 0.0))
+			m._process(0.016)
+			m._process(0.016)
+			if caso[3] == Estado.MUDO:
+				m.entrada.passar(1.5, _barulho(1.5, 0.0))
+				m._process(0.016)
+			var espera: Array = [caso[3], caso[4]]
+			if escolhido == "Default" and caso[3] == Estado.DESCONECTADO:
+				espera = [Estado.NEGADO, Microfone.Motivo.OCUPADO if caso[2] == Entrada.Causa.OCUPADO else Microfone.Motivo.NAO_ABRIU]
+			c.igual([m.estado, m.motivo()], espera, texto)
+			if caso[3] in [Estado.MUDO, Estado.OUVINDO]:
+				c.igual([m.entrada.vezes_que_ligou, m.entrada.provados.size()], [ligou, provas + 1], texto + ": nao fechou, e nao prova outra vez")
+			m.entrada.nao_reabrem = PackedStringArray()
+			m._process(Microfone.TENTA_DE_NOVO_S)
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, escolhido], texto + ": o programa largou, e volta sozinho")
+			_acabar(m)
+			antes.free()
+
+
 ## No Windows, o microfone bom segue aberto de uma tela para a outra: nada de provar de novo. O mudo
 ## fecha, porque a pessoa pode ter liberado a permissao. Fora do Windows, fecha sempre.
 func teste_fica_aberto_entre_as_telas(c: Conferidor) -> void:
