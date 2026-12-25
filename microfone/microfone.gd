@@ -400,6 +400,9 @@ func _vigiar() -> void:
 		entrada.escolher(_em_uso)
 	var espera := LIGA_S if chegou <= _ligou_us else PAROU_S
 	if agora - chegou > espera * 1e6:
+		# Parou de repente: tenta abrir ja, que e quando o Windows diz por que.
+		if chegou > _ligou_us and estado != Estado.DESCONECTADO:
+			_desde_a_tentativa = TENTA_DE_NOVO_S
 		_mudar(Estado.DESCONECTADO)
 	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
 		if estado != Estado.MUDO:

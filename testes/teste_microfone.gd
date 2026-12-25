@@ -240,10 +240,32 @@ func teste_tenta_abrir_de_novo(c: Conferidor) -> void:
 	var mudou := [0]
 	m.estado_mudou.connect(func(_e: Estado): mudou[0] += 1)
 	m._process(Microfone.TENTA_DE_NOVO_S)
-	c.igual([m.entrada.vezes_que_ligou, mudou[0]], [4, 0], "abre de novo sem piscar o aviso")
+	c.igual([m.entrada.vezes_que_ligou, mudou[0]], [5, 0], "uma vez na hora e outra depois, sem piscar o aviso")
 	m.entrada.passar(0.1, _barulho(0.1))
 	m._process(0.016)
 	c.igual(m.estado, Estado.OUVINDO, "o som voltou")
+	_acabar(m)
+
+
+## O motivo so aparece ao tentar abrir: quando o som para no meio da musica, tenta logo, e uma vez.
+func teste_para_no_meio_e_diz_o_motivo(c: Conferidor) -> void:
+	var m := _novo("motivo_ja")
+	m.ligar()
+	m.entrada.passar(0.1, _barulho(0.1))
+	m._process(0.016)
+	m.entrada.deixa_ligar = false
+	m.entrada.por_que = Entrada.Causa.OCUPADO
+	m.entrada.passar(1.2)
+	m._process(0.016)
+	c.igual([m.estado, m.motivo(), m.entrada.vezes_que_ligou], [Estado.NEGADO, Microfone.Motivo.OCUPADO, 2], "diz ocupado na hora")
+	m._process(1.0)
+	c.igual(m.entrada.vezes_que_ligou, 2, "e depois espera a hora de sempre")
+	m.entrada.deixa_ligar = true
+	m._process(Microfone.TENTA_DE_NOVO_S)
+	m.entrada.passar(Microfone.LIGA_S + 0.1)
+	for i in 5:
+		m._process(0.1)
+	c.igual([m.estado, m.entrada.vezes_que_ligou], [Estado.DESCONECTADO, 3], "abriu e nao mandou nada: nao fica tentando sem parar")
 	_acabar(m)
 
 
@@ -456,6 +478,15 @@ func teste_padrao_quebra_depois(c: Conferidor) -> void:
 		c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, nome], nome)
 		m.entrada.nao_abrem = PackedStringArray(["Default"])
 	_acabar(m)
+
+
+## O texto do Godot 4.7.2 no Windows: o codigo sai com sinal, e ganha oito letras "f".
+func teste_motivo_no_erro_do_godot(c: Conferidor) -> void:
+	const TEXTO := "Condition \"hr != ((HRESULT)0L)\" is true. Returning: ERR_CANT_OPEN WASAPI: Initialize failed with error 0x%s."
+	for caso in [["ffffffff8889000a", Entrada.Causa.OCUPADO], ["FFFFFFFF8889000A", Entrada.Causa.OCUPADO], ["8889000a", Entrada.Causa.OCUPADO],
+			["ffffffff80070005", Entrada.Causa.SEM_PERMISSAO], ["ffffffff88890004", Entrada.Causa.NAO_SEI]]:
+		c.igual(Entrada.causa_do_erro(TEXTO % caso[0]), caso[1], caso[0])
+	c.igual(Entrada.causa_do_erro(""), Entrada.Causa.NAO_SEI, "sem erro nenhum")
 
 
 func teste_permissao_do_windows(c: Conferidor) -> void:

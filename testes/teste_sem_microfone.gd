@@ -129,6 +129,15 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			aviso._process(0.2)
 			apertar.call()
 			c.igual(pediu, [], "sobra da tela de antes")
+			# Fica um tempo sem botao. Quando ele entra no lugar do Menu, a trava comeca de novo.
+			tela.microfone.causa = Causa.OCUPADO
+			tela._process(0.016)
+			aviso._process(5.0)
+			tela.microfone.causa = Causa.SEM_PERMISSAO if motivo == Motivo.SEM_PERMISSAO else Causa.NAO_SEI
+			tela._process(0.016)
+			aviso._process(0.2)
+			apertar.call()
+			c.igual(pediu, [], "o botao acabou de entrar no lugar do Menu")
 			aviso._process(0.2)
 			apertar.call()
 			c.igual(pediu, [motivo], "abre a pagina")
