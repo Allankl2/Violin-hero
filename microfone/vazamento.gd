@@ -55,6 +55,8 @@ var _ate_a_batida := 0.0
 var _zeros := PackedFloat64Array()
 var _baixas := 0
 var _nao_sei := 0
+## A hora em que o jogo parou de tocar a musica, ou a ultima batida.
+var _calou_em := 0.0
 
 
 func _ready() -> void:
@@ -93,19 +95,49 @@ func seguir(agora: float, comecou_em: float) -> void:
 		return
 	if _conta:
 		if not _conta.is_alive():
-			var r: Dictionary = _conta.wait_to_finish()
-			_conta = null
-			_medindo = false
-			mediu.emit(r.musica_db, r.no_maximo_db)
+			_entregar_a_conta()
 	elif agora > comecou_em + _trecho.y + FOLGA_S:
 		var gravado := microfone.som_ate_agora()
 		microfone.guardar_som(0.0)
 		_medindo = _contar(gravado, comecou_em, _trecho, _trecho)
 
 
+## A musica parou no meio do trecho: vale o que ja entrou, se der. Mesmos tempos de seguir.
+func parou(comecou_em: float) -> void:
+	if not _medindo or _conta:
+		return
+	var gravado := microfone.som_ate_agora()
+	microfone.guardar_som(0.0)
+	if gravado.is_empty():
+		_medindo = false
+		return
+	var ate: float = gravado.hora + gravado.amostras.size() / gravado.taxa - comecou_em
+	var ouvido := Vector2(_trecho.x, minf(_trecho.y, ate))
+	_medindo = ouvido.y - ouvido.x >= MINIMO_S and _contar(gravado, comecou_em, ouvido, _trecho)
+
+
+## A medida do que entrou antes de a musica parar, agora.
+func entregar() -> void:
+	if _medindo and _conta:
+		_entregar_a_conta()
+
+
+func _entregar_a_conta() -> void:
+	var r: Dictionary = _conta.wait_to_finish()
+	_conta = null
+	_medindo = false
+	mediu.emit(r.musica_db, r.no_maximo_db)
+
+
+## Nada do que o jogo tocou chega mais ao microfone nesta hora.
+func calado(hora: float, atraso: float) -> bool:
+	return not _tocador.playing and hora > _calou_em + atraso + FOLGA_S
+
+
 ## Com a musica parada, toca uma batida da contagem de vez em quando, ate a musica baixar.
-func esperar_baixar(trecho: Vector2, batida: Vector2) -> void:
+func esperar_baixar(trecho: Vector2, batida: Vector2, agora: float) -> void:
 	parar()
+	_calou_em = agora
 	_trecho = trecho
 	_batida = batida
 	_esperando = true
@@ -135,6 +167,7 @@ func esperar(delta: float, agora: float, atraso: float) -> void:
 			_zeros.append(agora - onde - AudioServer.get_time_since_last_mix())
 		if onde > _batida.y:
 			_tocador.stop()
+			_calou_em = agora
 	elif not _zeros.is_empty():
 		_zeros.sort()
 		var zero := _zeros[_zeros.size() / 2] + atraso

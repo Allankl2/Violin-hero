@@ -195,6 +195,60 @@ func na_arvore_a_musica_entra_no_microfone(c: Conferidor, raiz: Window) -> void:
 	Tela._avisos_de_vazar = 0
 
 
+## A forca guardada no preparo saiu fraca demais, e o aviso apareceu a toa. Uma nota firme, com o
+## jogo calado, corrige a forca, e a musica segue. Fala, nota mais fraca e a propria batida nao.
+func na_arvore_nota_firme_corrige_a_forca(c: Conferidor, raiz: Window) -> void:
+	for caso in [
+		["violino firme", [69], -25.0, -58.0, true, -25.0],
+		["fala, que muda de nota", [57, 60, 58, 62], -20.0, -58.0, true, -51.0],
+		["nota mais fraca que a guardada", [69], -55.0, -58.0, true, -51.0],
+		["com a batida tocando", [69], -25.0, -58.0, false, -51.0],
+		["musica alta de verdade", [69], -25.0, -31.0, true, -25.0],
+	]:
+		Tela._avisos_de_vazar = 0
+		var tela := _abrir(raiz)
+		var opcoes: OpcoesDoSom = tela.microfone.opcoes
+		var nome: String = tela.microfone.nome_atual()
+		opcoes.guardar_forca_do_violino(nome, -51.0)
+		tela.comecar()
+		_por_no_tempo(tela, -3.6)
+		tela._mediu_a_musica(caso[3], caso[3])
+		c.certo(tela._aviso_de_som.visible, caso[0] + ": o aviso aparece")
+		tela._vazamento._calou_em = Tela._agora() - (10.0 if caso[4] else 0.0)
+		for i in 120:
+			_soa(tela, caso[1][i / 10 % caso[1].size()], caso[2])
+			tela.microfone.leitura.hora += i * 1e-4
+			tela._leu(tela.microfone.leitura)
+		c.perto(opcoes.forca_do_violino(nome), caso[5], 0.01, caso[0] + ": a forca guardada")
+		c.igual(tela._aviso_de_som.visible, caso[0] != "violino firme", caso[0] + ": segue no aviso")
+		_fechar(tela)
+	Tela._avisos_de_vazar = 0
+
+
+## Pausar na introducao nao joga fora o que ja se ouviu da musica.
+func na_arvore_pausar_na_introducao_ainda_mede(c: Conferidor, raiz: Window) -> void:
+	for caso in [["alta", 0.5, 2.5, true], ["baixa", 0.01, 2.5, false], ["parou cedo demais", 0.5, 0.6, false]]:
+		Tela._avisos_de_vazar = 0
+		var tela := _abrir(raiz)
+		tela.microfone.opcoes.guardar_forca_do_violino(tela.microfone.nome_atual(), -20.0)
+		tela.comecar()
+		var de: float = tela._introducao().x
+		_por_no_tempo(tela, (de + caso[2] - tela.musica.comeco_s) / tela.musica.batida_s())
+		var ouvido := Vazamento.da_musica(tela.musica.som, Vector2(de, de + caso[2]))
+		for i in ouvido.size():
+			ouvido[i] *= caso[1]
+		tela.microfone._taxa = Vazamento.TAXA
+		tela.microfone._guardado = ouvido
+		tela.microfone._hora_do_guardado = Tela._agora() - caso[2] + tela._atraso()
+		tela._na_tela = tela._relogio.segundo(Tela._agora())
+		tela._pausar_e_perguntar()
+		c.igual([tela._pausa.visible, tela._aviso_de_som.visible], [true, false], caso[0] + ": na pausa, so a pausa")
+		tela._continuar_da_pausa()
+		c.igual([tela._pausa.visible, tela._aviso_de_som.visible, tela._volta.visible], [false, caso[3], not caso[3]], caso[0] + ": ao continuar")
+		_fechar(tela)
+	Tela._avisos_de_vazar = 0
+
+
 func na_arvore_musica_baixa_nao_avisa(c: Conferidor, raiz: Window) -> void:
 	Tela._avisos_de_vazar = 1
 	for caso in [[-20.0, -32.2, 0], [NAN, -5.0, 0]]:

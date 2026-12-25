@@ -95,6 +95,8 @@ const FOLGA_DA_BATIDA_S := Vector2(0.02, 0.05)
 const ANTES_DA_CONTAGEM_S := 0.1
 ## So violino, por este tempo ao todo, para guardar a forca dele.
 const OUVIU_BASTANTE_S := 2.0
+## Uma nota firme por este tempo, com o aviso na tela, e o violino. Fala muda de nota antes.
+const NOTA_FIRME_S := 1.0
 ## O violino soa mais alto que a musica no microfone, contando o quanto ela sobe e desce.
 const ACIMA_DA_MUSICA_DB := 6.0
 const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
@@ -170,6 +172,10 @@ var _ouviu_o_violino := false
 var _nao_ouviu_nada := false
 var _tocando_ha := 0.0
 var _volumes_do_violino := PackedFloat32Array()
+## A musica que a introducao mediu, e a nota que soa com o aviso na tela.
+var _mediu_db := Vazamento.CALADO_DB
+var _nota_firme := -1
+var _volumes_da_firme := PackedFloat32Array()
 ## Como estava tudo antes de cada nota julgada, para desfazer as que a parada estragou.
 var _antes_da_nota := {}
 
@@ -270,7 +276,8 @@ func _comecar_ja() -> void:
 ## Congela a musica, a partitura e o julgamento.
 func pausar() -> void:
 	if _comecou and not _fim:
-		_vazamento.parar()
+		if not _relogio.pausado:
+			_vazamento.parou(_agora() - _relogio.segundo(_agora()) + _atraso())
 		_relogio.pausar(_agora())
 		_som.stream_paused = true
 
@@ -384,12 +391,13 @@ func _introducao() -> Vector2:
 ## A musica entra no microfone. Com violino nenhum guardado, nao ha com o que comparar.
 func _mediu_a_musica(musica_db: float, no_maximo_db: float) -> void:
 	_musica_db = no_maximo_db
+	_mediu_db = musica_db
 	# Ate aqui, a propria musica podia passar por violino.
 	_ouviu_o_violino = false
 	var violino_db: float = microfone.opcoes.forca_do_violino(microfone.nome_atual())
 	if is_nan(violino_db):
 		return
-	_vazamento.limite_db = violino_db + linear_to_db(Margens.MUSICA_NO_MICROFONE_ATE)
+	_vazamento.limite_db = _limite_de(violino_db)
 	# Sem saber direito, nao avisa, e o violino de sempre continua contando como violino.
 	_musica_db = minf(_musica_db, maxf(musica_db, _vazamento.limite_db))
 	if musica_db <= _vazamento.limite_db:
@@ -401,7 +409,36 @@ func _mediu_a_musica(musica_db: float, no_maximo_db: float) -> void:
 		_aviso_de_som.mostrar(AvisoDeSom.Qual.BAIXE_A_CAIXA if microfone.opcoes.usa_caixa() else AvisoDeSom.Qual.CADE_O_FONE)
 		var b := musica.batida_s()
 		var batida := Vector2(musica.comeco_s - 2.0 * b - FOLGA_DA_BATIDA_S.x, musica.comeco_s - b - FOLGA_DA_BATIDA_S.y)
-		_vazamento.esperar_baixar(_introducao(), batida)
+		_nota_firme = -1
+		_vazamento.esperar_baixar(_introducao(), batida, _agora())
+
+
+func _limite_de(violino_db: float) -> float:
+	return violino_db + linear_to_db(Margens.MUSICA_NO_MICROFONE_ATE)
+
+
+## Quem encostou o arco de leve na corda La do preparo ficou com a forca fraca demais guardada, e
+## o aviso aparece a toa. Tocou mais forte agora, com o jogo calado: vale esta.
+func _ouvir_a_forca(leitura: Dictionary) -> void:
+	if not (leitura.tocando and leitura.nota >= 0 and _vazamento.calado(leitura.hora, _atraso())):
+		return
+	if leitura.nota != _nota_firme:
+		_nota_firme = leitura.nota
+		_volumes_da_firme.clear()
+	_volumes_da_firme.append(leitura.volume_db)
+	if _volumes_da_firme.size() * Microfone.ENTRE_LEITURAS_S < NOTA_FIRME_S:
+		return
+	_nota_firme = -1
+	_volumes_da_firme.sort()
+	var agora_db := _volumes_da_firme[_volumes_da_firme.size() / 2]
+	if agora_db <= microfone.opcoes.forca_do_violino(microfone.nome_atual()):
+		return
+	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), agora_db)
+	_vazamento.limite_db = _limite_de(agora_db)
+	if _mediu_db <= _vazamento.limite_db:
+		_avisos_de_vazar = 0
+		_vazamento.parar()
+		_contar_de_novo()
 
 
 ## Baixou: conta 1, 2, 3, 4 outra vez, sem a introducao.
@@ -519,6 +556,11 @@ func _continuar_da_pausa() -> void:
 	if _falta_microfone():
 		_parar_sem_microfone()
 	elif _comecou:
+		_vazamento.entregar()
+		if _aviso_de_som.visible:
+			# A musica entrava no microfone, medida ate a pausa.
+			_parou_na_nota = false
+			return
 		if _parou_na_nota:
 			# So agora: ate aqui ainda chegava o que foi tocado antes de parar.
 			var qual := _nota_da_volta()
@@ -634,6 +676,8 @@ func _leu(leitura: Dictionary) -> void:
 	if not _comecou or _fim or microfone.estado != Microfone.Estado.OUVINDO or leitura.hora == _ultima_leitura:
 		return
 	_ultima_leitura = leitura.hora
+	if _aviso_de_som.visible and _aviso_de_som.qual != AvisoDeSom.Qual.NAO_OUVI:
+		_ouvir_a_forca(leitura)
 	var hora: float = leitura.hora - _atraso()
 	if _relogio.vale(hora):
 		juiz.ler(_relogio.segundo(hora), leitura.hz, leitura.volume_db, leitura.tocando)
