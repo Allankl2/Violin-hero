@@ -128,6 +128,18 @@ func teste_toque_falso_na_corda_que_ressoa(c: Conferidor) -> void:
 	c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou")
 
 
+## Uma arcada curta depois de uma pausa logo cai, como a corda que ressoa, mas antes subiu muito.
+func teste_arcada_curta_na_nota_repetida(c: Conferidor) -> void:
+	for dura in [0.15, 0.25, 0.35]:
+		for queda in [400.0, 100.0]:
+			var j := _tocar([[69, 0.0, 0.0, dura], [69, 0.0, 1.0, 1.0 + dura]], [69, 69], queda)
+			c.igual(j.estados[1], j.estados[0], "a repetida igual a primeira, %.2f da nota, queda de %d dB por segundo" % [dura, queda])
+			c.certo(j.estados[1] != Estado.ERROU, "nao e erro, %.2f da nota, queda de %d dB por segundo" % [dura, queda])
+	# Notas rapidas, a primeira um pouco tarde, e a segunda ninguem tocou: a subida e da primeira.
+	var j := _tocar([[69, 0.0, 0.15, 0.35]], [69, 69], 100.0, INF, 0.35)
+	c.igual(j.estados, [Estado.ACERTOU, Estado.ERROU] as Array[Estado], "a segunda, que ninguem tocou, com a primeira atrasada")
+
+
 func teste_pontos_e_sequencia(c: Conferidor) -> void:
 	var p := Placar.new()
 	for i in 30:
@@ -446,11 +458,11 @@ func _na_faixa(tela: Tela) -> String:
 	return ""
 
 
-func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF) -> Juiz:
+func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dura := 1.0) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0
 	for i in notas.size():
-		m.notas.append(Musica.nota(i, 1.0, "A4", notas[i], 2, 0))
+		m.notas.append(Musica.nota(i * dura, dura, "A4", notas[i], 2, 0))
 	var j := Juiz.new(m)
 	var t := -1.0
 	var hz := 0.0

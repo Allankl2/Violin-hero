@@ -16,6 +16,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
 - Tocar: nota repetida mais fraca vale como tocada, a corda que só ressoa conta menos vezes, e o rastro da nota sai do rolo como no desenho.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
+- Tocar: arcada curta na nota repetida, depois de uma pausa, não é mais dada como erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
 - Opções: número ou nome na nota, três níveis de susto, e o microfone. Medir o atraso aparece, e abre quando a tela dele existir.
