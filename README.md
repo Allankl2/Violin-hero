@@ -35,6 +35,16 @@ No Windows, troque `godot` pelo caminho do programa que termina em `_console.exe
 
 O jogo é escrito em GDScript. O motivo está em [docs/decisoes_tecnicas.md](docs/decisoes_tecnicas.md).
 
+## Como gerar o exe
+
+Um comando roda os testes, gera o `ViolinHero.exe` e põe os créditos e as licenças ao lado, num zip:
+
+```
+GODOT=/caminho/do/godot ferramentas/gerar_exe.sh pasta-de-saida
+```
+
+Precisa do Godot 4.7.2 e dos modelos de exportação da mesma versão, que se baixam no menu **Editor** do Godot. No Windows, rode pelo Git Bash, com o programa que termina em `_console.exe`. O exe não vai para o GitHub.
+
 ## Licença
 
 Este repositório ainda não tem licença de uso. O código e a arte podem ser vistos, mas não reutilizados sem autorização. Sons e fonte de terceiros seguem as licenças de `licencas/`.
