@@ -93,7 +93,7 @@ func na_arvore_avisos_sem_seta(c: Conferidor, raiz: Window) -> void:
 	var t := tela._afinar
 	for caso in [
 		[294.0, "Parece a Ré", "294", "toque a Lá"], [660.0, "Parece a Mi", "660", "toque a Lá"],
-		[220.0, "Duas cordas", "220", ""], [196.0, "Parece a Sol", "196", "toque a Lá"],
+		[196.0, "Parece a Sol", "196", "toque a Lá"], [220.0, "Muito grave", "220", "belisque a Lá"],
 	]:
 		tela.regras.recomecar()
 		tela._escolher(LA)
@@ -101,8 +101,10 @@ func na_arvore_avisos_sem_seta(c: Conferidor, raiz: Window) -> void:
 		c.igual([t._palavra.texto, t._numero.texto, t._falta.texto], caso.slice(1), "%.0f Hz" % caso[0])
 		c.igual(_visiveis(t._setas), [], "%.0f Hz: sem seta" % caso[0])
 		c.certo(t._tua.texto == "Tua corda" and t._interrogacao.visible, "%.0f Hz: numero aceso" % caso[0])
+	tela._escolher(0)
+	_tocar(tela, 440.0, 0.9)
 	_tocar(tela, 0.0, 1.2)
-	c.igual([t._palavra.texto, t._tua.texto, t._numero.texto, t._falta.texto], ["Toque", "Último som", "196", ""], "sem som, o numero fica apagado")
+	c.igual([t._palavra.texto, t._tua.texto, t._numero.texto, t._falta.texto], ["Toque", "Último som", "440", ""], "sem som, o numero fica apagado")
 	c.igual(_visiveis(t._fantasminhas), ["dorme"], "e ele dorme")
 	_tocar(tela, 350.0, 0.9)
 	_tocar(tela, 350.0, 0.5, true)

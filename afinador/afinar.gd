@@ -176,7 +176,7 @@ func _mostrar_as_fichas() -> void:
 
 func _mostrar_os_numeros() -> void:
 	var r := regras
-	var vale := r.soando or r.estado == Estado.TUDO
+	var vale := r.numero_aceso()
 	_tua.texto = "Tua corda" if vale else "Último som"
 	_tua.cor = CLARA if vale else APAGADA
 	_numero.cor = FORTE if vale else NUMERO_APAGADO
@@ -204,6 +204,11 @@ func _mostrar_os_numeros() -> void:
 			_falta.texto = "toque a " + r.nome_da_corda()
 		Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA:
 			_falta.texto = "toque a " + r.nome_da_de_baixo()
+		Estado.MUITO_GRAVE:
+			_falta.texto = "belisque a " + r.nome_da_corda()
+		Estado.NA_DUVIDA:
+			var parada := r.primeira_parada_hz()
+			_falta.texto = "primeiro, " + numero(roundf(parada)) if parada > 0.0 else ""
 		Estado.CERTO, Estado.TUDO:
 			_falta.texto = "certo"
 		_:
@@ -237,14 +242,15 @@ func _mostrar_a_pista(delta: float) -> void:
 			cara = "dorme"
 		Estado.CERTO, Estado.TUDO, Estado.VIZINHA_OK:
 			cara = "feliz"
-		Estado.DUAS, Estado.OUTRA, Estado.PAROU, Estado.PARECE_VIZINHA, Estado.VIZINHA_FROUXA:
+		Estado.DUAS, Estado.OUTRA, Estado.PAROU, Estado.PARECE_VIZINHA, Estado.VIZINHA_FROUXA, Estado.MUITO_GRAVE:
 			cara = "aflito"
 		Estado.PERTO, Estado.LONGE:
 			if r.cents > 0.0 or r.cents < -AFLITO_CENTS:
 				cara = "aflito"
 	for qual in _fantasminhas:
 		_fantasminhas[qual].visible = qual == cara
-	_pista.modulate.a = 0.5 if r.estado in [Estado.SILENCIO, Estado.DUAS, Estado.PARECE_ESPERA] else 1.0
+	var apagada := r.estado in [Estado.SILENCIO, Estado.DUAS, Estado.PARECE_ESPERA] or r.estado in Afinador.NA_FAIXA and not r.numero_aceso()
+	_pista.modulate.a = 0.5 if apagada else 1.0
 	var vai := _lugar_na_pista(r.cents if r.hz > 0.0 else 0.0)
 	_pista.position.x = lerpf(_pista.position.x, vai, 1.0 - exp(-delta * 3.0 / DESLIZA_S))
 
@@ -294,6 +300,12 @@ func _mostrar_a_faixa() -> void:
 			_falar("certo", "É a " + de_baixo, "Isso. Agora volte o arco para a " + nome, "Depois é só seguir aumentando")
 		Estado.VIZINHA_FROUXA:
 			_falar("pergunta", "Toque a " + de_baixo, "Não gire. Esse som não é o da " + de_baixo, "A %s também está frouxa? Clique nela e afine" % de_baixo)
+		Estado.MUITO_GRAVE:
+			_falar("pergunta", "Muito grave", "Não gire. Belisque só a %s com o dedo" % nome, "Corda quase solta, ou o arco pegou duas")
+		Estado.NA_DUVIDA:
+			var parada := r.primeira_parada_hz()
+			_falar("pergunta", "Na dúvida", "Sinta com o dedo a %s e a %s" % [nome, r.nome_da_que_sente()],
+					"Mole? Suba até %s. Firme? Não gire" % (numero(roundf(parada)) if parada > 0.0 else "quase igualar"))
 		Estado.CERTO:
 			_falar("certo", "Afinada", "A corda %s está certa" % nome, "Setas escolhem outra corda. Esc sai")
 		Estado.TUDO:
