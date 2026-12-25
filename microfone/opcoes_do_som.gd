@@ -14,7 +14,8 @@ func _init(arquivo := ARQUIVO) -> void:
 
 
 func microfone() -> String:
-	return _dados.get_value("microfone", "nome", "")
+	var nome: Variant = _dados.get_value("microfone", "nome", "")
+	return nome if nome is String else ""
 
 
 func guardar_microfone(nome: String) -> Error:
@@ -23,7 +24,8 @@ func guardar_microfone(nome: String) -> Error:
 
 ## Atraso medido, em segundos, ou -1 se ainda nao foi medido com estes aparelhos.
 func atraso(chave: String) -> float:
-	return _dados.get_value("atraso", chave, -1.0)
+	var medido: Variant = _dados.get_value("atraso", chave, -1.0)
+	return medido if medido is float or medido is int else -1.0
 
 
 func guardar_atraso(chave: String, segundos: float) -> Error:

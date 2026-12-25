@@ -14,6 +14,8 @@ const K := 1920.0 / 844.0
 const LINHA := 214.0
 const ROLO := 638.0
 const ATRAS_DO_ROLO := 630.0
+## Pedaco do rastro mais fino que isto nao aparece, e o Godot reclama de desenhar.
+const LASCA := 0.1
 const MEIO := 250.0
 const ENCOLHE := 0.16
 const NOTA := 1.1
@@ -362,9 +364,9 @@ func _rastros(no: Node2D) -> void:
 
 
 ## Rastro deitado na pauta, em pedacos de 29 contados do fim. Cada pedaco so aparece quando sai
-## inteiro do rolo, e surge por igual, como a nota.
+## inteiro do rolo, e surge por igual, como a nota. Uma lasca fina demais nao da para desenhar.
 func _tira(no: Node2D, de: float, ate: float, y: float, meia: float, cor: Color) -> void:
-	while ate > de:
+	while ate - de > LASCA:
 		var a := maxf(de, ate - 29.0)
 		if ate < ROLO:
 			no.draw_colored_polygon(PackedVector2Array([ponto(a, y - meia), ponto(ate, y - meia), ponto(ate, y + meia), ponto(a, y + meia)]), Color(cor, forca(ate)))

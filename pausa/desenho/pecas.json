@@ -89,5 +89,12 @@
    "x": 266,
    "y": 895
   }
+ ],
+ "escolher_outro": [
+  {
+   "imagem": "escolher_outro",
+   "x": 386,
+   "y": 895
+  }
  ]
 }

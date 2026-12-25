@@ -38,6 +38,8 @@ func aquecer() -> void:
 	fim.aquecer()
 	for i in 2:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 	if not _comecou:
 		hide()
 		_como_era()

@@ -46,7 +46,11 @@ func _process(_delta: float) -> void:
 func conferir(agora_ms: int) -> int:
 	if entrada.escolhido() == _nome:
 		entrada.desligar()
-		return Entrada.SAIU_ABRE if entrada.ligar() == OK else Entrada.SAIU_NAO_ABRE
+		if entrada.ligar() == OK:
+			return Entrada.SAIU_ABRE
+		return {
+			Entrada.Causa.OCUPADO: Entrada.SAIU_OCUPADO, Entrada.Causa.SEM_PERMISSAO: Entrada.SAIU_SEM_PERMISSAO,
+		}.get(entrada.causa(), Entrada.SAIU_NAO_ABRE)
 	# O Godot recem-aberto, no Linux, as vezes ignora a primeira troca.
 	entrada.escolher(_nome)
 	return Entrada.SAIU_SEM_SABER if agora_ms > NO_MAXIMO_MS else 0

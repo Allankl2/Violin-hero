@@ -8,8 +8,10 @@ const SAIU_ABRE := 10
 const SAIU_NAO_ABRE := 11
 const SAIU_PADRAO_NAO_ABRE := 12
 const SAIU_SEM_SABER := 13
+const SAIU_OCUPADO := 14
+const SAIU_SEM_PERMISSAO := 15
 
-enum Prova { ESPERANDO, ABRE, NAO_ABRE, PADRAO_NAO_ABRE }
+enum Prova { ESPERANDO, ABRE, NAO_ABRE, OCUPADO, SEM_PERMISSAO, PADRAO_NAO_ABRE }
 enum Causa { NAO_SEI, SEM_PERMISSAO, OCUPADO }
 
 ## Onde o Windows guarda as chaves de Privacidade e seguranca, Microfone. Basta uma negada.
@@ -22,6 +24,9 @@ const ERRO_SEM_PERMISSAO := "80070005"
 
 ## Tempo para o outro processo abrir e responder.
 const PROVA_NO_MAXIMO_MS := 20_000
+const PADRAO := "Default"
+## Passar para o padrao leva o tempo de abrir ele. Mais que isto, nao vai passar.
+const SOLTA_NO_MAXIMO_MS := 300
 
 var canais := Canais.new()
 
@@ -69,13 +74,27 @@ func como_foi_a_prova() -> Prova:
 
 
 static func resposta(saida: int) -> Prova:
-	return {SAIU_NAO_ABRE: Prova.NAO_ABRE, SAIU_PADRAO_NAO_ABRE: Prova.PADRAO_NAO_ABRE}.get(saida, Prova.ABRE)
+	return {
+		SAIU_NAO_ABRE: Prova.NAO_ABRE, SAIU_OCUPADO: Prova.OCUPADO, SAIU_SEM_PERMISSAO: Prova.SEM_PERMISSAO,
+		SAIU_PADRAO_NAO_ABRE: Prova.PADRAO_NAO_ABRE,
+	}.get(saida, Prova.ABRE)
 
 
 func parar_a_prova() -> void:
 	if _prova > 0 and OS.is_process_running(_prova):
 		OS.kill(_prova)
 	_prova = -1
+
+
+## O microfone em uso parou. No Windows, o Godot so troca com um aberto: fechar este agora prenderia
+## o jogo nele, se ele nao abrir mais. Passa para o padrao antes de fechar.
+func soltar() -> void:
+	if OS.get_name() != "Windows":
+		return
+	escolher(PADRAO)
+	var ate := Time.get_ticks_msec() + SOLTA_NO_MAXIMO_MS
+	while escolhido() != PADRAO and Time.get_ticks_msec() < ate:
+		OS.delay_msec(2)
 
 
 func ligar() -> Error:
