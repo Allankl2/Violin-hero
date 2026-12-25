@@ -7,6 +7,8 @@ extends Control
 
 const Menu := preload("res://menu/menu.tscn")
 const EscolhaDaMusica := preload("res://escolha_da_musica/escolha_da_musica.tscn")
+const EscolhaDaNota := preload("res://antes_da_musica/escolha_da_nota.tscn")
+const PreparoDoSom := preload("res://antes_da_musica/preparo_do_som.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
 const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
@@ -14,6 +16,7 @@ const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
 const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
 const TravaDeClique := preload("res://desenho/trava_de_clique.gd")
+const Microfone := preload("res://microfone/microfone.gd")
 const ProvaDoMicrofone := preload("res://microfone/prova.gd")
 
 const QUADRO := Vector2(1920, 1080)
@@ -60,7 +63,7 @@ func _abrir(qual: String) -> void:
 		tela.ultima = _opcoes.ultima_musica()
 		_trocar(tela)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
-		tela.escolheu.connect(_tocar)
+		tela.escolheu.connect(_antes_de_tocar)
 	else:
 		_abrir_opcoes(0)
 
@@ -73,6 +76,7 @@ func _abrir_opcoes(botao: int) -> void:
 	_trocar(tela)
 	tela.saiu.connect(abrir_menu.bind("opcoes"))
 	tela.abriu_o_microfone.connect(_abrir_microfone)
+	tela.abriu_o_atraso.connect(_medir_o_atraso)
 
 
 func _abrir_microfone() -> void:
@@ -82,15 +86,56 @@ func _abrir_microfone() -> void:
 	tela.saiu.connect(_abrir_opcoes.bind(de_onde))
 
 
-func _tocar(pasta_da_musica: String) -> void:
+func _medir_o_atraso() -> void:
+	var de_onde: int = _tela.Botao.ATRASO
+	var tela := PreparoDoSom.instantiate()
+	tela.so_medir = true
+	_trocar(tela)
+	tela.saiu.connect(abrir_menu.bind("opcoes"))
+	tela.pronto.connect(_abrir_opcoes.bind(de_onde))
+
+
+## Na primeira vez, pergunta o que ainda nao foi escolhido em Opcoes.
+func _antes_de_tocar(pasta_da_musica: String) -> void:
+	if _opcoes.escolheu_a_nota() and _opcoes.escolheu_o_susto():
+		_preparar_o_som(pasta_da_musica)
+		return
+	var tela := EscolhaDaNota.instantiate()
+	tela.opcoes = _opcoes
+	_trocar(tela)
+	tela.saiu.connect(_voltar_ao_menu)
+	tela.tocar.connect(_preparar_o_som.bind(pasta_da_musica))
+
+
+## Mede o atraso uma vez com estes aparelhos. Trocou o fone, a caixa ou o microfone: mede de novo.
+func _preparar_o_som(pasta_da_musica: String) -> void:
+	var microfone := Microfone.new()
+	var falta := microfone.falta_medir()
+	microfone.free()
+	if not falta:
+		_tocar(pasta_da_musica, _opcoes.falta_aquecer())
+		return
+	var tela := PreparoDoSom.instantiate()
+	_trocar(tela)
+	tela.saiu.connect(_voltar_ao_menu)
+	tela.pronto.connect(func() -> void:
+		_opcoes.guardar_falta_aquecer(not tela.pulado)
+		_tocar(pasta_da_musica, true))
+
+
+## aquecer: na primeira vez, quatro notas que nao contam antes da musica. Quem sai no meio delas faz
+## na proxima.
+func _tocar(pasta_da_musica: String, aquecer := false) -> void:
 	_opcoes.guardar_ultima_musica(pasta_da_musica.get_file())
 	var tela := TelaDeTocar.instantiate()
 	tela.pasta_da_musica = pasta_da_musica
+	tela.aquecer = aquecer
 	tela.placar.susto = _opcoes.susto()
 	tela.com_nome = _opcoes.nota() == Opcoes.Nota.NOME
 	_trocar(tela)
 	tela.saiu.connect(_voltar_ao_menu)
-	tela.de_novo.connect(_tocar.bind(pasta_da_musica))
+	tela.aqueceu.connect(_opcoes.guardar_falta_aquecer.bind(false))
+	tela.de_novo.connect(func() -> void: _tocar(pasta_da_musica, _opcoes.falta_aquecer()))
 	tela.acabou.connect(_acabou.bind(pasta_da_musica))
 	tela.comecar()
 

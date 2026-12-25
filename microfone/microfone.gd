@@ -565,6 +565,14 @@ func pegar_som_guardado() -> Dictionary:
 	return resposta
 
 
+## O som guardado ate agora, sem esperar o fim. Vazio se ainda nao ha nada.
+func som_ate_agora() -> Dictionary:
+	_trava.lock()
+	var resposta := {"amostras": _guardado.duplicate(), "taxa": _taxa, "hora": _hora_do_guardado} if not _guardado.is_empty() else {}
+	_trava.unlock()
+	return resposta
+
+
 ## Tira o atraso medido da hora de um evento: da a hora do que a pessoa estava ouvindo
 ## quando tocou. Sem medida guardada, usa zero.
 func hora_sem_atraso(hora: float) -> float:
@@ -573,8 +581,15 @@ func hora_sem_atraso(hora: float) -> float:
 
 ## O atraso muda com o microfone e com o fone ou caixa. A chave junta os dois e a lista
 ## de aparelhos: ligar um fone novo muda a chave, e o jogo sabe que precisa medir.
-func chave_do_atraso() -> String:
-	return "|".join([_em_uso, entrada.saida(), ",".join(entrada.saidas()), ",".join(_lista)]).md5_text()
+func chave_do_atraso(qual := _em_uso) -> String:
+	return "|".join([qual, entrada.saida(), ",".join(entrada.saidas()), ",".join(_lista)]).md5_text()
+
+
+## Ainda nao mediu com estes aparelhos, nem pulou a medida. Uma medida que nao diz se foi pelo fone
+## ou pela caixa nao vale. Pergunta antes de ligar. Sem microfone nenhum nao ha o que medir.
+func falta_medir() -> bool:
+	var chave := chave_do_atraso(_qual_ligar(listar()))
+	return not _sem_nenhum(_lista) and (opcoes.atraso(chave) < 0.0 or not opcoes.sabe_a_saida()) and not opcoes.pulou(chave)
 
 
 func _comecar_a_ouvir(taxa: float) -> void:

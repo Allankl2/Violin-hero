@@ -4,6 +4,7 @@ extends Control
 
 signal saiu
 signal abriu_o_microfone
+signal abriu_o_atraso
 
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
@@ -51,6 +52,8 @@ var _escolhas := Escolhas.new()
 var _barra := Barra.criar(9, 982.7, 25.0, 15.9, 957.7, Vector2(30, 100))
 var _nome_do_microfone: Letra
 var _atraso: Letra
+var _com_fone: Node2D
+var _com_caixa: Node2D
 ## De cada botao de marcar: o cartao normal, o marcado e as letras.
 var _cartoes: Array[Dictionary] = []
 var _trava := TravaDeClique.new()
@@ -82,7 +85,10 @@ func _ready() -> void:
 	_nome_do_microfone = _escrever("", 523.2, 955.5, 45.5, MAIS_CLARA)
 	add_child(_barra)
 	_escolhas.por("Microfone", MICROFONE, _peca("anel_microfone"))
-	add_child(_peca("medir"))
+	_com_fone = _peca("medir")
+	_com_caixa = _peca("medir_caixa")
+	add_child(_com_fone)
+	add_child(_com_caixa)
 	_escrever("Medir o atraso", 1405.9, 896.3, 61.4)
 	_atraso = _escrever("", 1405.9, 955.5, 45.5, APAGADA)
 	_escolhas.por("Medir o atraso", ATRASO, _peca("anel_medir"))
@@ -116,10 +122,12 @@ func _escrever_o_som() -> void:
 	var nome := Microfone.PADRAO if microfone.falta_o_escolhido() else microfone.escolhido()
 	_nome_do_microfone.texto = "Automático" if nome == Microfone.PADRAO else Letra.caber(Microfone.partes_do_nome(nome)[0], 45.5, NOME_DO_MICROFONE)
 	var atraso := microfone.opcoes.atraso(microfone.chave_do_atraso())
-	_atraso.texto = "ainda não medido" if atraso < 0.0 else "%d ms, certo" % roundi(atraso * 1000.0)
+	var pela_caixa := atraso >= 0.0 and microfone.opcoes.usa_caixa()
+	_com_fone.visible = not pela_caixa
+	_com_caixa.visible = pela_caixa
+	_atraso.texto = "ainda não medido" if atraso < 0.0 else "%s, %d ms" % ["caixa" if pela_caixa else "fone", roundi(atraso * 1000.0)]
 
 
-## Medir o atraso abre o preparo do som, que ainda nao existe.
 func _apertou(qual: Botao) -> void:
 	if qual <= Botao.NOME:
 		opcoes.guardar_nota((qual - Botao.NUMERO) as Opcoes.Nota)
@@ -127,6 +135,9 @@ func _apertou(qual: Botao) -> void:
 		opcoes.guardar_susto((qual - Botao.COMPLETO) as Opcoes.Susto)
 	elif qual == Botao.MICROFONE:
 		abriu_o_microfone.emit()
+		return
+	else:
+		abriu_o_atraso.emit()
 		return
 	_marcar()
 

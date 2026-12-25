@@ -1,0 +1,176 @@
+{
+ "fundo": [
+  {
+   "imagem": "fundo",
+   "x": -209,
+   "y": 0
+  }
+ ],
+ "nevoa": [
+  {
+   "imagem": "nevoa_0",
+   "x": -500,
+   "y": 898,
+   "anima": [
+    {
+     "dura": 9.0,
+     "espera": 0.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 262.2, 1008.0],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "imagem": "nevoa_1",
+   "x": 621,
+   "y": 920,
+   "anima": [
+    {
+     "dura": 12.0,
+     "espera": -4.0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [1, 0, 0, 1, 1563.7, 1035.7],
+     "origem": [0, 0],
+     "formas": [
+      [
+       0.0,
+       [
+        ["translate", -127.0, 0]
+       ]
+      ],
+      [
+       1.0,
+       [
+        ["translate", 127.0, 0]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "topo_da_escolha": [
+  {
+   "imagem": "topo_da_escolha",
+   "x": 336,
+   "y": 54
+  }
+ ],
+ "nota_marcada": [
+  {
+   "imagem": "nota_marcada",
+   "x": 180,
+   "y": 203
+  }
+ ],
+ "nota_normal": [
+  {
+   "imagem": "nota_normal",
+   "x": 180,
+   "y": 203
+  }
+ ],
+ "exemplo": [
+  {
+   "imagem": "exemplo",
+   "x": 217,
+   "y": 236
+  }
+ ],
+ "susto_marcado": [
+  {
+   "imagem": "susto_marcado",
+   "x": 426,
+   "y": 703
+  }
+ ],
+ "susto_normal": [
+  {
+   "imagem": "susto_normal",
+   "x": 426,
+   "y": 703
+  }
+ ],
+ "tocar": [
+  {
+   "imagem": "tocar",
+   "x": 1226,
+   "y": 857
+  }
+ ],
+ "tecla_cima": [
+  {
+   "imagem": "tecla_cima",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_baixo": [
+  {
+   "imagem": "tecla_baixo",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_enter": [
+  {
+   "imagem": "tecla_enter",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_esquerda": [
+  {
+   "imagem": "tecla_esquerda",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "tecla_direita": [
+  {
+   "imagem": "tecla_direita",
+   "x": -3,
+   "y": -3
+  }
+ ],
+ "anel_nota": [
+  {
+   "imagem": "anel_nota",
+   "x": 155,
+   "y": 178
+  }
+ ],
+ "anel_susto": [
+  {
+   "imagem": "anel_susto",
+   "x": 400,
+   "y": 677
+  }
+ ],
+ "anel_tocar": [
+  {
+   "imagem": "anel_tocar",
+   "x": 1212,
+   "y": 844
+  }
+ ]
+}

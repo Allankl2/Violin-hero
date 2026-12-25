@@ -16,6 +16,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
 - Tocar: nota repetida mais fraca vale como tocada, a corda que só ressoa conta menos vezes, e o rastro da nota sai do rolo como no desenho.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
+- Tocar: arcada curta na nota repetida, depois de uma pausa, não é mais dada como erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
 - Opções: número ou nome na nota, três níveis de susto, e o microfone. Medir o atraso aparece, e abre quando a tela dele existir.
@@ -45,11 +46,15 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Som do microfone que falha por instantes, como num fone sem fio, não atrasa mais o julgamento das notas seguintes.
 - Tela de tocar: a bola da nota e o que a cerca ficam 26% menores, e o número ou nome 14%. A partitura e a velocidade são as mesmas.
 - Afinador novo: abre perguntando a corda, mostra sempre a frequência ouvida ao lado da certa, diz quanto falta e se gira a cravelha ou o microafinador. Não manda girar quando o som pode ser de outra corda ou de duas juntas, nem quando o número para de andar. O botão Pular saiu.
+- Afinador com corda muito frouxa: manda girar só um tiquinho e segue se o número andar. Ao passar da corda de baixo, pede para tocar ela, para saber se a pessoa não está mexendo na corda errada. Apertar Enter ou tocar a do lado não basta mais, e o arco passeando entre duas cordas não deixa a ordem de apertar sem fim.
+- Afinador: com a escolhida quase afinada, encostar na de baixo não vira pergunta nem apaga o "Parou", e a tela não manda mais apertar a corda errada.
+- Afinador: "Parou" chega em 4 s se a corda ainda não mostrou que anda. Com o arco pulando entre duas cordas, a tela só volta a mandar girar com um som firme, e avisa quando quem anda parece ser a corda errada.
 - Sem microfone, a música espera e avisa. Quando ele volta, conta 3, 2, 1 e recomeça da nota interrompida, sem nada virar erro.
 - Quando o microfone falha, o aviso diz o motivo: sem permissão do Windows, ocupado por outro programa ou padrão que não abriu, com um botão que abre a página certa do Windows. Se o que falha é o padrão do Windows, a lista de microfones se apaga, porque trocar nela não resolve.
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
+- Afinador: a cravelha que escorrega no meio, com toques curtos, não vira mais "Parou" quando a corda volta a subir. E com a escolhida muito frouxa, se o som pula para logo acima da de baixo, a tela pede para conferir antes de mandar apertar.
 - Afinador: volta a sombra no chão atrás do violinista. Em janela muito larga, os lados escurecem aos poucos onde o cenário acaba.
 - O microfone que demora a abrir não esconde mais o aviso: ele aparece antes da primeira tentativa.
 - Permissão tirada no meio da música: as notas do tempo em que só chegou silêncio voltam, em vez de contar como erro.
@@ -59,5 +64,10 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Um arquivo de opções estragado não dá mais erro ao abrir o jogo.
 - Só o microfone escolhido não abre: o aviso deixa escolher outro ali mesmo, por cima da música parada, e ela volta da mesma nota. Em "Qual microfone?", o painel diz se ele está ocupado ou não abriu, e a lista segue valendo.
 - O microfone escolhido que para no meio da música e segue na lista não prende mais o jogo.
+- Antes da primeira música, uma tela pergunta se a nota mostra o número do dedo ou o nome, e quanto susto. Aparece uma vez só, e dá para trocar em Opções.
+- Toda música conta 1, 2, 3, 4 antes da primeira nota, uma batida cada, com "Prepare o arco" na faixa de baixo.
+- Antes da primeira música, o jogo mede sozinho o atraso do som: seis bipes baixinhos, pelo fone encostado no microfone ou pela caixa de som. Depois, a corda Lá começa a música. Só na primeira vez, e de novo em Opções, "Medir o atraso".
+- Na primeira vez, quatro notas na corda Lá aquecem antes da música, sem contar pontos, e a bandeira "valendo" mostra onde ela começa.
+- A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
 - O aviso de microfone que parou espera até 1,5 s para já aparecer com o motivo certo, em vez de trocar de texto na frente da pessoa.
 - No Windows, o microfone escolhido que para de abrir no menu não prende mais o jogo: escolher outro na lista funciona. Para isso, o microfone fica aberto de uma tela para a outra até o jogo fechar.

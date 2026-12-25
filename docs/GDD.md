@@ -35,7 +35,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 6. Quem criou a música assiste de um trono e reage. A plateia chega mais perto a cada erro.
 7. No fim aparecem a porcentagem e os botões para tocar de novo ou voltar ao menu.
 
-**Decidido:** ninguém precisa mexer no computador durante a música, e tudo se lê de longe. Cada nota mostra o número do dedo ou o nome da nota, à escolha da pessoa.
+**Decidido:** ninguém precisa mexer no computador durante a música, e tudo se lê de longe. Cada nota mostra o número do dedo ou o nome da nota, à escolha da pessoa. Antes da primeira música, o jogo pergunta isso e o susto, uma vez só. Toda música conta 1, 2, 3, 4 antes da primeira nota.
 
 **Decidido:** a tecla Esc pausa, e a pessoa escolhe continuar, começar de novo ou ir ao menu. Ao continuar, o jogo conta 3, 2, 1 e volta no começo da nota interrompida, que vale outra vez. O microfone que cai durante a pausa só é avisado depois de Continuar.
 
@@ -98,7 +98,7 @@ A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das not
 
 **Sugestão**
 
-- O jogo não manda girar quando o som bate com outra corda, quando duas cordas soam juntas, quando não há som ou quando o número não anda 10 centésimos de semitom em 6 s mandando girar. A mais de 6 semitons ele pergunta se é mesmo a corda, e Enter confirma. De 9 a 13 semitons abaixo, pode ser a corda já certa lida uma oitava abaixo: nem Enter libera, e ele pede uma corda só. Corda apertada demais arrebenta.
+- O jogo não manda girar quando o som bate com outra corda, quando duas cordas soam juntas, quando não há som ou quando o número não anda 10 centésimos de semitom em 6 s mandando girar. A mais de 1 semitom, são 4 s até a corda provar que anda, com 40 centésimos. A mais de 6 semitons ele manda girar só um tiquinho: se o número andar 40 centésimos, é ela; se em 4 s não andar 10, diz "Parou". No tom da corda de baixo, diz que parece ela. Depois de 4 s desse som, sem ter ouvido a escolhida, pergunta se é a escolhida bem frouxa, e Enter só abre essa prova. Se a escolhida já soou, não pergunta: até 2,5 semitons do tom da de baixo o som é dela, a não ser que fique firme por 8 s: aí pede para tocar a de baixo, e só segue se ela soar diferente. Bem no tom da de baixo ele não pergunta sozinho: se foi a escolhida que escorregou até ali, clicar nela de novo recomeça. Quando o número passa da corda de baixo, ele para e pede para tocar ela: se o som não mudar, era nela que a pessoa mexia. A de baixo só conta depois de um silêncio e 1 s de som dela, ou de 4,5 s dela sozinha. Quando o arco pula de corda, com até 1,5 s de silêncio no meio, ele espera 1,5 s de um som firme para mandar girar de novo, e do terceiro pulo em diante diz "Duas cordas". Diz isso também quando o som que anda veio de perto da corda de baixo e o outro está parado, a não ser que o outro soe menos de um quinto do tempo, que é só o arco encostando: aí pede 3 s de um som só, e depois 6. De 9 a 13 semitons abaixo, pode ser a corda já certa lida uma oitava abaixo: nem Enter libera, e ele pede uma corda só. Mandar apertar tem um teto de 8 s sem a corda andar, que o salto de um som para outro não zera. Em toques curtos, com silêncio no meio, ele compara o começo de um toque com o do outro. Encostar na do lado não apaga o "Parou" nem o avanço da corda: na volta, a conta segue. Corda apertada demais arrebenta.
 - Aberto pelo menu, o afinador volta ao menu. Aberto antes de uma música, segue para ela.
 
 **Em aberto:** a margem que conta como afinado, e a posição das cravelhas, que falta comparar com um violino de verdade.
@@ -180,7 +180,9 @@ O teste com violino de verdade ainda não foi feito. O reconhecimento da nota j�
 - **O violino, e não a música:** na página de teste, antes do Godot, com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
 
-**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
+**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Quem usa caixa de som mede do mesmo jeito, com ela no lugar de sempre e mais baixa que o violino. Trocou de fone, caixa ou microfone: ele mede de novo. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
+
+**Decidido:** a música espera, sem contar erro, em dois casos. Um é o microfone ouvir a música com mais de um quarto da força do violino: o jogo mede isso na introdução e pede o fone, ou a caixa mais baixa. O outro é passarem as 4 primeiras notas sem nenhum som do violino. Nos dois, ela volta sozinha. O limite de um quarto veio de som gerado e ainda precisa do teste com violino, caixa e sala de verdade.
 
 **Sugestão:** o som é analisado no próprio computador, sem gravar nem enviar nada.
 
