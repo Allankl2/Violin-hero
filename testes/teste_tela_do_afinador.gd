@@ -121,6 +121,8 @@ func na_arvore_enter_confirma_e_a_pergunta_sai(c: Conferidor, raiz: Window) -> v
 	for qual in [0, LA]:
 		tela._escolher(qual)
 	_tocar(tela, 300.0, 0.9)
+	c.igual([t._palavra.texto, t._dica.texto], ["Parece a Ré", "Esse som bate com o da corda Ré: 293,7"], "antes, espera a La soar")
+	_tocar(tela, 300.0, 4.0)
 	c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Parece a Ré", "Não gire. Toque só a corda Lá", "É a Lá, bem frouxa? Aperte Enter ou clique aqui", "toque a Lá"], "perto da Re")
 	_tocar(tela, 0.0, 1.2)
 	c.igual([t._palavra.texto, t._tua.texto, t._falta.texto, tela.regras.estado], ["Parece a Ré", "Último som", "", Estado.PARECE_ESPERA], "a pergunta espera")
@@ -164,7 +166,7 @@ func na_arvore_clique_na_faixa(c: Conferidor, raiz: Window) -> void:
 	for onde in lugares:
 		tela.regras.recomecar()
 		tela._escolher(LA)
-		_tocar(tela, 300.0, 1.0)
+		_tocar(tela, 300.0, 5.0)
 		c.igual([area.visible, area.mouse_default_cursor_shape], [true, Control.CURSOR_POINTING_HAND], "a mao na pergunta")
 		Teclado.clique(raiz, onde)
 		_tocar(tela, 300.0, 0.5)

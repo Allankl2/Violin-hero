@@ -35,6 +35,8 @@ var _comecou_em := 0.0
 var _mais_perto := -INF
 var _no_tom_desde := -1.0
 var _voltou_do_silencio := false
+## O som que o arco deixou: onde estava e de onde vinha. Voltando para perto dele, o avanco segue.
+var _deixado := Vector2(INF, INF)
 
 
 func acabou() -> bool:
@@ -45,10 +47,13 @@ func recomecar() -> void:
 	ha = 0.0
 	_mais_perto = -INF
 	_soltar()
+	_deixado = Vector2(INF, INF)
 
 
 ## O proximo som pode ser de outra corda.
 func _soltar() -> void:
+	if _de != INF:
+		_deixado = Vector2(_antes, _de)
 	_antes = INF
 	_ultimas.clear()
 	_de = INF
@@ -69,10 +74,12 @@ func ouvir(tempo: float, cents: float, vale: float) -> void:
 	if _antes != INF and absf(cents - _antes) > SALTO_CENTS:
 		_soltar()
 		_voltou_do_silencio = false
+	if _antes == INF and absf(cents - _deixado.x) <= SALTO_CENTS:
+		_de = _deixado.y
 	if _antes != INF and _antes < 0.0 and cents >= 0.0:
 		recomecar()
 	_antes = cents
-	if _ultimas.is_empty() and _de == INF:
+	if _ultimas.is_empty():
 		_comecou_em = tempo
 	_ultimas.append(Vector3(tempo, cents, vale))
 	if tempo - _conferiu_em < CONFERE_S:
