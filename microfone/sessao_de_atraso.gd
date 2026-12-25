@@ -12,6 +12,9 @@ const Microfone := preload("res://microfone/microfone.gd")
 const FOLGA_S := 0.1
 ## Se o som nao chega ate aqui, desiste.
 const ESPERA_S := 4.0
+## Silencio total por este tempo no fim da medida: pode ser a permissao que tiraram. Espera o
+## microfone saber, porque os bipes que faltaram nao sao de volume baixo.
+const CALADO_S := 0.2
 
 var microfone: Microfone
 var medindo := false
@@ -63,7 +66,12 @@ func andamento() -> float:
 
 
 func _ouve() -> bool:
-	return microfone != null and microfone.estado in [Microfone.Estado.LIGANDO, Microfone.Estado.OUVINDO, Microfone.Estado.MUDO] and microfone.abriu()
+	return (microfone != null and microfone.estado in [Microfone.Estado.LIGANDO, Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]
+			and microfone.abriu() and microfone.motivo() != Microfone.Motivo.SEM_PERMISSAO)
+
+
+func _calou_agora() -> bool:
+	return microfone.estado != Microfone.Estado.MUDO and microfone.entrada.agora_us() / 1e6 - microfone.ultimo_som_vivo() > CALADO_S
 
 
 func _process(delta: float) -> void:
@@ -77,11 +85,12 @@ func _process(delta: float) -> void:
 			_chegadas.append(_conta.wait_to_finish())
 			_conta = null
 			procurou.emit(_ouvidos())
-			if _chegadas.size() == Medidor.QUANTOS:
-				_acabou(Medidor.resumir(_atrasos()) if microfone.chave_do_atraso() == _chave else _sem_som("microfone"))
 		return
 	if not _ouve():
 		_acabou({"ok": false, "atraso_s": 0.0, "ouvidos": 0, "motivo": "microfone"})
+	elif _chegadas.size() == Medidor.QUANTOS:
+		if not _calou_agora():
+			_acabou(Medidor.resumir(_atrasos()) if microfone.chave_do_atraso() == _chave else _sem_som("microfone"))
 	elif _espera > Medidor.duracao() + ESPERA_S:
 		_acabou(_sem_som("nao_tocou" if _comecos.is_empty() else "microfone"))
 	elif not _comecos.is_empty():

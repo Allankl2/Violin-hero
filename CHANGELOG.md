@@ -70,3 +70,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Na primeira vez, quatro notas na corda Lá aquecem antes da música, sem contar pontos, e a bandeira "valendo" mostra onde ela começa.
 - A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
 - A medida do atraso aceita fone Bluetooth cujo atraso anda um pouco durante os bipes, e os bipes ficaram um pouco mais altos, para uma conversa por perto não atrapalhar.
+- Sem a permissão do microfone, antes ou no meio dos bipes, a medida do atraso para e mostra "Abrir a permissão", em vez de mandar aumentar o volume.
