@@ -9,15 +9,23 @@ extends SceneTree
 ## cada vez, com a janela do jogo, para testar telas.
 ##
 ## O que os testes guardam fica numa pasta so desta rodada, apagada no fim: duas rodadas lado a
-## lado nao se atrapalham, e as opcoes do jogo de verdade ficam como estao.
+## lado nao se atrapalham, e as opcoes do jogo de verdade ficam como estao. A que uma rodada derrubada
+## no meio deixou sai na proxima, uma hora depois.
+##
+## Nenhum teste abre uma pagina do Windows de verdade: ela responde que nao abriu.
 
 const Conferidor := preload("res://testes/conferidor.gd")
+const Entrada := preload("res://microfone/entrada_do_computador.gd")
+## Uma rodada leva perto de 1 minuto.
+const VELHA_S := 3600
 
 var _casos: Array[Dictionary] = []
+var _comeco_do_nome := ""
 
 
 func _initialize() -> void:
 	_por_a_pasta_da_rodada()
+	Entrada.abre_paginas = false
 	# A janela so aceita telas depois do primeiro quadro.
 	await process_frame
 	var comeco := Time.get_ticks_msec()
@@ -64,12 +72,21 @@ func _initialize() -> void:
 
 func _por_a_pasta_da_rodada() -> void:
 	ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
-	ProjectSettings.set_setting("application/config/custom_user_dir_name", "%s testes %d" % [ProjectSettings.get_setting("application/config/name"), OS.get_process_id()])
-	DirAccess.make_dir_recursive_absolute(OS.get_user_data_dir())
+	_comeco_do_nome = "%s testes " % ProjectSettings.get_setting("application/config/name")
+	ProjectSettings.set_setting("application/config/custom_user_dir_name", _comeco_do_nome + str(OS.get_process_id()))
+	var minha := OS.get_user_data_dir()
+	DirAccess.make_dir_recursive_absolute(minha)
+	for vizinha in DirAccess.get_directories_at(minha.get_base_dir()):
+		var qual := minha.get_base_dir().path_join(vizinha)
+		if qual != minha and Time.get_unix_time_from_system() - FileAccess.get_modified_time(qual) > VELHA_S:
+			_tirar_a_pasta(qual)
 
 
+## So apaga pasta com o nome inteiro de uma rodada.
 func _tirar_a_pasta(qual: String) -> void:
-	assert("%d" % OS.get_process_id() in qual)
+	var numero := qual.get_file().trim_prefix(_comeco_do_nome)
+	if qual.get_file() != _comeco_do_nome + str(numero.to_int()):
+		return
 	for arquivo in DirAccess.get_files_at(qual):
 		DirAccess.remove_absolute(qual.path_join(arquivo))
 	DirAccess.remove_absolute(qual)
