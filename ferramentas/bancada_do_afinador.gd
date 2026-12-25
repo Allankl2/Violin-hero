@@ -118,7 +118,7 @@ func _casos(quais: PackedStringArray) -> Array:
 	var casos := []
 	if not "casas" in quais:
 		for cena in CENAS:
-			if not cena.contains(filtro):
+			if filtro and not cena.contains(filtro):
 				continue
 			for vez in CENAS[cena] / (3 if "rapido" in quais else 1):
 				casos.append({"cena": cena, "certa": cena.begins_with("certa"), "vez": vez})
@@ -133,7 +133,7 @@ func _casos(quais: PackedStringArray) -> Array:
 							continue  # passaria de 100 s girando
 						for vez in vezes:
 							var caso := {"certa": certa, "jeito": jeito, "v": v, "comeco": comeco, "encosta": encosta, "vez": vez}
-							if _nome_da_casa(caso).contains(filtro):
+							if filtro.is_empty() or _nome_da_casa(caso).contains(filtro):
 								casos.append(caso)
 	return casos
 

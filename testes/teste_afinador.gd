@@ -408,6 +408,22 @@ func teste_toques_curtos(c: Conferidor) -> void:
 				c.certo(parou > 0.0 and parou <= 8.1, "%s: parada, disse Parou aos %.1f s de ordem" % [texto, parou])
 
 
+## Toques curtos ora na La, frouxa e parada, ora na Re, que sobe porque a cravelha e a dela. O valor da
+## La volta sempre ao mesmo lugar: a Re subindo nao conta como avanco sem fim.
+func teste_toques_curtos_em_duas_cordas(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var re := 61.9
+	for k in 5200:
+		var t := k * 0.0116
+		var vez := int(t / 1.8)
+		if a.girar == Girar.SUBIR:
+			re += 0.5 * 0.0116
+		a.ler(t, Notas.nota_para_hz((re if vez % 5 > 2 else 64.7) + 0.03 * sin(t * 9.0)) if fmod(t, 1.8) < 0.8 else 0.0)
+	c.certo(re < 66.5, "a Re subiu %.1f" % (re - 62.0))
+	c.certo(not a.prontas[2], "e nada ficou Afinada")
+
+
 ## Tocou outra corda por engano e depois a certa: nao fica perguntando.
 func teste_pulou_para_a_corda_certa(c: Conferidor) -> void:
 	for caso in [[69.0, Estado.CERTO], [68.6, Estado.PERTO], [69.5, Estado.PERTO]]:

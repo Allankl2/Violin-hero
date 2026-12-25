@@ -386,7 +386,7 @@ func _com_som(tempo: float, nota: float) -> void:
 		_provando = false
 	_espera_o_som = false
 	_medir_o_meio(tempo)
-	_apertando.tocou(tempo, cents, _vale)
+	_apertando.tocou(tempo, cents, _vale, _de_corda_solta(cents))
 	_perto_ha = _perto_ha + _vale if corda > 0 and cents < OUTRA_CENTS and _acima_da_de_baixo() > LONGE_DA_DE_BAIXO_CENTS else 0.0
 	if _perto_ha >= PERTO_FIRME_S:
 		_ja_soou_perto = true
@@ -400,7 +400,7 @@ func _com_som(tempo: float, nota: float) -> void:
 		# Uma encostada rapida na do lado, que esta parada mesmo: nao diz "Parou" por ela.
 		novo = Estado.SILENCIO
 	if novo in MANDAM:
-		_apertando.ouvir(tempo, cents, _vale, _de_corda_solta(cents))
+		_apertando.ouvir(tempo, cents, _vale)
 		if _apertando.acabou() and cents < 0.0:
 			novo = Estado.PAROU
 	else:
