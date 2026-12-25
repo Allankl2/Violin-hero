@@ -162,6 +162,16 @@ func teste_microfone_que_engasga(c: Conferidor) -> void:
 	c.certo(j.estados[1] != Estado.ERROU, "a segunda, tocada depois de um microfone que corta o ruido")
 
 
+## O microfone falha em cima da linha e esconde a troca de arco. Quem tocou a segunda nao perde; a corda
+## que so ressoa continua nao valendo.
+func teste_microfone_que_falha_na_linha(c: Conferidor) -> void:
+	for corte in [[0.98, 1.05], [0.9, 1.05], [0.95, 1.12], [0.84, 1.06], [0.98, 1.2]]:
+		var j := _tocar([[69, 0.0, 0.0, 0.94], [69, 0.0, 1.0, 1.94]], [69, 69], 100.0, INF, 1.0, corte)
+		c.igual(j.estados[1], Estado.ACERTOU, "a segunda, com o som cortado de %.2f a %.2f" % corte)
+		j = _tocar([[69, 0.0, 0.0, 0.94]], [69, 69], 45.0, INF, 1.0, corte)
+		c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou, com o som cortado de %.2f a %.2f" % corte)
+
+
 func teste_pontos_e_sequencia(c: Conferidor) -> void:
 	var p := Placar.new()
 	for i in 30:

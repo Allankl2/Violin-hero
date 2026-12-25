@@ -71,3 +71,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
 - Nota repetida com arcada curta, logo depois de uma nota inteira, não sai mais "Errou". E um microfone que falha por um instante não conta como arcada.
 - O aviso de música alta também percebe uma caixinha de celular, quase sem graves. Com ele na tela, segurar uma nota forte por uns 2 s basta para o jogo aprender a força do violino, e notas curtas repetidas não contam.
+- Um microfone que falha por um instante bem na troca de arco não faz mais a segunda de duas notas iguais sair "Errou". E, com outra música alta na sala, o aviso de música alta sai da tela mais cedo.

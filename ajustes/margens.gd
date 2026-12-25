@@ -117,6 +117,10 @@ const ARCADA_PERTO_S := 0.05
 const SILENCIO_TOTAL_DB := -95.0
 const CORTE_BORDA_S := 0.03
 const ENGASGO_S := 0.25
+## O engasgo em cima da linha esconde a troca de arco. O volume que segue parado logo depois dele, sem
+## cair CAI_DB em SEGURA_S, e do arco: a corda que so ressoa cai mais.
+const ENGASGO_SEGURA_S := 0.06
+const ENGASGO_CAI_DB := 1.0
 ## Quanto o som do violino cai no maximo sozinho, em dB por segundo.
 const VIVO_CAI_DB_POR_S := 150.0
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
