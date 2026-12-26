@@ -132,6 +132,8 @@ var _guardar_ate := 0
 var _primeira_guardada := 0
 var _buracos_antes := 0
 var _hora_do_guardado := -1.0
+## O que veio antes de cada buraco, com a hora certa: amostras e hora.
+var _guardado_antes: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -621,6 +623,7 @@ func _ouvir_sem_parar() -> void:
 func guardar_som(segundos: float) -> void:
 	_trava.lock()
 	_guardado = PackedFloat32Array()
+	_guardado_antes = []
 	_guardar_ate = int(segundos * _taxa)
 	_hora_do_guardado = -1.0
 	_trava.unlock()
@@ -634,6 +637,7 @@ func pegar_som_guardado() -> Dictionary:
 	if pronto:
 		resposta = {"amostras": _guardado, "taxa": _taxa, "hora": _hora_do_guardado}
 		_guardado = PackedFloat32Array()
+		_guardado_antes = []
 		_guardar_ate = 0
 	_trava.unlock()
 	return resposta
@@ -643,6 +647,18 @@ func pegar_som_guardado() -> Dictionary:
 func som_ate_agora() -> Dictionary:
 	_trava.lock()
 	var resposta := {"amostras": _guardado.duplicate(), "taxa": _taxa, "hora": _hora_do_guardado} if not _guardado.is_empty() else {}
+	_trava.unlock()
+	return resposta
+
+
+## O som guardado ate agora em pedacos inteiros, cada um com amostras e hora: entre um e outro o
+## microfone falhou. Vazio se ainda nao ha nada.
+func pedacos_ate_agora() -> Dictionary:
+	_trava.lock()
+	var pedacos := _guardado_antes.duplicate()
+	if not _guardado.is_empty():
+		pedacos.append({"amostras": _guardado.duplicate(), "hora": _hora_do_guardado})
+	var resposta := {"pedacos": pedacos, "taxa": _taxa} if not pedacos.is_empty() else {}
 	_trava.unlock()
 	return resposta
 
@@ -693,7 +709,8 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	if _guardado.size() < _guardar_ate:
 		# Com um buraco no meio nao serve para medir: comeca outra vez.
 		if _guardado.is_empty() or _buracos_antes != _relogio.buracos:
-			_guardado.clear()
+			_guardar_o_de_antes()
+			_guardado = PackedFloat32Array()
 			_buracos_antes = _relogio.buracos
 			_primeira_guardada = _relogio.amostras() - bloco.size()
 		_guardado.append_array(bloco)
@@ -701,6 +718,16 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	_novidades.append_array(novidades)
 	_leitura_nova = novidades[-1]
 	_trava.unlock()
+
+
+## Um buraco: o som ate ele tem a hora de antes. O que veio depois dele, antes de ser percebido, ja tem
+## a nova.
+func _guardar_o_de_antes() -> void:
+	var inteiras := clampi(_relogio.inteiro_ate - _primeira_guardada, 0, _guardado.size())
+	if inteiras > 0:
+		_guardado_antes.append({"amostras": _guardado.slice(0, inteiras), "hora": _hora_do_guardado})
+	if inteiras < _guardado.size():
+		_guardado_antes.append({"amostras": _guardado.slice(inteiras), "hora": _relogio.hora((_primeira_guardada + inteiras) / _taxa)})
 
 
 func _ler_agora() -> Dictionary:
@@ -718,6 +745,7 @@ func _som_cortado() -> void:
 	_relogio = Relogio.new(_taxa)
 	_trava.lock()
 	_guardado = PackedFloat32Array()
+	_guardado_antes = []
 	_trava.unlock()
 
 

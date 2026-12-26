@@ -1059,6 +1059,38 @@ func teste_gravacao_com_buraco_recomeca(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## Mas a forca da musica sai dos pedacos, cada um na hora certa.
+func teste_gravacao_com_buraco_em_pedacos(c: Conferidor) -> void:
+	var m := _novo("pedacos")
+	m.ligar()
+	m.entrada.passar(0.5, _barulho(0.5))
+	m.guardar_som(5.0)
+	var comeco: float = m.entrada.agora_us() / 1e6
+	c.certo(m.pedacos_ate_agora().is_empty(), "ainda nada")
+	# Cada pedaco e um volume, para saber de quando e cada amostra.
+	for vez in 3:
+		var som := PackedFloat32Array()
+		som.resize(int(0.8 * m._taxa))
+		som.fill(0.1 * (vez + 1))
+		m.entrada.passar(0.8, som)
+		m.entrada.passar(0.4)
+	var pedacos: Array = m.pedacos_ate_agora().pedacos
+	var ouviu := 0.0
+	var antes := 0.0
+	for p: Dictionary in pedacos:
+		c.certo(p.hora >= antes - 0.03, "em ordem")
+		antes = p.hora + p.amostras.size() / m._taxa
+		ouviu += p.amostras.size() / m._taxa
+		for i in range(0, p.amostras.size(), 500):
+			var hora: float = p.hora + i / m._taxa - comeco
+			var vez := roundi(p.amostras[i] / 0.1) - 1
+			c.certo(hora > vez * 1.2 - 0.06 and hora < vez * 1.2 + 0.86, "o som %d em %.2f s" % [vez + 1, hora])
+	c.perto(ouviu, 2.4, 0.05, "nada do que chegou se perde")
+	m.guardar_som(0.0)
+	c.certo(m.pedacos_ate_agora().is_empty(), "solta tudo")
+	_acabar(m)
+
+
 static func _entregar(m: Microfone, som: PackedFloat32Array) -> void:
 	m.entrada._trava.lock()
 	m.entrada.fila.append_array(som)
