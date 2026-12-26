@@ -25,7 +25,7 @@ func guardar_microfone(nome: String) -> Error:
 ## Atraso medido, em segundos, ou -1 se ainda nao foi medido com estes aparelhos.
 func atraso(chave: String) -> float:
 	var medido: Variant = _dados.get_value("atraso", chave, -1.0)
-	return medido if medido is float or medido is int else -1.0
+	return medido if (medido is float or medido is int) and is_finite(medido) else -1.0
 
 
 func guardar_atraso(chave: String, segundos: float) -> Error:

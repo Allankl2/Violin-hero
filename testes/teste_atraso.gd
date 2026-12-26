@@ -149,6 +149,9 @@ func teste_guarda_por_aparelho(c: Conferidor) -> void:
 	c.perto(o.atraso("caixa"), 0.07, 1e-6, "atraso da caixa")
 	c.perto(o.atraso("fone"), 0.21, 1e-6, "atraso do fone")
 	c.certo(o.atraso("outro") < 0.0, "aparelho novo deveria pedir medida")
+	for estragado in [NAN, INF, "abc"]:
+		o._guardar("atraso", "caixa", estragado)
+		c.certo(Opcoes.new(arquivo).atraso("caixa") < 0.0, "%s no arquivo: mede de novo" % estragado)
 	DirAccess.remove_absolute(arquivo)
 
 
