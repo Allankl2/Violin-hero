@@ -15,7 +15,7 @@ const FICHA := Rect2(373.1, 36.4, 364.0, 122.8)
 const MENU := Rect2(36.4, 36.4, 309.4, 122.8)
 const FAIXA := Rect2(36.4, 882.7, 1847.2, 177.4)
 ## So nestes a faixa pede Enter. Nos outros, clicar nela nao faz nada.
-const PEDE_ENTER := [Estado.PARECE_VIZINHA, Estado.PARECE_ESPERA, Estado.TUDO]
+const PEDE_ENTER := [Estado.PARECE_VIZINHA, Estado.PARECE_ESPERA, Estado.SINTA, Estado.PEGUE, Estado.NAO_SUBIU, Estado.TUDO]
 ## O violino so aparece dentro do quadrinho dele.
 const QUADRINHO := Rect2(1328.5, 191.1, 555.1, 400.4)
 const NOME_NA_CRAVELHA := [Vector2(1530.4, 424.9), Vector2(1530.4, 391.4), Vector2(1681.8, 436.0), Vector2(1681.8, 469.4)]
@@ -206,9 +206,15 @@ func _mostrar_os_numeros() -> void:
 			_falta.texto = "toque a " + r.nome_da_de_baixo()
 		Estado.MUITO_GRAVE:
 			_falta.texto = "belisque a " + r.nome_da_corda()
-		Estado.NA_DUVIDA:
+		Estado.SINTA:
+			_falta.texto = "firme? toque a " + r.nome_da_corda()
+		Estado.PEGUE:
+			_falta.texto = "cravelha da " + r.nome_da_corda()
+		Estado.SUBA:
 			var parada := r.primeira_parada_hz()
-			_falta.texto = "primeiro, " + numero(roundf(parada)) if parada > 0.0 else ""
+			_falta.texto = "primeiro, " + numero(roundf(parada)) if parada > 0.0 else "rumo ao caracol"
+		Estado.NAO_SUBIU, Estado.PARE_AQUI:
+			_falta.texto = "girou outra? volte"
 		Estado.CERTO, Estado.TUDO:
 			_falta.texto = "certo"
 		_:
@@ -218,7 +224,7 @@ func _mostrar_os_numeros() -> void:
 func _mostrar_o_violino() -> void:
 	var r := regras
 	var c := NOMES[r.corda]
-	var gira := r.estado in Afinador.MANDAM
+	var gira := r.estado in Afinador.MANDAM or r.estado == Estado.SUBA
 	var no_corpo: bool = r.estado == Estado.PERTO or (r.estado == Estado.PAROU and absf(r.cents) <= Afinador.PERTO_CENTS)
 	var violino := ("parafuso_" if no_corpo else "cravelha_") + c
 	for peca in _violinos:
@@ -242,7 +248,7 @@ func _mostrar_a_pista(delta: float) -> void:
 			cara = "dorme"
 		Estado.CERTO, Estado.TUDO, Estado.VIZINHA_OK:
 			cara = "feliz"
-		Estado.DUAS, Estado.OUTRA, Estado.PAROU, Estado.PARECE_VIZINHA, Estado.VIZINHA_FROUXA, Estado.MUITO_GRAVE:
+		Estado.DUAS, Estado.OUTRA, Estado.PAROU, Estado.PARECE_VIZINHA, Estado.VIZINHA_FROUXA, Estado.MUITO_GRAVE, Estado.NAO_SUBIU, Estado.PARE_AQUI:
 			cara = "aflito"
 		Estado.PERTO, Estado.LONGE:
 			if r.cents > 0.0 or r.cents < -AFLITO_CENTS:
@@ -297,15 +303,24 @@ func _mostrar_a_faixa() -> void:
 		Estado.TOQUE_VIZINHA:
 			_falar("pergunta", "Toque a " + de_baixo, "Pare de girar. Passe o arco só na " + de_baixo, "Se o número não mudar, essa aí já é a " + de_baixo)
 		Estado.VIZINHA_OK:
-			_falar("certo", "É a " + de_baixo, "Isso. Agora volte o arco para a " + nome, "Depois é só seguir aumentando")
+			var do_lado := r.de_baixo == r.corda - 1
+			_falar("certo", "É a " + de_baixo, "Isso. Agora volte o arco para a " + nome, "Depois é só seguir aumentando" if do_lado else "Toque a %s antes de girar de novo" % nome)
 		Estado.VIZINHA_FROUXA:
 			_falar("pergunta", "Toque a " + de_baixo, "Não gire. Esse som não é o da " + de_baixo, "A %s também está frouxa? Clique nela e afine" % de_baixo)
 		Estado.MUITO_GRAVE:
 			_falar("pergunta", "Muito grave", "Não gire. Belisque só a %s com o dedo" % nome, "Corda quase solta, ou o arco pegou duas")
-		Estado.NA_DUVIDA:
+		Estado.SINTA:
+			_falar("pergunta", "Na dúvida", "Não gire. Sinta com o dedo a %s e a %s" % [nome, r.nome_da_que_sente()], "A %s é a mais mole? Aperte Enter ou clique aqui" % nome)
+		Estado.PEGUE:
+			_falar("pergunta", "Prepare", "Não gire. Pegue a cravelha acesa", "Pegou? Aperte Enter ou clique aqui")
+		Estado.SUBA:
 			var parada := r.primeira_parada_hz()
-			_falar("pergunta", "Na dúvida", "Sinta com o dedo a %s e a %s" % [nome, r.nome_da_que_sente()],
-					"Mole? Suba até %s. Firme? Não gire" % (numero(roundf(parada)) if parada > 0.0 else "quase igualar"))
+			_falar("aumente", "Aumente", "Gire devagar, rumo ao caracol, até " + numero(roundf(parada)) if parada > 0.0 else "Gire devagar até quase igualar a " + r.nome_da_que_sente(),
+					"Vá beliscando. O número não subiu? Pare")
+		Estado.NAO_SUBIU:
+			_falar("pergunta", "Parou", "Não gire. Confira: é a cravelha acesa?", "Clique aqui ou aperte Enter para tentar de novo")
+		Estado.PARE_AQUI:
+			_falar("pergunta", "Pare aqui", "Não gire mais. Peça ajuda a quem toca", "Siga com outra corda, ali em cima, ou Esc para sair")
 		Estado.CERTO:
 			_falar("certo", "Afinada", "A corda %s está certa" % nome, "Setas escolhem outra corda. Esc sai")
 		Estado.TUDO:

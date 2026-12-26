@@ -30,7 +30,11 @@ enum Estado {
 	PAROU,  ## mandou girar e o numero nao mudou
 	TUDO,  ## certa, e as outras tres tambem
 	MUITO_GRAVE,  ## perto de uma oitava abaixo: pede para beliscar, sem girar
-	NA_DUVIDA,  ## beliscou e continua la: a pessoa sente com o dedo se a corda esta mole
+	SINTA,  ## beliscou e continua la: a pessoa sente com o dedo se a corda esta mole
+	PEGUE,  ## poe a mao na cravelha, sem girar
+	SUBA,  ## gira, mesmo sem som
+	NAO_SUBIU,  ## o numero nao subiu: confere a cravelha
+	PARE_AQUI,  ## nem na segunda vez
 }
 ## Nestes a tela manda girar.
 const MANDAM := [Estado.TIQUINHO, Estado.PERTO, Estado.LONGE]
@@ -112,11 +116,10 @@ const VOLTOU_A_ANDAR_CENTS := 50.0
 ## na do lado. Mandar apertar arrebentaria a corda, e nem o Enter libera.
 const OITAVA_ABAIXO_DE := CordaQuaseSolta.FAIXA_DE - ERRO_CENTS
 const OITAVA_ABAIXO_ATE := CordaQuaseSolta.FAIXA_ATE + ERRO_CENTS
-const NA_FAIXA := [Estado.MUITO_GRAVE, Estado.NA_DUVIDA]
+## Os passos da corda quase solta, na ordem de CordaQuaseSolta.Passo.
+const NA_FAIXA := [Estado.MUITO_GRAVE, Estado.SINTA, Estado.PEGUE, Estado.SUBA, Estado.NAO_SUBIU, Estado.PARE_AQUI]
 ## Nela, o numero segue aceso por isto entre uma beliscada e outra.
 const NUMERO_ACESO_S := 3.0
-## Sem numero novo por isto, a pessoa esta subindo pelo dedo: some a primeira parada.
-const SEM_NUMERO_S := 5.0
 
 ## O afinador olha as leituras deste tempo para decidir se ouve uma corda.
 const JANELA_S := 0.5
@@ -231,7 +234,8 @@ var _toques_curtos := false
 var _conferiu_em := -10.0
 var _parado := false
 var _avanca_desde := -1.0
-var _quase_solta := CordaQuaseSolta.new()
+var _quase_soltas: Array[CordaQuaseSolta] = []
+var _quase_solta: CordaQuaseSolta
 var _comecou_em := -1.0
 var _som_novo := false
 ## A conta do "Parou" dos sons que o arco deixou, por onde estavam. Voltando a um deles, ela segue:
@@ -240,6 +244,10 @@ var _deixados: Array[Dictionary] = []
 var _voltou_parado := false
 ## Este o salto de som nao zera.
 var _apertando := RelogioDeApertar.new()
+
+
+func _init() -> void:
+	recomecar()
 
 
 func nome_da_corda() -> String:
@@ -268,9 +276,7 @@ func numero_aceso() -> bool:
 ## Ate onde a corda quase solta sobe pelo dedo, em Hz. Zero sem numero: o Sol e grave demais para
 ## muito microfone.
 func primeira_parada_hz() -> float:
-	if corda == 0 or _antes - _ouviu_em >= SEM_NUMERO_S:
-		return 0.0
-	return Notas.nota_para_hz(CORDAS[corda].nota + CordaQuaseSolta.FAIXA_ATE / 100.0)
+	return 0.0 if corda == 0 else Notas.nota_para_hz(CORDAS[corda].nota + CordaQuaseSolta.FAIXA_ATE / 100.0)
 
 
 func hz_certo() -> float:
@@ -290,7 +296,8 @@ func escolher_corda(qual: int) -> void:
 	mandou = Girar.NADA
 	parece_a_corda = -1
 	de_baixo = -1
-	_quase_solta.recomecar()
+	_quase_solta = _quase_soltas[corda]
+	_quase_solta.abrir()
 	soando = false
 	cents = _cents(_nota) if _nota >= 0.0 else 0.0
 	_som_desde = -1.0
@@ -315,6 +322,8 @@ func escolher_corda(qual: int) -> void:
 ## Enter ou clique na pergunta: a pessoa diz que o som e da corda escolhida, bem frouxa. Ainda
 ## falta a prova.
 func confirmar() -> void:
+	if estado in NA_FAIXA and estado == _na_faixa():
+		_quase_solta.responder()
 	if estado in [Estado.PARECE_VIZINHA, Estado.PARECE_ESPERA] and not _provando:
 		_comecar_a_prova()
 		_espera_o_som = not soando
@@ -329,6 +338,7 @@ func presa_na_de_baixo() -> bool:
 
 func recomecar() -> void:
 	prontas = [false, false, false, false]
+	_quase_soltas.assign(range(4).map(func(_i): return CordaQuaseSolta.new()))
 	_nota = -1.0
 	hz = 0.0
 	escolher_corda(0)
@@ -347,7 +357,8 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		_prova_ha += vale
 	elif soando and estado in MANDAM:
 		_mandando_ha += vale
-	_quase_solta.passar(vale)
+	if estado == Estado.SUBA and not duas:
+		_quase_solta.mandou(vale)
 	if duas:
 		_leituras.clear()
 		_ouviu_em = tempo
@@ -387,13 +398,9 @@ func _no_silencio() -> Estado:
 	return Estado.PARECE_ESPERA if _perguntou else Estado.SILENCIO
 
 
-## A tela esta em "Nao gire", e so convida de novo se a pessoa recomecar a corda.
-func convite_acabou() -> bool:
-	return estado == Estado.MUITO_GRAVE and _quase_solta.acabou()
-
-
+## SILENCIO, fora da faixa.
 func _na_faixa() -> Estado:
-	return Estado.MUITO_GRAVE if _quase_solta.passo == CordaQuaseSolta.Passo.MUITO_GRAVE else Estado.NA_DUVIDA
+	return Estado.SILENCIO if _quase_solta.passo == CordaQuaseSolta.Passo.FORA else NA_FAIXA[_quase_solta.passo - 1]
 
 
 func _com_som(tempo: float, nota: float) -> void:
@@ -453,7 +460,7 @@ func _com_som(tempo: float, nota: float) -> void:
 		_mais_perto = maxf(_mais_perto, cents)
 	var novo := _qual(tempo)
 	if novo not in NA_FAIXA:
-		_quase_solta.sair()
+		_quase_solta.sair(novo == Estado.DUAS or _bate_com_outra())
 	if novo in MANDAM + NA_FAIXA and (_de_outra_cravelha or _pulos >= PULOS_DE_DUAS):
 		novo = Estado.DUAS
 	elif novo in MANDAM and _pulos > 0 and absf(cents) > PERTO_CENTS:
@@ -825,6 +832,8 @@ func _ir(novo: Estado, tempo: float) -> void:
 	var manda := Girar.NADA
 	if novo in MANDAM and soando:
 		manda = Girar.SUBIR if cents < 0.0 else Girar.DESCER
+	elif novo == Estado.SUBA:
+		manda = Girar.SUBIR
 	if tempo - _mudou_em < TROCA_S and (novo != estado or (manda != mandou and mandou != Girar.NADA)):
 		# So manda girar pelo som de agora: enquanto a tela espera para trocar, nao manda.
 		girar = Girar.NADA

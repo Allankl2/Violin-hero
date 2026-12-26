@@ -77,9 +77,10 @@ const AFINADOR_CONFIRMA_CENTS := 600.0
 ## Tempo, em segundos, que a tela pode mandar apertar sem a corda andar, somando os saltos para
 ## outro som. Suposicao do design, para medir com 8, 10 e 12.
 const AFINADOR_APERTA_NO_MAXIMO_S := 8.0
-## Com a corda quase solta, na duvida: tantas beliscadas sem o numero subir e a tela volta a dizer
-## para nao girar. Mais que isto deixa a corda errada subir mais.
-const AFINADOR_NA_DUVIDA_BELISCADAS := 3
+## Com a corda quase solta, a tela manda girar so por isto sem o numero subir, na primeira vez e na
+## segunda. Depois para de vez. Com 8 e 5, a cravelha errada sobe quase o dobro; com 4 e 2, quem demora
+## a comecar a girar nao consegue.
+const AFINADOR_SUBA_S: Array[float] = [5.0, 3.0]
 
 # --- Tocar a musica ---
 ## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.
