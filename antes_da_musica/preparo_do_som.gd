@@ -85,6 +85,7 @@ var _letras_dos_dois: Array[Letra] = []
 var _letra_do_um: Letra
 var _barra := BarraDeSom.criar(7, 1123.8, 52.32, 38.7, 832.6, Vector2(31.8, 91.0))
 var _sem_microfone := SemMicrofone.new()
+var _tinha_o_foco: Control
 var _lista: Control
 var _trava := TravaDeClique.new()
 
@@ -245,15 +246,31 @@ func _process(delta: float) -> void:
 		if passo == Passo.MEDINDO:
 			_sessao.parar()
 			_ir(Passo.CAIXA if usa_caixa else Passo.FONE)
+		_guardar_o_foco()
 		_sem_microfone.mostrar(microfone.motivo(), true)
 	elif _sem_microfone.visible and microfone.estado != Microfone.Estado.LIGANDO:
 		_sem_microfone.hide()
+		_devolver_o_foco()
 		_trava.aberta_ha = 0.0
 	if passo == Passo.FONE:
 		_mostrar_os_dois()
 	if _espera_abrir and microfone.abriu():
 		_comecar_a_medir(usa_caixa)
 	_barra.mostrar(microfone.nivel(), delta)
+
+
+## Com um aviso ou a lista por cima, as setas nao andam pelos botoes de tras.
+func _guardar_o_foco() -> void:
+	var dono := get_viewport().gui_get_focus_owner()
+	if dono:
+		_tinha_o_foco = dono
+		dono.release_focus()
+
+
+func _devolver_o_foco() -> void:
+	if _tinha_o_foco and _tinha_o_foco.is_visible_in_tree():
+		_tinha_o_foco.grab_focus()
+	_tinha_o_foco = null
 
 
 ## Enter antes de o microfone abrir espera ele.
@@ -321,6 +338,7 @@ func _pular() -> void:
 
 func _abrir_a_lista() -> void:
 	_sem_microfone.hide()
+	_guardar_o_foco()
 	_lista = Lista.instantiate()
 	_lista.microfone = microfone
 	_lista.na_musica = true
@@ -334,6 +352,7 @@ func _fechar_a_lista() -> void:
 	remove_child(_lista)
 	_lista.queue_free()
 	_lista = null
+	_devolver_o_foco()
 	_trava.aberta_ha = 0.0
 
 

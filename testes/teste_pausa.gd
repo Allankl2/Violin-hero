@@ -57,6 +57,22 @@ func na_arvore_botoes_da_pausa(c: Conferidor, raiz: Window) -> void:
 
 
 ## Onde a pausa caiu decide a nota da volta e o que a faixa diz.
+## Um aviso que ficou aberto por baixo nao recebe o clique dado na pausa nem na volta.
+func na_arvore_a_pausa_segura_o_clique(c: Conferidor, raiz: Window) -> void:
+	for tem_a_pausa in [true, false]:
+		var tela := _no_meio(raiz, 6.5)
+		var saidas := _ligar(tela)
+		tela._aviso_de_som.mostrar(0)
+		if tem_a_pausa:
+			tela._pausa.abrir()
+		else:
+			tela._volta.dizer(Diz.PREPARE)
+			tela._volta.mostrar(3)
+		Teclado.clique(raiz, tela.AvisoDeSom.MENU.get_center())
+		c.igual(saidas, [], "o Menu do aviso de baixo nao abre")
+		_fechar(tela)
+
+
 func na_arvore_onde_a_pausa_caiu(c: Conferidor, raiz: Window) -> void:
 	var tela := _no_meio(raiz, 0.0)
 	var solta: float = tela.musica.solta_em(6)
