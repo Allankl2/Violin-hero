@@ -135,6 +135,17 @@ func teste_antes_do_bipe_nao_vale(c: Conferidor) -> void:
 	c.igual([r.ok, r.atraso_s, r.ouvidos], [true, 0.0, 4], "o erro da conta conta como zero")
 
 
+## Fone Bluetooth: o atraso anda para um lado, ou balanca, durante os bipes.
+func teste_atraso_que_anda(c: Conferidor) -> void:
+	for quanto in [PackedFloat64Array([0.0, 0.0025, 0.005, 0.0075, 0.01, 0.0125]), PackedFloat64Array([0.0, 0.012, 0.001, 0.011, 0.006, 0.0])]:
+		var atrasos := PackedFloat64Array()
+		for q in quanto:
+			atrasos.append(0.18 + q)
+		var r := Medidor.resumir(atrasos)
+		c.certo(r.ok, "nao mediu: %s" % r)
+		c.perto(r.atraso_s, 0.186, 0.003, "o do meio")
+
+
 func teste_medidas_espalhadas_nao_valem(c: Conferidor) -> void:
 	var r := Medidor.resumir(PackedFloat64Array([0.05, 0.08, 0.11, 0.14, 0.17, 0.2]))
 	c.igual(r.ok, false, "aceitou medidas espalhadas")

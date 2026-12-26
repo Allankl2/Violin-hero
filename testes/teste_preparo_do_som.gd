@@ -171,9 +171,22 @@ func na_arvore_trocou_o_microfone_nos_bipes(c: Conferidor, raiz: Window) -> void
 		OS.delay_msec(1)
 	m._em_uso = "Outro"
 	tela._sessao._process(0.0)
-	c.igual(tela.passo, Passo.POUCOS, "nao diz que mediu")
+	c.igual([tela.passo, _vistos(tela)], [Passo.FONE, 0], "nao diz que mediu, nem que faltou bipe")
 	c.certo(m.opcoes.atraso(antes) < 0.0 and m.opcoes.atraso(m.chave_do_atraso()) < 0.0, "nada guardado")
 	_fechar(tela)
+
+
+## O som dele parou de chegar no meio: volta para Medir do lado que a pessoa escolheu.
+func na_arvore_o_microfone_para_nos_bipes(c: Conferidor, raiz: Window) -> void:
+	for pela_caixa in [false, true]:
+		var tela := _abrir(raiz, null, true)
+		_abriu(tela)
+		tela._comecar_a_medir(pela_caixa)
+		tela._sessao._comecos.append(0.0)
+		tela._sessao._chegadas.append(0.58)
+		tela._sessao._acabou(tela._sessao._sem_som("microfone"))
+		c.igual([tela.passo, _vistos(tela)], [Passo.CAIXA if pela_caixa else Passo.FONE, 0], "pela caixa: %s" % pela_caixa)
+		_fechar(tela)
 
 
 ## Opcoes abre a medida. Depois dela, ou de pular, volta para o mesmo botao. Esc leva ao menu.

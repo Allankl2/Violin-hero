@@ -72,3 +72,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
 - Quando tiram a permissão do microfone no meio da música, a derrota espera o jogo saber disso, e a música volta de onde o som sumiu, mesmo com Esc nesse meio-tempo.
 - A força do violino guardada no fim da música vale também para quem toca com arcadas curtas: "Baixe a caixa" não aparece mais à toa na música seguinte.
+- A medida do atraso aceita fone Bluetooth cujo atraso anda um pouco durante os bipes, e os bipes ficaram um pouco mais altos, para uma conversa por perto não atrapalhar.
