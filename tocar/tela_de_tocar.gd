@@ -150,6 +150,7 @@ var _sobe := Vector2.ZERO
 var _relogio := RelogioDaMusica.new()
 var _comecou := false
 var _ultima_leitura := -1.0
+var _microfone_conhecido := ""
 var _cara := ""
 var _cara_ate := -10.0
 var _cara_desde := -10.0
@@ -274,6 +275,7 @@ func _ready() -> void:
 	_vazamento.baixou.connect(_contar_de_novo)
 	add_child(_vazamento)
 	microfone.aconteceu.connect(_aconteceu)
+	microfone.leu.connect(_conhecer_o_microfone)
 	microfone.leu.connect(_leu)
 	microfone.estado_mudou.connect(_mudou_o_microfone)
 	mostrar(0.0)
@@ -743,6 +745,14 @@ func _ouvir() -> void:
 		var hora := _agora() - _atraso()
 		if _relogio.vale(hora):
 			juiz.avancar(_relogio.segundo(hora))
+
+
+## Todas as leituras, tambem com ele ligando ou mudo: um que corta o ruido parece mudo ate a primeira nota.
+func _conhecer_o_microfone(leitura: Dictionary) -> void:
+	if microfone.nome_atual() != _microfone_conhecido:
+		_microfone_conhecido = microfone.nome_atual()
+		juiz.corte = Juiz.CorteDeRuido.new()
+	juiz.corte.ouvir(leitura.hora, leitura.volume_db)
 
 
 func _leu(leitura: Dictionary) -> void:

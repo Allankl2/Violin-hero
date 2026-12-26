@@ -12,16 +12,17 @@ signal mudou(qual: int, estado: Estado)
 
 const Margens := preload("res://ajustes/margens.gd")
 const Notas := preload("res://microfone/notas.gd")
+const CorteDeRuido := preload("res://microfone/corte_de_ruido.gd")
 
 enum Estado { VEM, TOCANDO, ACERTOU, AGUDO, GRAVE, SOLTOU_CEDO, ERROU }
 
 const MAX_NOTAS := 1 << 30
 
-enum Ouvindo { VIOLINO, SALA, ZEROS }
-
 var estados: Array[Estado] = []
 ## A primeira nota ainda sem resultado. Igual ao total quando a musica acabou.
 var atual := 0
+## O que se sabe do microfone. Quem chama ler() passa a ele todas as leituras.
+var corte := CorteDeRuido.new()
 
 ## So julga antes desta. As outras esperam a volta de uma parada.
 var _ate := MAX_NOTAS
@@ -52,11 +53,7 @@ var _parou_ate := -INF
 var _parado := false  # ainda nao voltou
 var _volume_antes := -INF
 var _soava_na_volta := false  # esta nota ja soava quando ele voltou
-var _ouviu_a_sala := false
-var _corta_o_ruido := false  # o microfone manda zero sempre que ninguem toca
-var _foi_corte := false  # entao nao parou: foi a pessoa
-var _ouvindo := Ouvindo.VIOLINO
-var _ouvindo_de := INF  # so isto, desde esta hora
+var _foi_corte := false  # nao parou: o microfone cortou o ruido, e foi a pessoa que parou
 
 
 ## musica: veja musica.gd
@@ -300,11 +297,9 @@ func _esta_parado(tempo: float, volume_db: float, soando: bool) -> bool:
 			# Parou de vez: daqui em diante e silencio, como qualquer outro.
 			_parado = false
 			_parou_de = INF
-		_conhecer_o_microfone(tempo, Ouvindo.ZEROS)
 		if _parado:
 			_cortado(tempo, volume_db)
 		return _parado
-	_conhecer_o_microfone(tempo, Ouvindo.VIOLINO if soando else Ouvindo.SALA)
 	if _parado or tempo - _antes > Margens.PARADO_S:
 		_voltou_a_ouvir(_parou_de if _parado else _antes, tempo)
 	_parado = false
@@ -313,19 +308,6 @@ func _esta_parado(tempo: float, volume_db: float, soando: bool) -> bool:
 	while tempo - _ultimas[0].x > Margens.ARCADA_SOBE_S:
 		_ultimas.remove_at(0)
 	return false
-
-
-## Um microfone comum sempre ouve um pouco da sala, e nele um silencio total e falha. O que corta o ruido
-## manda zero enquanto ninguem toca, ja na introducao: depois de uma nota, foi a pessoa que parou.
-func _conhecer_o_microfone(tempo: float, ouvindo: Ouvindo) -> void:
-	if ouvindo != _ouvindo:
-		_ouvindo = ouvindo
-		_ouvindo_de = tempo
-	elif ouvindo == Ouvindo.SALA and tempo - _ouvindo_de > Margens.SALA_S:
-		_ouviu_a_sala = true
-		_corta_o_ruido = false
-	elif ouvindo == Ouvindo.ZEROS and tempo - _ouvindo_de > Margens.PARADO_NO_MAXIMO_S:
-		_corta_o_ruido = not _ouviu_a_sala
 
 
 ## O violino soava forte ate esta hora, ou so um instante antes, trocando de nota. Um microfone que corta
@@ -345,7 +327,7 @@ func _voltou_a_ouvir(de: float, ate: float) -> void:
 	if ate - de < Margens.PARADO_S or ate - de > Margens.PARADO_NO_MAXIMO_S:
 		_parou_de = INF
 		return
-	_foi_corte = _parado and _corta_o_ruido
+	_foi_corte = _parado and corte.cortou(_volume_antes)
 	avancar(de)
 	if not _parado:
 		_soava_ate(de)
