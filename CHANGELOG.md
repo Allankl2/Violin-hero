@@ -56,6 +56,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
 - Afinador: a cravelha que escorrega no meio, com toques curtos, não vira mais "Parou" quando a corda volta a subir. E com a escolhida muito frouxa, se o som pula para logo acima da de baixo, a tela pede para conferir antes de mandar apertar.
 - Afinador: volta a sombra no chão atrás do violinista. Em janela muito larga, os lados escurecem aos poucos onde o cenário acaba.
+- O jogo ocupa um terço menos de memória, sem mudar nada na tela.
 - O microfone que demora a abrir não esconde mais o aviso: ele aparece antes da primeira tentativa.
 - Permissão tirada no meio da música: as notas do tempo em que só chegou silêncio voltam, em vez de contar como erro.
 - O segundo Enter de um duplo não abre mais o Windows em "Qual microfone?", nem no aviso da música depois de a tela travar.
