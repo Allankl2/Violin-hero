@@ -172,6 +172,38 @@ func teste_microfone_que_falha_na_linha(c: Conferidor) -> void:
 		c.igual(j.estados[1], Estado.ERROU, "a segunda, que ninguem tocou, com o som cortado de %.2f a %.2f" % corte)
 
 
+## O microfone para por uns 0,6 s em cima da nota, mandando zero ou nada. Vale o que se ouve quando ele
+## volta: quem tocava a nota nao perde, e quem nao tocava nao ganha. Uma batida dura 0,86 s.
+func teste_microfone_que_para_em_cima_da_nota(c: Conferidor) -> void:
+	for some in [false, true]:
+		for corte in [[0.65, 1.35], [0.8, 1.6], [0.94, 1.64], [1.1, 1.8]]:
+			var diz := "%s de %.2f a %.2f: " % ["nada" if some else "zeros", corte[0], corte[1]]
+			for notas in [[69, 71], [69, 69]]:
+				var j := _tocar([[69, 0.0, 0.0, 0.96], [notas[1], 0.0, 1.0, 1.96]], notas, 60.0, INF, 1.0, corte, some)
+				c.igual(j.estados, [Estado.ACERTOU, Estado.ACERTOU] as Array[Estado], diz + "tocou %s" % [notas])
+			if corte[0] < 1.0:
+				var j := _tocar([[69, 0.0, 0.0, 0.96]], [69, 71], 30.0, INF, 1.0, corte, some)
+				c.igual(j.estados[1], Estado.ERROU, diz + "a outra, que ninguem tocou")
+				j = _tocar([[69, 0.0, 0.0, 0.96]], [69, 69], 30.0, INF, 1.0, corte, some)
+				c.igual(j.estados[1], Estado.ERROU, diz + "a repetida, que so ressoa")
+				j = _tocar([[69, 0.0, 0.0, 0.96], [73, 0.0, 1.0, 1.96]], [69, 71], 60.0, INF, 1.0, corte, some)
+				c.igual(j.estados[1], Estado.ERROU, diz + "tocou outra nota")
+				var volta: float = corte[1] + 0.12
+				j = _tocar([[69, 0.0, 0.0, 0.96], [71, 0.0, volta, 1.96]], [69, 71], 60.0, INF, 1.0, corte, some)
+				c.igual(j.estados[1], Estado.ERROU, diz + "entrou depois da volta, tarde")
+
+
+## O microfone que corta o ruido manda zero quando o arco para: o tempo para entrar na nota nao muda. E
+## um que para de vez nao segura a nota para sempre.
+func teste_silencio_depois_do_som_nao_e_microfone_parado(c: Conferidor) -> void:
+	var j := _tocar([[69, 0.0, 0.0, 0.7], [71, 0.0, 1.6, 1.96]], [69, 71], 100.0, INF, 1.0, [0.9, 1.6])
+	c.igual(j.estados[1], Estado.ERROU, "entrou 0,5 s tarde, com o ruido cortado")
+	j = _tocar([[69, 0.0, 0.0, 0.96], [71, 0.0, 1.0, 1.96]], [69, 71, 72], 60.0, INF, 1.0, [0.8, 3.5])
+	c.igual(j.estados[1], Estado.ERROU, "parou de vez")
+	j = _tocar([[69, 0.0, 0.0, 0.96], [69, 0.0, 2.0, 2.2]], [69, 71, 69], 100.0, INF, 1.0, [0.7, 2.0])
+	c.certo(j.estados[2] != Estado.ERROU, "tocou depois de um silencio comprido")
+
+
 func teste_pontos_e_sequencia(c: Conferidor) -> void:
 	var p := Placar.new()
 	for i in 30:
@@ -490,7 +522,7 @@ func _na_faixa(tela: Tela) -> String:
 	return ""
 
 
-func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dura := 1.0, corte := [INF, INF]) -> Juiz:
+func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dura := 1.0, corte := [INF, INF], some := false) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0
 	for i in notas.size():
@@ -518,7 +550,8 @@ func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dur
 			j.ouviu_tocar(t * m.batida_s(), notas[-1])
 			falso = INF
 		if t >= corte[0] and t < corte[1]:
-			j.ler(t * m.batida_s(), 0.0, -120.0, true)
+			if not some:
+				j.ler(t * m.batida_s(), 0.0, -120.0, true)
 		else:
 			j.ler(t * m.batida_s(), hz, volume, volume > -34.0)
 		t += LEITURA_S / m.batida_s()

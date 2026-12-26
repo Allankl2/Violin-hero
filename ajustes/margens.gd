@@ -121,6 +121,13 @@ const ENGASGO_S := 0.25
 ## cair CAI_DB em SEGURA_S, e do arco: a corda que so ressoa cai mais.
 const ENGASGO_SEGURA_S := 0.06
 const ENGASGO_CAI_DB := 1.0
+## Mais tempo que isto sem som nenhum, no meio do violino, e o microfone parado: a pessoa pode estar
+## tocando. A nota espera ate o maximo, e quem ja soava na volta aparece ate VOLTA_S depois dela.
+const PARADO_S := 0.1
+const PARADO_NO_MAXIMO_S := 1.0
+const PARADO_VOLTA_S := 0.08
+## O microfone que corta o ruido tambem manda zero, mas so depois de o som cair mais que isto.
+const PARADO_CAI_DB := 6.0
 ## Quanto o som do violino cai no maximo sozinho, em dB por segundo.
 const VIVO_CAI_DB_POR_S := 150.0
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
