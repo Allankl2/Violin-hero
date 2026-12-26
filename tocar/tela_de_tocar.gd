@@ -80,9 +80,7 @@ const SURDO_S := 0.3
 ## O aparelho mudo pode dar um estalo ao abrir. So depois de uma nota, ou de chegar som por
 ## mais que isto, o jogo sabe que ele ouve.
 const ESTALO_S := 2.5
-## A musica para na hora, e o aviso espera o jogo descobrir o motivo, ate este tempo.
-const DESCOBRE_S := 1.5
-## Abrir o microfone pode congelar a tela. Um quadro comprido nao gasta essa espera.
+## Abrir o microfone pode congelar a tela. Um quadro comprido nao gasta a espera pelo motivo.
 const QUADRO_NO_MAXIMO_S := 0.25
 const REACAO_S := 1.5
 const ENTRE_REACOES_S := 3.0
@@ -510,16 +508,9 @@ func _guardar_a_forca_do_violino() -> void:
 	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), _volumes_do_violino[int(_volumes_do_violino.size() * FORCA_DO_VIOLINO)])
 
 
-## O motivo pode mudar no meio da espera. Abrindo de novo, ainda vale o de antes.
+## A musica para na hora. O aviso espera o motivo.
 func _dizer_o_motivo() -> void:
-	if _sem_microfone.visible and microfone.estado == Microfone.Estado.LIGANDO:
-		return
-	var motivo := microfone.motivo()
-	if not microfone.sabe_o_motivo():
-		if _sem_ouvir_ha < DESCOBRE_S:
-			return
-		motivo = Microfone.Motivo.NAO_ABRIU if microfone.nome_atual() == Microfone.PADRAO else Microfone.Motivo.ESTE_NAO_ABRIU
-	_sem_microfone.mostrar(motivo, _antes_da_primeira())
+	_sem_microfone.dizer(microfone, _sem_ouvir_ha, _antes_da_primeira())
 
 
 func _parar_sem_microfone() -> void:

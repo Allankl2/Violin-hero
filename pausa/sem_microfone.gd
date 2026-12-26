@@ -35,6 +35,8 @@ const ANTES_COM_OUTRO := "A música só começa com um que abra."
 ## Um Enter ou clique que ja vinha a caminho nao abre o Windows: conta desde que o botao entrou, ou
 ## mudou de lugar, no lugar do Menu.
 const TRAVA_S := 0.3
+## O aviso espera o jogo descobrir o motivo, ate este tempo: aparece ja com o texto certo.
+const DESCOBRE_S := 1.5
 ## Abrir o microfone pode congelar a tela. Um quadro comprido nao gasta a trava.
 const QUADRO_NO_MAXIMO_S := 0.05
 
@@ -64,6 +66,19 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	_botao_ha = _botao_ha + minf(delta, QUADRO_NO_MAXIMO_S) if visible and _abrir.visible else 0.0
+
+
+## sem_ouvir_ha: ha quanto tempo o microfone falhou. O motivo pode mudar no meio da espera. Abrindo de
+## novo, ainda vale o de antes.
+func dizer(microfone: Microfone, sem_ouvir_ha: float, antes := false) -> void:
+	if visible and microfone.estado == Microfone.Estado.LIGANDO:
+		return
+	var motivo := microfone.motivo()
+	if not microfone.sabe_o_motivo():
+		if sem_ouvir_ha < DESCOBRE_S:
+			return
+		motivo = Motivo.NAO_ABRIU if microfone.nome_atual() == Microfone.PADRAO else Motivo.ESTE_NAO_ABRIU
+	mostrar(motivo, antes)
 
 
 ## antes: a primeira nota ainda nao passou. Pode chamar a cada quadro: so refaz o que mudou.

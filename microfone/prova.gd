@@ -31,7 +31,13 @@ func _ready() -> void:
 	entrada.escolher(_nome)
 	# Aqui o Godot ainda abre o padrao do Windows.
 	if entrada.ligar() != OK:
-		get_tree().quit(Entrada.SAIU_PADRAO_NAO_ABRE)
+		get_tree().quit(saida_do_padrao(entrada.causa()))
+
+
+static func saida_do_padrao(causa: Entrada.Causa) -> int:
+	return {
+		Entrada.Causa.OCUPADO: Entrada.SAIU_PADRAO_OCUPADO, Entrada.Causa.SEM_PERMISSAO: Entrada.SAIU_PADRAO_SEM_PERMISSAO,
+	}.get(causa, Entrada.SAIU_PADRAO_NAO_ABRE)
 
 
 func _process(_delta: float) -> void:

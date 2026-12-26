@@ -40,6 +40,8 @@ const LA := 69
 ## A corda La pode estar um pouco desafinada, e precisa soar por este tempo.
 const PERTO_DA_LA_CENTS := 100.0
 const LA_FICA_S := 0.3
+## Abrir o microfone pode congelar a tela. Um quadro comprido nao gasta a espera pelo motivo.
+const QUADRO_NO_MAXIMO_S := 0.25
 const NUMEROS: PackedStringArray = ["", "um", "dois", "três", "quatro", "cinco", "seis"]
 
 enum Passo { FONE, CAIXA, MEDINDO, POUCOS, PRONTO }
@@ -70,6 +72,8 @@ var pulado := false
 var _sessao := Sessao.new()
 var _ouvidos := 0
 var _espera_abrir := false
+## Ha quanto tempo o microfone falhou. Negativo: ele esta bom.
+var _sem_ouvir_ha := -1.0
 var _la_ha := 0.0
 var _volumes := PackedFloat32Array()
 var _nos := {}
@@ -240,23 +244,33 @@ func _mostrar_os_dois() -> void:
 func _process(delta: float) -> void:
 	if _lista:
 		return
+	_vigiar_o_microfone(delta)
+	if passo == Passo.FONE:
+		_mostrar_os_dois()
+	if _espera_abrir and _sem_ouvir_ha < 0.0 and microfone.abriu():
+		_comecar_a_medir(usa_caixa)
+	_barra.mostrar(microfone.nivel(), delta)
+
+
+## Os bipes param na hora, e o aviso espera o jogo descobrir o motivo.
+func _vigiar_o_microfone(delta: float) -> void:
 	# Sem permissao, o Windows abre o microfone e manda silencio.
-	if (microfone.estado in [Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO]
-			or microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO):
-		if passo == Passo.MEDINDO:
-			_sessao.parar()
-			_ir(Passo.CAIXA if usa_caixa else Passo.FONE)
-		_guardar_o_foco()
-		_sem_microfone.mostrar(microfone.motivo(), true)
-	elif _sem_microfone.visible and microfone.estado != Microfone.Estado.LIGANDO:
+	var falta := (microfone.estado in [Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO]
+			or microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO)
+	if falta and passo == Passo.MEDINDO:
+		_sessao.parar()
+		_ir(Passo.CAIXA if usa_caixa else Passo.FONE)
+	if falta or _sem_ouvir_ha >= 0.0 and microfone.estado == Microfone.Estado.LIGANDO:
+		_sem_ouvir_ha = maxf(_sem_ouvir_ha, 0.0) + minf(delta, QUADRO_NO_MAXIMO_S)
+		_sem_microfone.dizer(microfone, _sem_ouvir_ha, true)
+		if _sem_microfone.visible:
+			_guardar_o_foco()
+		return
+	_sem_ouvir_ha = -1.0
+	if _sem_microfone.visible:
 		_sem_microfone.hide()
 		_devolver_o_foco()
 		_trava.aberta_ha = 0.0
-	if passo == Passo.FONE:
-		_mostrar_os_dois()
-	if _espera_abrir and microfone.abriu():
-		_comecar_a_medir(usa_caixa)
-	_barra.mostrar(microfone.nivel(), delta)
 
 
 ## Com um aviso ou a lista por cima, as setas e o Tab nao chegam nos botoes de tras.
@@ -282,7 +296,7 @@ func _comecar_a_medir(pela_caixa: bool) -> void:
 		# O Enter e do botao do aviso.
 		return
 	usa_caixa = pela_caixa
-	if not microfone.abriu():
+	if not microfone.abriu() or _sem_ouvir_ha >= 0.0:
 		_espera_abrir = true
 		return
 	_ouvidos = 0
@@ -357,6 +371,9 @@ func _fechar_a_lista() -> void:
 	_lista = null
 	_devolver_o_foco()
 	_trava.aberta_ha = 0.0
+	if microfone.estado == Microfone.Estado.LIGANDO:
+		# O que a pessoa acabou de escolher esta abrindo: ainda nao falhou.
+		_sem_ouvir_ha = -1.0
 
 
 func _abrir_o_windows(motivo: Microfone.Motivo) -> void:

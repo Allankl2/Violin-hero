@@ -582,6 +582,71 @@ func teste_aproveitado_que_so_manda_silencio(c: Conferidor) -> void:
 			antes.free()
 
 
+## O escolhido manda so silencio, e o padrao nao abre. Fechar prenderia o jogo ate o padrao voltar: ele diz
+## o motivo e segue ouvindo pelo escolhido.
+func teste_calado_sem_o_padrao(c: Conferidor) -> void:
+	for causa in [[Entrada.Causa.OCUPADO, Microfone.Motivo.OCUPADO], [Entrada.Causa.NAO_SEI, Microfone.Motivo.NAO_ABRIU], [Entrada.Causa.SEM_PERMISSAO, Microfone.Motivo.SEM_PERMISSAO]]:
+		for caso in ["tirou do mudo", "voltou do Windows", "outra tela", "outro da lista", "o padrao voltou", "so o padrao voltou", "parou"]:
+			var texto := "%s, %s" % [Entrada.Causa.keys()[causa[0]], caso]
+			var m := _novo("sem_padrao")
+			m.entrada.prova = true
+			m.entrada.de_verdade = "USB"
+			m.entrada.ligado = true
+			m.opcoes.guardar_microfone("USB")
+			m.entrada.nao_reabrem = PackedStringArray(["Default", "USB"])
+			m.entrada.por_que = causa[0]
+			_calar_sem_o_padrao(m)
+			var no_aviso := [Estado.NEGADO, causa[1], false, true]
+			c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": diz o motivo, sem fechar")
+			m.entrada.passar(2.5, _barulho(2.5, 0.0))
+			m._process(0.016)
+			c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": o motivo fica")
+			var qual := "USB"
+			match caso:
+				"voltou do Windows":
+					m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+					m._process(0.016)
+					c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": segue aberto")
+				"outra tela":
+					m.desligar()
+					_calar_sem_o_padrao(m)
+					c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": o mesmo aviso")
+				"outro da lista":
+					qual = "Webcam"
+					m.experimentar(qual)
+				"o padrao voltou":
+					m.entrada.nao_reabrem = PackedStringArray()
+					var ligou: int = m.entrada.vezes_que_ligou
+					m._process(Microfone.TENTA_DE_NOVO_S)
+					m._process(0.016)
+					c.igual(m.entrada.vezes_que_ligou, ligou, texto + ": passa pelo padrao, e prova outra vez")
+					m._process(0.016)
+					c.igual([m.estado, m.entrada.escolhido(), m.entrada.vezes_que_ligou], [Estado.LIGANDO, "USB", ligou + 1], texto + ": abre de novo")
+				"so o padrao voltou":
+					m.entrada.nao_reabrem = PackedStringArray(["USB"])
+					m._process(Microfone.TENTA_DE_NOVO_S)
+					m._process(0.016)
+					c.igual([m.estado, m.sabe_o_motivo(), m.entrada.escolhido()], [Estado.DESCONECTADO, true, "Default"], texto + ": agora e so este")
+					qual = "Webcam"
+					m.experimentar(qual)
+				"parou":
+					m.entrada.passar(1.2)
+					m._process(0.016)
+					c.igual(m.estado, Estado.DESCONECTADO, texto)
+					m.entrada.nao_reabrem = PackedStringArray()
+					m._process(Microfone.TENTA_LOGO_S)
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, qual], texto + ": ouve")
+			_acabar(m)
+
+
+func _calar_sem_o_padrao(m: Microfone) -> void:
+	m.ligar()
+	m.entrada.passar(0.6, _barulho(0.6, 0.0))
+	m._vigiar()
+	m._process(0.016)
+
+
 ## No Windows, o microfone bom segue aberto de uma tela para a outra: nada de provar de novo. O mudo
 ## fecha, porque a pessoa pode ter liberado a permissao. Fora do Windows, fecha sempre.
 func teste_fica_aberto_entre_as_telas(c: Conferidor) -> void:
@@ -799,6 +864,8 @@ func teste_o_processo_que_prova(c: Conferidor) -> void:
 		c.igual(p.conferir(Prova.NO_MAXIMO_MS + 1), Entrada.SAIU_SEM_SABER, "nunca passou: nao da o microfone como ruim")
 		p.free()
 	c.igual([_resposta(Entrada.SAIU_OCUPADO), _resposta(Entrada.SAIU_SEM_PERMISSAO)], [Entrada.Prova.OCUPADO, Entrada.Prova.SEM_PERMISSAO], "o motivo chega ao jogo")
+	c.igual([Entrada.Causa.NAO_SEI, Entrada.Causa.OCUPADO, Entrada.Causa.SEM_PERMISSAO].map(func(causa): return _resposta(Prova.saida_do_padrao(causa))),
+			[Entrada.Prova.PADRAO_NAO_ABRE, Entrada.Prova.PADRAO_OCUPADO, Entrada.Prova.PADRAO_SEM_PERMISSAO], "e o do padrao tambem")
 	c.igual([_resposta(Entrada.SAIU_ABRE), _resposta(Entrada.SAIU_NAO_ABRE), _resposta(Entrada.SAIU_PADRAO_NAO_ABRE), _resposta(Entrada.SAIU_SEM_SABER), _resposta(1)],
 			[Entrada.Prova.ABRE, Entrada.Prova.NAO_ABRE, Entrada.Prova.PADRAO_NAO_ABRE, Entrada.Prova.ABRE, Entrada.Prova.ABRE], "na duvida, o jogo tenta")
 

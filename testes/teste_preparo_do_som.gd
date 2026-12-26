@@ -11,6 +11,7 @@ const Microfone := preload("res://microfone/microfone.gd")
 const OpcoesDoSom := preload("res://microfone/opcoes_do_som.gd")
 const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.gd")
 const Menu := preload("res://menu/menu.gd")
+const Motivo := Microfone.Motivo
 const Passo := Tela.Passo
 const ARQUIVO := "user://teste_preparo.cfg"
 
@@ -219,6 +220,80 @@ func na_arvore_o_microfone_sai_na_medida(c: Conferidor, raiz: Window) -> void:
 	tela._process(0.016)
 	c.igual([tela._sem_microfone.visible, tela.passo], [false, Passo.FONE], "voltou")
 	_fechar(tela)
+
+
+## Os bipes param na hora. O aviso so vem quando o jogo sabe o motivo, ou depois de 1,5 s.
+func na_arvore_o_aviso_espera_o_motivo(c: Conferidor, raiz: Window) -> void:
+	for caso in [["USB", true, 0.7, Motivo.ESTE_OCUPADO], ["USB", false, 1.6, Motivo.ESTE_NAO_ABRIU], ["Default", false, 1.6, Motivo.NAO_ABRIU]]:
+		var tela := _abrir(raiz)
+		var m := tela.microfone
+		m._em_uso = caso[0]
+		_abriu(tela)
+		tela._comecar_a_medir(false)
+		m.estado = Microfone.Estado.DESCONECTADO
+		_passar(tela, 0.6)
+		c.igual([tela._sessao.medindo, tela.passo, tela._sem_microfone.visible], [false, Passo.FONE, false], "%s: para, e nada de aviso" % [caso])
+		m._so_este_falha = caso[1]
+		m.causa = Microfone.Entrada.Causa.OCUPADO if caso[1] else Microfone.Entrada.Causa.NAO_SEI
+		_passar(tela, caso[2] - 0.6)
+		c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, caso[3]], "%s: o aviso certo, de primeira" % [caso])
+		m.estado = Microfone.Estado.LIGANDO
+		m._so_este_falha = false
+		_passar(tela, 0.3)
+		c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, caso[3]], "%s: abrindo de novo, o aviso fica" % [caso])
+		m.estado = Microfone.Estado.OUVINDO
+		tela._process(0.016)
+		c.igual([tela._sem_microfone.visible, tela.passo], [false, Passo.FONE], "%s: voltou" % [caso])
+		_fechar(tela)
+	var tela := _abrir(raiz)
+	_abriu(tela)
+	tela.microfone._sumiu = true
+	tela.microfone.estado = Microfone.Estado.DESCONECTADO
+	tela._process(0.016)
+	c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, Motivo.OUTRO], "o aparelho saiu do computador: diz na hora")
+	_fechar(tela)
+
+
+## Voltou antes de o jogo descobrir o motivo: nenhum aviso. O Enter dado nesse meio tempo espera ele.
+func na_arvore_enter_enquanto_descobre(c: Conferidor, raiz: Window) -> void:
+	for com_enter in [false, true]:
+		var tela := _abrir(raiz)
+		_abriu(tela)
+		tela._comecar_a_medir(false)
+		tela.microfone.estado = Microfone.Estado.DESCONECTADO
+		_passar(tela, 0.4)
+		_soltar(tela)
+		if com_enter:
+			Teclado.tecla(raiz, KEY_ENTER)
+		tela._process(3.0)
+		c.igual([tela.passo, tela._sem_microfone.visible, tela._sessao.medindo], [Passo.FONE, false, false], "um quadro comprido nao gasta a espera")
+		tela.microfone.estado = Microfone.Estado.OUVINDO
+		tela._process(0.016)
+		c.igual([tela.passo, tela._sem_microfone.visible], [Passo.MEDINDO if com_enter else Passo.FONE, false], "voltou, com Enter: %s" % com_enter)
+		_fechar(tela)
+
+
+## O que a pessoa escolhe na lista do aviso ainda esta abrindo: nada de dizer que ele nao abriu.
+func na_arvore_escolheu_outro_no_aviso(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	_abriu(tela)
+	tela.microfone._em_uso = "USB"
+	tela.microfone.opcoes.guardar_microfone("USB")
+	tela.microfone.estado = Microfone.Estado.DESCONECTADO
+	_passar(tela, 1.6)
+	c.certo(tela._sem_microfone.visible, "o aviso")
+	tela._abrir_a_lista()
+	tela.microfone._em_uso = "Webcam"
+	tela.microfone.estado = Microfone.Estado.LIGANDO
+	tela._fechar_a_lista()
+	_passar(tela, 0.5)
+	c.certo(not tela._sem_microfone.visible, "abrindo o novo")
+	_fechar(tela)
+
+
+static func _passar(tela: Tela, segundos: float) -> void:
+	for i in maxi(1, roundi(segundos / 0.1)):
+		tela._process(minf(segundos, 0.1))
 
 
 ## Sem permissao, o Windows abre o microfone e manda silencio. Volta sozinho quando ela volta.

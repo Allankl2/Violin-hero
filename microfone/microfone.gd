@@ -42,6 +42,12 @@ const NAO_ABRE_POR := {
 	Entrada.Prova.OCUPADO: Entrada.Causa.OCUPADO,
 	Entrada.Prova.SEM_PERMISSAO: Entrada.Causa.SEM_PERMISSAO,
 }
+## Como a prova diz que o padrao nao abre. Deste, ela nao chega a saber.
+const PADRAO_NAO_ABRE_POR := {
+	Entrada.Prova.PADRAO_NAO_ABRE: Entrada.Causa.NAO_SEI,
+	Entrada.Prova.PADRAO_OCUPADO: Entrada.Causa.OCUPADO,
+	Entrada.Prova.PADRAO_SEM_PERMISSAO: Entrada.Causa.SEM_PERMISSAO,
+}
 const CONFERIR_LISTA_S := 2.0
 ## Tempo sem chegar som para dizer que o microfone sumiu.
 const PAROU_S := 1.0
@@ -273,7 +279,7 @@ func _fechar(fica := false) -> void:
 		_linha.wait_to_finish()
 		_linha = null
 		if not (fica and estado != Estado.DESCONECTADO and entrada.fica_aberto()):
-			if estado in [Estado.DESCONECTADO, Estado.MUDO] and _em_uso != PADRAO:
+			if estado in [Estado.DESCONECTADO, Estado.MUDO, Estado.NEGADO] and _em_uso != PADRAO:
 				entrada.soltar()
 			entrada.desligar()
 	_primeiro_som_us = 0
@@ -356,7 +362,7 @@ func motivo() -> Motivo:
 	if este:
 		return Motivo.ESTE_OCUPADO if causa == Entrada.Causa.OCUPADO else Motivo.ESTE_NAO_ABRIU
 	# O jogo passa pelo padrao do Windows para chegar nos outros: trocar na lista nao resolve.
-	if estado == Estado.NEGADO and entrada.escolhido() == PADRAO:
+	if estado == Estado.NEGADO and (entrada.escolhido() == PADRAO or _calado_sem_o_padrao()):
 		return Motivo.OCUPADO if causa == Entrada.Causa.OCUPADO else Motivo.NAO_ABRIU
 	# O Godot ja estava neste, e ficou preso nele: escolher outro so resolve depois que ele abrir.
 	if estado == Estado.NEGADO and not preso() and causa == Entrada.Causa.OCUPADO:
@@ -389,8 +395,7 @@ static func tem_paginas_do_sistema() -> bool:
 ## tambem reabre: o Windows pode seguir mandando silencio a quem abriu antes de liberar.
 func _notification(qual: int) -> void:
 	if qual == NOTIFICATION_APPLICATION_FOCUS_IN and estado in [Estado.NEGADO, Estado.DESCONECTADO, Estado.MUDO]:
-		_fechar()
-		_abrir()
+		_tentar_de_novo()
 
 
 func _process(delta: float) -> void:
@@ -411,8 +416,17 @@ func _process(delta: float) -> void:
 	if estado == antes and estado in [Estado.NEGADO, Estado.DESCONECTADO] and not _provando:
 		_desde_a_tentativa += delta
 		if _desde_a_tentativa >= TENTA_DE_NOVO_S:
-			_fechar()
-			_abrir()
+			_tentar_de_novo()
+
+
+func _tentar_de_novo() -> void:
+	if _calado_sem_o_padrao():
+		_desde_a_tentativa = 0.0
+		_provando = true
+		entrada.provar(_em_uso)
+		return
+	_fechar()
+	_abrir()
 
 
 func _ver_a_prova() -> void:
@@ -439,21 +453,36 @@ func _ver_a_prova() -> void:
 
 ## O que ficou aberto so manda silencio. Outro processo ja viu se ele abre, sem parar de ouvir: se abre,
 ## e um microfone mudo, ou que corta o ruido. Se nao, fecha, e a partir daqui e como outro que nao abriu.
+## Se quem nao abre e o padrao, este pode estar so no mudo, ou ser o mesmo aparelho. Fechado, nao abriria
+## mais: diz o motivo do padrao, segue ouvindo, e prova de novo a cada tanto.
 func _conferiu_o_aproveitado(foi: int) -> void:
 	_trava.lock()
 	var vivo := _ultimo_som_vivo_us
 	_trava.unlock()
-	if vivo > _ligou_us or not (foi in NAO_ABRE_POR or foi == Entrada.Prova.PADRAO_NAO_ABRE):
+	if vivo > _ligou_us:
+		return
+	if foi in PADRAO_NAO_ABRE_POR and _em_uso != PADRAO:
+		causa = PADRAO_NAO_ABRE_POR[foi]
+		_mudar(Estado.NEGADO)
+		return
+	if foi == Entrada.Prova.ABRE and not _calado_sem_o_padrao():
 		return
 	var so_este := foi in NAO_ABRE_POR and _em_uso != PADRAO
 	if so_este:
 		_so_este_falha = true
 		causa = NAO_ABRE_POR[foi]
-	_mudar(Estado.DESCONECTADO)
+	if foi != Entrada.Prova.ABRE:
+		_mudar(Estado.DESCONECTADO)
+	# Se o padrao voltou, o que ficou aberto ainda pode seguir calado: abre de novo.
 	_fechar()
 	_desde_a_tentativa = 0.0
 	if not so_este:
 		_abrir()
+
+
+## O padrao nao abre, e o jogo segue com o escolhido aberto, so em silencio.
+func _calado_sem_o_padrao() -> bool:
+	return estado == Estado.NEGADO and _linha != null
 
 
 ## O Godot nao saiu do microfone de antes, que nao abre mais. Nenhum outro liga.
@@ -502,6 +531,8 @@ func _vigiar() -> void:
 			_desde_a_lista = CONFERIR_LISTA_S
 		_mudar(Estado.DESCONECTADO)
 	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
+		if _calado_sem_o_padrao():
+			return
 		if estado != Estado.MUDO:
 			causa = entrada.causa()
 		_mudar(Estado.MUDO)
