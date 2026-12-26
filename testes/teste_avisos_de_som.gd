@@ -105,6 +105,38 @@ func teste_caixinha_sem_graves(c: Conferidor) -> void:
 		c.certo(Vazamento.comparar(volta, musica).musica_db < limite, "%s, 16 dB abaixo do violino" % nome)
 
 
+## A medida do atraso pode errar uns milesimos. A batida da contagem e um estalo, e com 15 ms de erro
+## parecia baixa com a caixa alta: o aviso sumia sozinho. Sem musica nenhuma, procurar nao inventa uma.
+func teste_musica_fora_da_hora(c: Conferidor) -> void:
+	for nome in ["estrelinha", "frere_jacques", "ode_a_alegria"]:
+		var m: Musica = Musica.abrir("res://musicas/" + nome)
+		var b: float = m.batida_s()
+		for caso in [["introducao", Vector2(-8.0 * b, -4.0 * b), Vazamento.FORA_DA_HORA_S, [-0.03, 0.0, 0.015, 0.08]], ["batida", Vector2(-2.0 * b - 0.02, -b - 0.05), Vazamento.BATIDA_FORA_DA_HORA_S, [-0.015, 0.0, 0.015, 0.028]]]:
+			var trecho: Vector2 = caso[1] + Vector2.ONE * m.comeco_s
+			var musica := Vazamento.da_musica(m.som, trecho)
+			var folga := int(caso[2] * Vazamento.TAXA)
+			var violino := Violino.new(Vazamento.TAXA, (musica.size() + 2 * folga) / Vazamento.TAXA + 0.1)
+			for i in 9:
+				violino.nota(i * 0.5, 0.45, [440.0, 659.3, 740.0, 554.4][i % 4], {"forca": 0.02})
+			for com_violino in [false, true]:
+				var na_hora := 0.0
+				for fora in [0.0] + caso[3] + [NAN]:
+					var ouvido := PackedFloat32Array()
+					ouvido.resize(musica.size() + 2 * folga)
+					for i in ouvido.size():
+						var j := i - folga - int((0.0 if is_nan(fora) else fora) * Vazamento.TAXA)
+						ouvido[i] = (musica[j] if j >= 0 and j < musica.size() and not is_nan(fora) else 0.0) + (violino.som[i] if com_violino else 0.0)
+					var r := Vazamento.comparar_na_hora(ouvido, musica)
+					var o_que := "%s, %s, %s violino, %.3f s: %s" % [nome, caso[0], "com" if com_violino else "sem", fora, r]
+					if is_nan(fora):
+						c.certo(r.musica_db < na_hora - 15.0, "so o violino. " + o_que)
+						continue
+					if na_hora == 0.0:
+						na_hora = r.musica_db
+					c.perto(r.musica_db, na_hora, 1.5, o_que)
+					c.perto(r.fora_s, fora, 0.002, o_que)
+
+
 ## O microfone manda 44100 ou 48000 amostras por segundo, e o jogo compara as duas contas.
 func teste_reduz_sem_perder_a_hora(c: Conferidor) -> void:
 	for taxa in [44100.0, 48000.0]:
@@ -122,13 +154,13 @@ func teste_reduz_sem_perder_a_hora(c: Conferidor) -> void:
 func teste_quando_a_batida_diz_que_baixou(c: Conferidor) -> void:
 	for caso in [[-40.0, -38.0, Batida.BAIXA], [-25.0, -24.0, Batida.ALTA], [-40.0, -10.0, Batida.NAO_SEI], [-120.0, -10.0, Batida.NAO_SEI], [-20.0, -5.0, Batida.ALTA]]:
 		c.igual(Vazamento.o_que_foi(caso[0], caso[1], -32.0), caso[2], "musica %d, tudo %d" % [caso[0], caso[1]])
-	c.igual([Vazamento.o_que_foi(-25.0, -5.0, -32.0, -10.0), Vazamento.o_que_foi(-25.0, -5.0, -32.0, -20.0)], [Batida.NAO_SEI, Batida.ALTA], "com outra musica bem alta na sala, o erro da conta diz se vale")
-	for caso in [["bb", true], ["bab", false], ["babb", true], ["ab", false], ["nnn", false], ["nnnn", true], ["nnnabn", false], ["bnb", true]]:
+	c.igual([Vazamento.o_que_foi(-25.0, -5.0, -32.0, -10.0), Vazamento.o_que_foi(-25.0, -5.0, -32.0, -20.0)], [Batida.DUVIDA, Batida.ALTA], "com outra musica bem alta na sala, o erro da conta diz se vale")
+	for caso in [["bb", true], ["bab", false], ["babb", true], ["ab", false], ["nnn", false], ["nnnn", true], ["nnnabn", false], ["bnb", true], ["dddd", false], ["nndnn", true], ["bdb", true], ["ddddaddddddd", false], ["dddddddd", true]]:
 		var v := Vazamento.new()
 		var vezes := [0]
 		v.baixou.connect(func(): vezes[0] += 1)
 		for letra in caso[0]:
-			v._julgar({"b": Batida.BAIXA, "a": Batida.ALTA, "n": Batida.NAO_SEI}[letra])
+			v._julgar({"b": Batida.BAIXA, "a": Batida.ALTA, "n": Batida.NAO_SEI, "d": Batida.DUVIDA}[letra])
 		c.igual(vezes[0] == 1, caso[1], "batidas %s" % caso[0])
 		v.free()
 
@@ -252,25 +284,93 @@ func na_arvore_nota_firme_corrige_a_forca(c: Conferidor, raiz: Window) -> void:
 	Tela._avisos_de_vazar = 0
 
 
+## A batida e medida a partir da hora em que a introducao chegou de verdade, e nao da esperada.
+func na_arvore_a_batida_usa_a_hora_da_introducao(c: Conferidor, raiz: Window) -> void:
+	for fora in [0.0, 0.06]:
+		var tela := _abrir(raiz)
+		var v: Vazamento = tela._vazamento
+		var b: float = tela.musica.batida_s()
+		var batida := Vector2(tela.musica.comeco_s - 2.0 * b - 0.02, tela.musica.comeco_s - b - 0.05)
+		tela.microfone._taxa = Vazamento.TAXA
+		v.limite_db = -120.0
+		var mediu := []
+		v.mediu.disconnect(tela._mediu_a_musica)
+		v.mediu.connect(func(musica_db: float, _no_maximo: float): mediu.append(musica_db))
+		v.medir(tela._introducao(), 0.0)
+		_ouviu_a_musica(tela, fora)
+		while v._medindo:
+			v.seguir(100.0, 0.0)
+			OS.delay_msec(5)
+		c.perto(v._fora_s, fora, 0.002, "a introducao chegou %.2f s depois" % fora)
+		v.esperar_baixar(tela._introducao(), batida, 100.0)
+		_ouviu_a_musica(tela, fora)
+		v._zeros.append(0.0)
+		v._baixas = 1
+		v.esperar(0.0, 100.0, 0.0)
+		c.certo(v._conta != null, "mede a batida")
+		while v._conta:
+			v.esperar(0.0, 100.0, 0.0)
+			OS.delay_msec(5)
+		c.igual([v._baixas, v._esperando], [0, true], "a batida se ouve, %.2f s depois" % fora)
+		_fechar(tela)
+
+
+## O microfone falha por um instante na introducao: a medida sai do que ele ouviu antes e depois. So
+## jogar fora o de antes deixava pouco demais, e o aviso nao vinha.
+func na_arvore_microfone_falha_na_introducao(c: Conferidor, raiz: Window) -> void:
+	for buracos in [[], [[1.0, 1.1]], [[0.9, 1.2], [2.6, 3.1]], [[0.0, 3.0]]]:
+		var tela := _abrir(raiz)
+		var v: Vazamento = tela._vazamento
+		var mediu := []
+		v.mediu.disconnect(tela._mediu_a_musica)
+		v.mediu.connect(func(musica_db: float, _no_maximo: float): mediu.append(musica_db))
+		tela.microfone._taxa = Vazamento.TAXA
+		var trecho := tela._introducao()
+		v.medir(trecho, 0.0)
+		var de := 0.0
+		for buraco in buracos + [[tela.musica.comeco_s, INF]]:
+			if buraco[0] > 0.0:
+				tela.microfone._guardado_antes.append({"amostras": Vazamento.da_musica(tela.musica.som, Vector2(de, buraco[0])), "hora": de})
+			de = minf(buraco[1], tela.musica.comeco_s)
+		v.seguir(100.0, 0.0)
+		while v._conta:
+			v.seguir(100.0, 0.0)
+			OS.delay_msec(5)
+		var o_que := "falhou em %s: %s" % [buracos, mediu]
+		if buracos and buracos[0][1] == 3.0:
+			c.igual(mediu, [], "quase nada ouvido, nao mede. " + o_que)
+		else:
+			c.igual(mediu.size(), 1, o_que)
+			c.perto(mediu[0], Vazamento.forca_db(Vazamento.da_musica(tela.musica.som, trecho)), 1.5, o_que)
+		_fechar(tela)
+
+
+func _ouviu_a_musica(tela: Tela, fora: float) -> void:
+	tela.microfone._guardado = Vazamento.da_musica(tela.musica.som, Vector2(0.0, tela.musica.comeco_s))
+	tela.microfone._hora_do_guardado = fora
+
+
 ## Quem segura uma nota com o aviso na tela e ouvido logo, sem a batida em cima. Mas so um pouco: um
-## som que nao para nao pode calar a batida.
+## som que nao para nao pode calar a batida. Depois de duas batidas sem saber, so espera a nota que ja
+## vem de antes.
 func na_arvore_a_batida_espera_a_nota(c: Conferidor, raiz: Window) -> void:
-	for com_nota in [false, true]:
+	for nota_ha_s in [-1.0, 0.0, 0.5]:
+		var com_nota: bool = nota_ha_s >= 0.0
 		var tela := _abrir(raiz)
 		var v: Vazamento = tela._vazamento
 		v.esperar_baixar(tela._introducao(), Vector2(1.0, 1.3), 0.0)
-		v.esperar(Vazamento.BATIDA_A_CADA_S - 0.1, 0.0, 0.0, com_nota)
+		v.esperar(Vazamento.BATIDA_A_CADA_S - 0.1, 0.0, 0.0, nota_ha_s)
 		c.certo(not v._tocador.playing, "antes da hora")
-		v.esperar(0.2, 0.0, 0.0, com_nota)
+		v.esperar(0.2, 0.0, 0.0, nota_ha_s)
 		c.igual(v._tocador.playing, not com_nota, "na hora, com nota: %s" % com_nota)
-		v.esperar(Vazamento.ESPERA_A_NOTA_S, 0.0, 0.0, com_nota)
+		v.esperar(Vazamento.ESPERA_A_NOTA_S, 0.0, 0.0, nota_ha_s)
 		c.certo(v._tocador.playing, "um pouco depois, com nota: %s" % com_nota)
 		v._tocador.stop()
 		v._zeros.clear()
 		v._nao_sei = Vazamento.ESPERA_VEZES
 		v._ate_a_batida = 0.1
-		v.esperar(0.2, 0.0, 0.0, com_nota)
-		c.certo(v._tocador.playing, "sem saber ha duas batidas, nao espera mais, com nota: %s" % com_nota)
+		v.esperar(0.2, 0.0, 0.0, nota_ha_s)
+		c.igual(v._tocador.playing, nota_ha_s < Vazamento.NOTA_QUE_FICA_S, "sem saber ha duas batidas, nota ha %.1f s" % nota_ha_s)
 		_fechar(tela)
 
 
@@ -386,13 +486,32 @@ func na_arvore_guarda_a_forca_ao_acabar(c: Conferidor, raiz: Window) -> void:
 	for quanto in [100, 200]:
 		var tela := _abrir(raiz)
 		for i in quanto:
-			tela._volumes_do_violino.append(-30.0 + i % 11)
+			tela._volumes_do_violino.get_or_add(i / 20, PackedFloat32Array()).append(-30.0 + i % 11)
 		tela._guardar_a_forca_do_violino()
 		var forca: float = tela.microfone.opcoes.forca_do_violino(tela.microfone.nome_atual())
 		if quanto == 100:
 			c.certo(is_nan(forca), "pouco som")
 		else:
 			c.perto(forca, -22.0, 1.0, "quase o mais forte")
+		_fechar(tela)
+
+
+## Umas notas fortes no meio de outras bem fracas: a forca guardada nao pode ser so a das fortes, ou a
+## musica tapa as fracas sem aviso. Uma diferenca comum, ou umas poucas notas, nao mexe nela.
+func na_arvore_notas_fortes_nao_escondem_as_fracas(c: Conferidor, raiz: Window) -> void:
+	for caso in [["todas iguais", 0, 0.0, -20.0], ["resto 5 dB mais fraco", 0, 5.0, -20.0], ["resto 12 dB mais fraco", 0, 12.0, -26.0], ["so quatro notas", 3, 12.0, -20.0]]:
+		var tela := _abrir(raiz)
+		tela._relogio.comecar(0.0)
+		tela._comecou = true
+		for i in range(caso[1], 7 if caso[1] else 20):
+			var nota: Dictionary = tela.musica.notas[i]
+			tela.juiz.ouviu_tocar(tela._segundo_da_nota(i), nota.midi)
+			for vez in int((tela._segundo_da_nota(i + 1) - tela._segundo_da_nota(i)) / 0.01):
+				_soa(tela, nota.midi, -20.0 - (caso[2] if i % 2 else 0.0))
+				tela.microfone.leitura.hora = tela._segundo_da_nota(i) + tela._atraso() + vez * 0.01
+				tela._leu(tela.microfone.leitura)
+		tela._guardar_a_forca_do_violino()
+		c.perto(tela.microfone.opcoes.forca_do_violino(tela.microfone.nome_atual()), caso[3], 0.01, caso[0])
 		_fechar(tela)
 
 
