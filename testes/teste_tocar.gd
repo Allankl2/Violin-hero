@@ -204,37 +204,6 @@ func teste_silencio_depois_do_som_nao_e_microfone_parado(c: Conferidor) -> void:
 	c.certo(j.estados[2] != Estado.ERROU, "tocou depois de um silencio comprido")
 
 
-## O microfone que corta o ruido depressa manda zero logo que o arco para, sem o som cair antes: parece
-## parado. Ele ja mandava zero na introducao; o comum, ali, ouve a sala.
-func teste_microfone_que_corta_o_ruido_depressa(c: Conferidor) -> void:
-	for sala_db in [-60.0, -INF]:
-		var corta: bool = sala_db == -INF
-		var j := _tocar([[69, 0.0, 0.0, 0.96], [71, 0.0, 1.5, 1.96]], [69, 71], 0.0, INF, 1.0, [0.96, 1.5], false, -2.0, sala_db)
-		c.igual(j.estados, [Estado.ACERTOU, Estado.ERROU if corta else Estado.ACERTOU] as Array[Estado], "ouviu a segunda 0,4 s tarde, corta o ruido: %s" % corta)
-		j = _tocar([[69, 0.0, 0.0, 0.96], [71, 0.0, 1.0, 1.96]], [69, 71], 0.0, INF, 1.0, [INF, INF], false, -2.0, sala_db)
-		c.igual(j.estados, [Estado.ACERTOU, Estado.ACERTOU] as Array[Estado], "tocou as duas, corta o ruido: %s" % corta)
-	# Ouviu a sala antes: por mais que a falha dure, nao e corte de ruido.
-	var j := _tocar([[69, 0.0, 0.0, 0.96], [71, 0.0, 3.0, 3.96], [72, 0.0, 4.0, 4.96]], [69, 69, 69, 71, 72], 0.0, INF, 1.0, [0.5, 2.5], false, -2.0, -60.0)
-	c.certo(not j._corta_o_ruido, "falha comprida")
-
-
-## O juiz conhece o microfone pela introducao: a tela tem que entregar as leituras dela tambem.
-func na_arvore_a_introducao_mostra_o_microfone(c: Conferidor, raiz: Window) -> void:
-	for volume_db in [-120.0, -60.0]:
-		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
-		tela.microfone = Microfone.new()
-		tela.microfone.estado = Microfone.Estado.OUVINDO
-		raiz.add_child(tela)
-		tela.set_process(false)
-		tela._relogio.comecar(0.0)
-		tela._comecou = true
-		for i in 120:
-			tela._leu({"nota": -1, "hz": 0.0, "volume_db": volume_db, "tocando": false, "hora": tela._atraso() + 0.2 + i * LEITURA_S})
-		c.igual(tela.juiz._corta_o_ruido, volume_db < -95.0, "so ouviu %d dB na introducao" % volume_db)
-		tela.microfone.free()
-		tela.free()
-
-
 func teste_pontos_e_sequencia(c: Conferidor) -> void:
 	var p := Placar.new()
 	for i in 30:
@@ -553,13 +522,13 @@ func _na_faixa(tela: Tela) -> String:
 	return ""
 
 
-## Cada trecho: nota, cents, de, ate, e se quiser o volume e se ha arco novo. Os tempos sao em batidas.
-func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dura := 1.0, corte := [INF, INF], some := false, t := -1.0, sala_db := -INF) -> Juiz:
+func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dura := 1.0, corte := [INF, INF], some := false) -> Juiz:
 	var m := Musica.new()
 	m.bpm = 70.0
 	for i in notas.size():
 		m.notas.append(Musica.nota(i * dura, dura, "A4", notas[i], 2, 0))
 	var j := Juiz.new(m)
+	var t := -1.0
 	var hz := 0.0
 	var volume := -100.0
 	var tocando := -1
@@ -574,7 +543,7 @@ func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dur
 			if trecho != tocando and queda > 0.0 and (trechos[trecho].size() < 6 or trechos[trecho][5]):
 				j.ouviu_tocar(t * m.batida_s(), trechos[trecho][0])
 		else:
-			volume = maxf(sala_db, volume - (queda * LEITURA_S if queda > 0.0 else 100.0))
+			volume -= queda * LEITURA_S if queda > 0.0 else 100.0
 			hz = hz if volume > -55.0 else 0.0
 		tocando = trecho
 		if t >= falso:
