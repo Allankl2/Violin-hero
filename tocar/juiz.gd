@@ -43,6 +43,13 @@ var _corte_ate := -INF
 var _corte_acabou := true
 var _voltou_em := -INF  # o som voltou de um silencio de verdade nesta hora
 var _falhou_na_linha := -INF  # o microfone engasgou em cima da linha desta nota, e voltou nesta hora
+var _ultimas := PackedVector2Array()  # (hora, volume) de ha pouco, com qualquer som
+var _soava := false
+var _parou_de := INF  # o microfone parou com o violino soando nesta hora, e voltou na outra
+var _parou_ate := -INF
+var _parado := false  # ainda nao voltou
+var _volume_antes := -INF
+var _soava_na_volta := false  # esta nota ja soava quando ele voltou
 
 
 ## musica: veja musica.gd
@@ -85,6 +92,10 @@ func retomar(tempo: float) -> void:
 	_corte_acabou = true
 	_voltou_em = -INF
 	_falhou_na_linha = -INF
+	_ultimas.clear()
+	_parou_de = INF
+	_parou_ate = -INF
+	_parado = false
 
 
 func _espera_a_volta() -> bool:
@@ -94,10 +105,12 @@ func _espera_a_volta() -> bool:
 ## Uma leitura do microfone. hz = 0 quando nao ha nota. soando = falso depois que o arco
 ## parou, mesmo com a corda ainda ressoando. Chame sempre em ordem de tempo.
 func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
+	if _esta_parado(tempo, volume_db, soando):
+		return
 	var passo := clampf(tempo - _antes, 0.0, 0.05)
 	_antes = tempo
 	avancar(tempo)
-	if _cortado(tempo, volume_db):
+	if _cortado(tempo, volume_db) or tempo >= _parou_ate and tempo < _parou_ate + Margens.CORTE_BORDA_S:
 		return
 	if not _corte_acabou:
 		_acabou_o_corte(tempo, volume_db)
@@ -110,6 +123,13 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 		cents = _sem_a_musica(cents)
 	if absf(cents) > Margens.NOTA_VIZINHA_CENTS:
 		return
+	if tempo >= _parou_ate and tempo <= _parou_ate + Margens.PARADO_VOLTA_S:
+		_soava_na_volta = true
+		# A corda que so ressoa ja teria caido nesse tempo.
+		var parou := _parou_ate - _parou_de
+		if parou >= Margens.ENGASGO_S and _parou_ate >= _comeca[atual] - Margens.ARCADA_PERTO_S \
+				and volume_db >= _volume_antes - minf(Margens.PARADO_CAI_DB, Margens.RESTO_CAI_DB_POR_S * parou / 2.0):
+			_toque_firme = true
 	if subiu or _segurou_a_arcada(tempo):
 		_toque_firme = true
 	if _repete() and (tempo >= _comeca[atual] or _tem_toque()):
@@ -141,6 +161,8 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 func ouviu_tocar(tempo: float, midi: int) -> void:
 	if tempo > _corte_de - Margens.CORTE_BORDA_S and tempo < _corte_ate + Margens.CORTE_BORDA_S and _voltou_em < _corte_de:
 		return
+	if tempo > _parou_de and tempo < _parou_ate + Margens.CORTE_BORDA_S:
+		return
 	if not _espera_a_volta() and absi(midi - _midi[atual]) <= 1:
 		_toque_em = tempo
 		_horas.clear()
@@ -151,7 +173,7 @@ func ouviu_tocar(tempo: float, midi: int) -> void:
 func avancar(tempo: float) -> void:
 	while not _espera_a_volta():
 		if estados[atual] == Estado.VEM:
-			if tempo <= _comeca[atual] + _folga(Margens.NOTA_DEPOIS_S, 0.85):
+			if tempo <= _prazo():
 				return
 			if _vizinhas_s - _afinado_s >= Margens.NOTA_CONFIRMA_S:
 				_desafinou()
@@ -184,7 +206,12 @@ func _so_o_resto() -> bool:
 
 
 func _repete() -> bool:
-	return atual > 0 and _midi[atual] == _midi[atual - 1] and estados[atual - 1] != Estado.ERROU
+	return atual > 0 and _midi[atual] == _midi[atual - 1] and (estados[atual - 1] != Estado.ERROU or _parou_em(atual - 1))
+
+
+## Sem ouvir esta nota inteira, o jogo nao sabe se ela foi tocada: ela ainda pode ressoar.
+func _parou_em(qual: int) -> bool:
+	return _parou_de < _solta[qual] and _parou_ate > _comeca[qual]
 
 
 func _tem_toque() -> bool:
@@ -244,6 +271,70 @@ func _segurou(de: float, comecou: float, cai: float) -> bool:
 	return true
 
 
+## Ate quando a nota pode comecar. Se o microfone parou em cima dela, vale a que ja soava quando ele
+## voltou, e ainda da tempo de ouvir. Quem entrou depois disso entrou tarde.
+func _prazo() -> float:
+	var prazo := _comeca[atual] + _folga(Margens.NOTA_DEPOIS_S, 0.85)
+	if _parou_de > prazo:
+		return prazo
+	var volta := _parou_ate + Margens.PARADO_VOLTA_S
+	return maxf(prazo, minf(_fim[atual], volta + Margens.NOTA_DESAFINADA_S if _soava_na_volta else volta))
+
+
+## O microfone parou no meio do som, ou acabou de voltar. Parado, ninguem sabe o que a pessoa toca, e
+## a nota espera. Verdadeiro enquanto espera.
+func _esta_parado(tempo: float, volume_db: float, soando: bool) -> bool:
+	if volume_db <= Margens.SILENCIO_TOTAL_DB:
+		if _corte_acabou and _soava_ate(tempo - Margens.CORTE_BORDA_S):
+			_parado = true
+			_parou_de = tempo - Margens.CORTE_BORDA_S
+			_parou_ate = -INF
+		if _parado and tempo - _parou_de > Margens.PARADO_NO_MAXIMO_S:
+			# Parou de vez: daqui em diante e silencio, como qualquer outro.
+			_parado = false
+			_parou_de = INF
+		if _parado:
+			_cortado(tempo, volume_db)
+		return _parado
+	if _parado or tempo - _antes > Margens.PARADO_S:
+		_voltou_a_ouvir(_parou_de if _parado else _antes, tempo)
+	_parado = false
+	_soava = soando
+	_ultimas.append(Vector2(tempo, volume_db))
+	while tempo - _ultimas[0].x > Margens.ARCADA_SOBE_S:
+		_ultimas.remove_at(0)
+	return false
+
+
+## O violino soava forte ate esta hora, ou so um instante antes, trocando de nota. Um microfone que corta
+## o ruido so manda zero depois de o som acabar.
+func _soava_ate(tempo: float) -> bool:
+	var ultimo := -INF
+	_volume_antes = -INF
+	for leitura in _ultimas:
+		if leitura.x <= tempo:
+			_volume_antes = maxf(_volume_antes, leitura.y)
+			if leitura.x >= tempo - Margens.ARCADA_PERTO_S:
+				ultimo = maxf(ultimo, leitura.y)
+	return _soava and ultimo > _volume_antes - Margens.PARADO_CAI_DB
+
+
+func _voltou_a_ouvir(de: float, ate: float) -> void:
+	if ate - de < Margens.PARADO_S or ate - de > Margens.PARADO_NO_MAXIMO_S:
+		_parou_de = INF
+		return
+	avancar(de)
+	if not _parado:
+		_soava_ate(de)
+	_parou_de = de
+	_parou_ate = ate
+	_antes = ate
+	_soava_na_volta = false
+	# Soava ate parar: vale como segurada enquanto ninguem ouvia.
+	if not _espera_a_volta() and estados[atual] == Estado.TOCANDO and de - _certo_em <= Margens.PARADO_S:
+		_certo_em = minf(ate, _solta[atual])
+
+
 ## O microfone mandou zero, ou acabou de voltar: o volume dali nao diz nada do arco.
 func _cortado(tempo: float, volume_db: float) -> bool:
 	if volume_db <= Margens.SILENCIO_TOTAL_DB:
@@ -265,7 +356,11 @@ func _cortado(tempo: float, volume_db: float) -> bool:
 ## som veio do silencio: arcada nova.
 func _acabou_o_corte(tempo: float, volume_db: float) -> void:
 	_corte_acabou = true
-	if _corte_ate - _corte_de >= Margens.ENGASGO_S or volume_db >= _vivo_db + Margens.ARCADA_SOBE_DB:
+	var longo := _corte_ate - _corte_de >= Margens.ENGASGO_S
+	if longo and _corte_de == _parou_de:
+		# Parou no meio do som. O que vale e se ele ainda soa forte na volta.
+		return
+	if longo or volume_db >= _vivo_db + Margens.ARCADA_SOBE_DB:
 		_voltou_em = tempo
 	elif not acabou() and _corte_de <= _comeca[atual] + Margens.ARCADA_PERTO_S and _corte_ate >= _comeca[atual] - Margens.ARCADA_PERTO_S:
 		_falhou_na_linha = tempo
@@ -325,6 +420,7 @@ func _esquecer() -> void:
 	_ha_pouco.clear()
 	_voltou_em = -INF
 	_falhou_na_linha = -INF
+	_soava_na_volta = false
 
 
 func _mudar(estado: Estado) -> void:
