@@ -82,3 +82,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - No Windows, o microfone escolhido que para de abrir no menu não prende mais o jogo: escolher outro na lista funciona. Para isso, o microfone fica aberto de uma tela para a outra até o jogo fechar.
 - No Windows, se outro programa pega o microfone no menu e ele só manda silêncio, a música diz o motivo logo, em vez de contar a primeira nota como erro.
 - O microfone que para por mais ou menos meio segundo em cima de uma nota não faz mais ela sair "Errou" nem "Soltou cedo", se a pessoa ainda está tocando quando ele volta. A corda que só ressoa, a nota trocada e quem entra tarde continuam não valendo.
+- Com um microfone que corta o ruído e fecha na hora, quem entra atrasado na nota não leva mais "Acertou".
