@@ -367,12 +367,12 @@ func sabe_o_motivo() -> bool:
 
 ## Abre a pagina do Windows com os aparelhos e o volume de entrada.
 func abrir_som_do_sistema() -> Error:
-	return OS.shell_open("ms-settings:sound") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
+	return entrada.abrir_pagina("ms-settings:sound")
 
 
 ## Abre a pagina do Windows em que se libera o microfone.
 func abrir_permissoes_do_sistema() -> Error:
-	return OS.shell_open("ms-settings:privacy-microphone") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
+	return entrada.abrir_pagina("ms-settings:privacy-microphone")
 
 
 static func tem_paginas_do_sistema() -> bool:

@@ -85,6 +85,7 @@ var _letras_dos_dois: Array[Letra] = []
 var _letra_do_um: Letra
 var _barra := BarraDeSom.criar(7, 1123.8, 52.32, 38.7, 832.6, Vector2(31.8, 91.0))
 var _sem_microfone := SemMicrofone.new()
+var _tinha_o_foco: Control
 var _lista: Control
 var _trava := TravaDeClique.new()
 
@@ -239,13 +240,17 @@ func _mostrar_os_dois() -> void:
 func _process(delta: float) -> void:
 	if _lista:
 		return
-	if microfone.estado in [Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO]:
+	# Sem permissao, o Windows abre o microfone e manda silencio.
+	if (microfone.estado in [Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO]
+			or microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO):
 		if passo == Passo.MEDINDO:
 			_sessao.parar()
 			_ir(Passo.CAIXA if usa_caixa else Passo.FONE)
+		_guardar_o_foco()
 		_sem_microfone.mostrar(microfone.motivo(), true)
 	elif _sem_microfone.visible and microfone.estado != Microfone.Estado.LIGANDO:
 		_sem_microfone.hide()
+		_devolver_o_foco()
 		_trava.aberta_ha = 0.0
 	if passo == Passo.FONE:
 		_mostrar_os_dois()
@@ -254,8 +259,28 @@ func _process(delta: float) -> void:
 	_barra.mostrar(microfone.nivel(), delta)
 
 
+## Com um aviso ou a lista por cima, as setas e o Tab nao chegam nos botoes de tras.
+func _guardar_o_foco() -> void:
+	var dono := get_viewport().gui_get_focus_owner()
+	if dono:
+		_tinha_o_foco = dono
+	for escolhas in [_dois, _um]:
+		escolhas.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
+
+
+func _devolver_o_foco() -> void:
+	for escolhas in [_dois, _um]:
+		escolhas.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
+	if _tinha_o_foco and _tinha_o_foco.is_visible_in_tree():
+		_tinha_o_foco.grab_focus()
+	_tinha_o_foco = null
+
+
 ## Enter antes de o microfone abrir espera ele.
 func _comecar_a_medir(pela_caixa: bool) -> void:
+	if _sem_microfone.visible:
+		# O Enter e do botao do aviso.
+		return
 	usa_caixa = pela_caixa
 	if not microfone.abriu():
 		_espera_abrir = true
@@ -272,6 +297,11 @@ func _procurou(ouvidos: int) -> void:
 
 func _mediu(resultado: Dictionary) -> void:
 	_ouvidos = resultado.ouvidos
+	if resultado.motivo == "microfone":
+		# Ele parou ou trocou no meio dos bipes. Aumentar o volume nao resolve: volta para Medir, como
+		# quando ele some.
+		_ir(Passo.CAIXA if usa_caixa else Passo.FONE)
+		return
 	if not resultado.ok:
 		_ir(Passo.POUCOS)
 		return
@@ -311,6 +341,7 @@ func _pular() -> void:
 
 func _abrir_a_lista() -> void:
 	_sem_microfone.hide()
+	_guardar_o_foco()
 	_lista = Lista.instantiate()
 	_lista.microfone = microfone
 	_lista.na_musica = true
@@ -324,6 +355,7 @@ func _fechar_a_lista() -> void:
 	remove_child(_lista)
 	_lista.queue_free()
 	_lista = null
+	_devolver_o_foco()
 	_trava.aberta_ha = 0.0
 
 

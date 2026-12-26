@@ -37,6 +37,12 @@ var _horas := PackedFloat32Array()  # fim do som da nota, depois da linha
 var _volumes := PackedFloat32Array()
 var _toque_firme := false  # o toque na nota repetida foi mesmo do arco
 var _ha_pouco := PackedVector2Array()  # (hora, volume) dos ultimos instantes desta nota
+var _vivo_db := -INF  # volume de agora ha pouco, sem o que caiu de repente
+var _corte_de := INF  # o microfone mandou zero desde esta hora
+var _corte_ate := -INF
+var _corte_acabou := true
+var _voltou_em := -INF  # o som voltou de um silencio de verdade nesta hora
+var _falhou_na_linha := -INF  # o microfone engasgou em cima da linha desta nota, e voltou nesta hora
 
 
 ## musica: veja musica.gd
@@ -73,6 +79,12 @@ func retomar(tempo: float) -> void:
 	_antes = tempo
 	_certo_em = 0.0
 	_toque_em = -10.0
+	_vivo_db = -INF
+	_corte_de = INF
+	_corte_ate = -INF
+	_corte_acabou = true
+	_voltou_em = -INF
+	_falhou_na_linha = -INF
 
 
 func _espera_a_volta() -> bool:
@@ -85,7 +97,12 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 	var passo := clampf(tempo - _antes, 0.0, 0.05)
 	_antes = tempo
 	avancar(tempo)
-	var subiu := _subiu(tempo, volume_db)
+	if _cortado(tempo, volume_db):
+		return
+	if not _corte_acabou:
+		_acabou_o_corte(tempo, volume_db)
+	var subiu := _subiu(tempo, volume_db) or tempo - _voltou_em <= Margens.ARCADA_SOBE_S
+	_vivo_db = maxf(volume_db, _vivo_db - Margens.VIVO_CAI_DB_POR_S * passo)
 	if _espera_a_volta() or tempo < _comeca[atual] - _antes_da_linha():
 		return
 	var cents := Notas.cents(hz, Notas.nota_para_hz(_midi[atual])) if hz > 0.0 else INF
@@ -93,7 +110,7 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 		cents = _sem_a_musica(cents)
 	if absf(cents) > Margens.NOTA_VIZINHA_CENTS:
 		return
-	if subiu:
+	if subiu or _segurou_a_arcada(tempo):
 		_toque_firme = true
 	if _repete() and (tempo >= _comeca[atual] or _tem_toque()):
 		_guardar_volume(tempo, volume_db)
@@ -122,6 +139,8 @@ func ler(tempo: float, hz: float, volume_db := 0.0, soando := true) -> void:
 
 ## O reconhecimento ouviu comecar uma nota: do silencio, vinda de outra ou com arco novo.
 func ouviu_tocar(tempo: float, midi: int) -> void:
+	if tempo > _corte_de - Margens.CORTE_BORDA_S and tempo < _corte_ate + Margens.CORTE_BORDA_S and _voltou_em < _corte_de:
+		return
 	if not _espera_a_volta() and absi(midi - _midi[atual]) <= 1:
 		_toque_em = tempo
 		_horas.clear()
@@ -201,6 +220,57 @@ func _subiu(tempo: float, volume_db: float) -> bool:
 	return false
 
 
+## O arco trocou perto da linha e o volume se segurou: uma arcada, mesmo curta. Quando so a corda
+## ressoa, o volume ja cai desde o comeco.
+func _segurou_a_arcada(tempo: float) -> bool:
+	# O microfone engasgou na linha, e a troca de arco se perdeu ali: olha o que veio logo depois.
+	if _segurou(tempo - Margens.ENGASGO_SEGURA_S, _falhou_na_linha, Margens.ENGASGO_CAI_DB):
+		return true
+	return _toque_em >= _comeca[atual] - Margens.ARCADA_PERTO_S and _segurou(tempo - Margens.ARCADA_SEGURA_S, _toque_em, Margens.ARCADA_CAI_DB)
+
+
+## O volume caiu menos que isto desde esta hora, logo depois de comecar.
+func _segurou(de: float, comecou: float, cai: float) -> bool:
+	if de < comecou or de > comecou + Margens.ARCADA_PERTO_S:
+		return false
+	if _ha_pouco[0].x > de:
+		return false
+	var topo := -INF
+	for leitura in _ha_pouco:
+		if leitura.x >= de:
+			topo = maxf(topo, leitura.y)
+			if leitura.y < topo - cai:
+				return false
+	return true
+
+
+## O microfone mandou zero, ou acabou de voltar: o volume dali nao diz nada do arco.
+func _cortado(tempo: float, volume_db: float) -> bool:
+	if volume_db <= Margens.SILENCIO_TOTAL_DB:
+		if tempo > _corte_ate:
+			_corte_de = tempo - Margens.CORTE_BORDA_S
+			while not _ha_pouco.is_empty() and _ha_pouco[-1].x > _corte_de:
+				_ha_pouco.remove_at(_ha_pouco.size() - 1)
+			while not _horas.is_empty() and _horas[-1] > _corte_de:
+				_horas.remove_at(_horas.size() - 1)
+				_volumes.remove_at(_volumes.size() - 1)
+		_corte_ate = tempo + Margens.CORTE_BORDA_S
+		_corte_acabou = false
+		return true
+	# Depois de um silencio longo, o som novo vale desde o comeco.
+	return tempo <= _corte_ate and _corte_ate - _corte_de < Margens.ENGASGO_S
+
+
+## Se o corte foi curto e o volume voltou como estava, o microfone engasgou, e nada mudou. Senao, o
+## som veio do silencio: arcada nova.
+func _acabou_o_corte(tempo: float, volume_db: float) -> void:
+	_corte_acabou = true
+	if _corte_ate - _corte_de >= Margens.ENGASGO_S or volume_db >= _vivo_db + Margens.ARCADA_SOBE_DB:
+		_voltou_em = tempo
+	elif not acabou() and _corte_de <= _comeca[atual] + Margens.ARCADA_PERTO_S and _corte_ate >= _comeca[atual] - Margens.ARCADA_PERTO_S:
+		_falhou_na_linha = tempo
+
+
 ## O som so cai, como a corda que ressoa. Enquanto ha pouco som para medir, tambem diz que sim.
 func _so_cai() -> bool:
 	if _horas.size() < 3 or _horas[-1] - _horas[0] < Margens.RESTO_OLHA_MINIMO_S:
@@ -253,6 +323,8 @@ func _esquecer() -> void:
 	_volumes.clear()
 	_toque_firme = false
 	_ha_pouco.clear()
+	_voltou_em = -INF
+	_falhou_na_linha = -INF
 
 
 func _mudar(estado: Estado) -> void:

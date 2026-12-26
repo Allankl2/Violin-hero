@@ -10,15 +10,16 @@ const QUANTOS := 6
 const DURA_S := 0.03
 const DE_HZ := 800.0
 const ATE_HZ := 3000.0
-## Dez decibeis abaixo do que ja se ouve bem: com o fone no ouvido, mais alto assusta.
-const FORCA := 0.19
+## Cinco decibeis abaixo do que ja se ouve bem: com o fone no ouvido, mais alto assusta. Com cinco a
+## menos ainda, a fala tao alta quanto o violino cobria o bipe quando a musica esta baixa.
+const FORCA := 0.34
 ## Maior atraso procurado. Fone sem fio costuma passar de 0,1 s.
 const MAIOR_ATRASO_S := 0.6
 ## Assobios que precisam ser ouvidos para a medida valer.
 const MINIMO_OUVIDOS := 3
 ## Quanto uma medida pode fugir da outra. Barulho cai em qualquer lugar: tres picos dele quase nunca
-## ficam tao juntos.
-const ESPALHA_S := 0.003
+## ficam tao juntos. Com fone Bluetooth, o atraso anda ou balanca uns milesimos durante os bipes.
+const ESPALHA_S := 0.006
 ## A procura comeca um pouco antes de o assobio sair. Achado ali, alem do erro da conta, e outro som.
 const ANTES_DE_SAIR_S := 0.002
 ## O assobio precisa se destacar tantas vezes do resto do som. O maior pico de um chiado passa de 6.

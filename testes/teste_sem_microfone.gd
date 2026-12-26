@@ -144,7 +144,7 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			_esperar(aviso, 0.2)
 			apertar.call()
 			c.igual(pediu, [motivo], "abre a pagina")
-			# Aqui nao e Windows: a pagina nao abre.
+			# Nos testes, a pagina nao abre.
 			tela._process(0.016)
 			c.igual([aviso._abrir.visible, aviso._menu.position.x], [false, aviso.MENU_DO_MOTIVO.position.x], "o botao sai e o Menu volta ao meio")
 			apertar.call()
@@ -332,6 +332,111 @@ func na_arvore_sem_permissao_no_meio_nao_vira_erro(c: Conferidor, raiz: Window) 
 			tela._vigiar_o_microfone(0.016)
 			c.igual([tela.juiz.atual, tela.placar.guardar()], [4, antes], "volta na nota em que o som sumiu, sem os erros")
 		_fechar(tela)
+
+
+## Tiraram a permissao, e a musica perdeu antes de o jogo saber: a derrota espera.
+func na_arvore_a_derrota_espera_o_silencio_total(c: Conferidor, raiz: Window) -> void:
+	for causa in [Causa.SEM_PERMISSAO, Causa.NAO_SEI]:
+		var tela := _no_meio(raiz, 6.5)
+		_calar(tela, 1.0)
+		tela.placar.plateia = 0.0
+		tela._process(0.016)
+		c.igual(tela.ja_perdeu, false, "calado ha 1 s: espera")
+		_calar(tela, 2.1)
+		tela.microfone.causa = causa
+		tela.microfone.estado = Liga.MUDO
+		tela._process(0.016)
+		var sem: bool = causa == Causa.SEM_PERMISSAO
+		c.igual([tela._sem_microfone.visible, tela.ja_perdeu], [sem, not sem], "soube: so perde se nao foi a permissao")
+		_fechar(tela)
+
+
+## Esc antes de o jogo saber que tiraram a permissao: volta onde o som sumiu.
+func na_arvore_pausa_no_silencio_total(c: Conferidor, raiz: Window) -> void:
+	for causa in [Causa.SEM_PERMISSAO, Causa.NAO_SEI]:
+		var tela := _no_meio(raiz, 6.5)
+		_calar(tela, 1.5)
+		tela._ultima_leitura = Tela._agora()
+		tela._na_tela = tela._relogio.segundo(Tela._agora())
+		var agora: float = tela._na_tela
+		tela._pausar_e_perguntar()
+		tela.microfone.causa = causa
+		tela.microfone.estado = Liga.MUDO
+		tela.microfone.estado_mudou.emit(Liga.MUDO)
+		c.perto(tela._volta_em, agora - (1.5 + tela._atraso() if causa == Causa.SEM_PERMISSAO else 0.0), 0.05, "causa %d" % causa)
+		_fechar(tela)
+
+
+## O aparelho sai logo depois do silencio total: vale o ultimo som de verdade.
+func na_arvore_aparelho_sai_no_silencio_total(c: Conferidor, raiz: Window) -> void:
+	for caso in [[1.0, 1.0], [0.1, 0.0], [5.0, 0.0]]:
+		var tela := _no_meio(raiz, 6.5)
+		_calar(tela, caso[0])
+		tela._ultima_leitura = Tela._agora()
+		tela.microfone.estado = Liga.DESCONECTADO
+		c.perto(tela._ouviu_ate(), tela._relogio.segundo(Tela._agora()) - tela._atraso() - caso[1], 0.05, "calado ha %.1f s" % caso[0])
+		_fechar(tela)
+
+
+## Microfone que corta todo o som fraco: o erro que perde veio no meio da nota, e a pessoa aperta Esc
+## antes de o jogo saber por que calou. A pausa nao apaga esse erro.
+func na_arvore_esc_no_silencio_nao_foge_da_derrota(c: Conferidor, raiz: Window) -> void:
+	for caso in ["continua ja", "espera", "tocou na pausa", "permissao", "permissao que voltou", "esc quando ja sabe"]:
+		var tela := _no_meio(raiz, 6.5)
+		tela.placar.usou_a_chance = true
+		tela.placar.plateia = 1
+		_calar(tela, 1.0)
+		tela._ultima_leitura = Tela._agora()
+		tela._na_tela = tela._relogio.segundo(Tela._agora())
+		tela._julgou(6, Estado.ERROU)
+		c.igual([tela.placar.perdeu(), tela.ja_perdeu], [true, false], "%s: a derrota espera" % caso)
+		if caso == "esc quando ja sabe":
+			# O microfone acabou de virar mudo, e o Esc entra antes de a derrota ser conferida.
+			_calar(tela, 2.1)
+			tela.microfone.estado = Liga.MUDO
+			tela.microfone.estado_mudou.emit(Liga.MUDO)
+		tela._pausar_e_perguntar()
+		if caso == "tocou na pausa":
+			_calar(tela, 0.0)
+		elif caso != "continua ja":
+			_calar(tela, 2.1)
+			tela.microfone.causa = Causa.SEM_PERMISSAO if "permissao" in caso else Causa.NAO_SEI
+			tela.microfone.estado = Liga.MUDO
+			tela.microfone.estado_mudou.emit(Liga.MUDO)
+		if caso == "permissao que voltou":
+			_calar(tela, 0.0)
+			tela.microfone.estado = Liga.OUVINDO
+			tela.microfone.estado_mudou.emit(Liga.OUVINDO)
+		tela._continuar_da_pausa()
+		if caso == "continua ja":
+			c.igual([tela.ja_perdeu, tela._volta.visible, tela.placar.perdeu()], [false, false, true], "ainda nao sabe: segue, sem apagar o erro")
+			_calar(tela, 0.0)
+			tela._process(0.016)
+		var fugiu: bool = "permissao" in caso
+		c.igual([tela.ja_perdeu, tela._sem_microfone.visible, tela._volta.visible], [not fugiu, caso == "permissao", caso == "permissao que voltou"], caso)
+		_fechar(tela)
+
+
+## O erro que perde veio na ultima nota, em silencio, e a musica acabou antes de o jogo saber por que.
+func na_arvore_perder_na_ultima_nota_em_silencio(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	var fatos := []
+	tela.acabou.connect(func(_p): fatos.append("acabou"))
+	_calar(tela, 1.0)
+	tela.placar.usou_a_chance = true
+	tela.placar.plateia = 0
+	tela._som.stop()
+	tela._process(0.016)
+	c.igual([fatos, tela.ja_perdeu], [[], false], "espera")
+	_calar(tela, 2.1)
+	tela.microfone.estado = Liga.MUDO
+	tela._process(0.016)
+	c.igual([fatos, tela.ja_perdeu], [[], true], "perdeu")
+	_fechar(tela)
+
+
+func _calar(tela: Tela, faz: float) -> void:
+	tela.microfone._ultimo_som_vivo_us = int((Tela._agora() - faz) * 1e6)
 
 
 func na_arvore_volta_em_silencio(c: Conferidor, raiz: Window) -> void:
