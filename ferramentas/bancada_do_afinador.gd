@@ -59,6 +59,17 @@ const CENAS := {
 	"errada|firme lida uma oitava abaixo, Enter sem sentir": 240,
 	"errada|firme lida uma oitava abaixo as vezes, Enter sem sentir": 240,
 	"errada|firme lida uma oitava abaixo, cravelha da do lado": 240,
+	"certa|no tom da de baixo, so toca ela": 150,
+	"certa|no tom da de baixo, demora 2 a 6 s para trocar de corda quando a tela pede": 150,
+	"certa|no tom da de baixo, encosta a cada 4 a 9 s": 150,
+	"certa|no tom da de baixo, encosta a cada 1,5 a 4 s": 150,
+	"certa|quase afinada, escorrega ate o tom da de baixo": 150,
+	"errada|no tom da de baixo, cravelha da do lado, arco passeando": 240,
+	"errada|no tom da de baixo, cravelha da do lado, arco so nela": 240,
+	"errada|no tom da de baixo, cravelha da do lado, belisca a errada 1 vez em 5": 240,
+	"errada|no tom da de baixo, trocou o nome das duas, Enter sem sentir": 240,
+	"errada|quase afinada, depois so a de baixo, gira a de baixo, Enter sem sentir": 240,
+	"errada|quase afinada, depois so a de baixo, gira a escolhida, Enter sem sentir": 240,
 }
 const NAO_HA := -9
 ## Os passos em que a tela espera uma resposta, na corda quase solta.
@@ -195,6 +206,23 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 		c.vai_e_volta = nome.ends_with("volta")
 		c.demora = [1.0, 2.0, 3.0, 4.0][caso.vez / 3 % 4] if nome.contains("demora") else 0.0
 		quase_solta = c.abaixo[1] > 1000.0
+	elif nome.begins_with("no tom") or nome.begins_with("quase afinada, depois") or nome.begins_with("quase afinada, escorrega"):
+		c.merge({"enters": 99, "v": [10.0, 30.0, 50.0][caso.vez % 3], "abaixo": [640.0, 760.0] if nome.begins_with("no tom") else [10.0, 60.0]}, true)
+		c.trocou = nome.contains("trocou o nome")
+		if nome.contains("encosta"):
+			c.encosta = [acaso.randf_range(4.0, 9.0) if nome.contains("4 a 9") else acaso.randf_range(1.5, 4.0), 0.5]
+		elif nome.contains("arco so nela"):
+			c.na_outra = 1.0
+		elif not caso.certa and not c.trocou:
+			c.na_outra = [0.3, 0.5, 0.7][caso.vez / 3 % 3]
+		if nome.begins_with("quase afinada, depois"):
+			c.na_outra = 0.0
+			c.depois_so_a_outra = 5.0
+			c.gira_a_escolhida = nome.contains("gira a escolhida")
+		elif nome.contains("escorrega"):
+			c.merge({"escorrega_ate": acaso.randf_range(-760.0, -640.0), "abaixo": [60.0, 100.0]}, true)
+		c.engana = 0.2 if nome.contains("1 vez em 5") else 0.0
+		c.demora_a_trocar = [2.0, 4.0, 6.0][caso.vez / 3 % 3] if nome.contains("demora") else 0.7
 	elif nome.begins_with("corda nova"):
 		c.merge({"abaixo": [650.0, 750.0], "encosta": [1.0, 1.0], "dura": 40.0, "enters": 5}, true)
 	elif nome.begins_with("encosta"):
@@ -234,6 +262,11 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 		alturas[outra] = alturas[corda] + 100.0 * (Afinador.CORDAS[corda].nota - Afinador.CORDAS[outra].nota)
 		alturas[corda] = acaso.randf_range(-60.0, 20.0)
 	var uma_oitava_abaixo := false
+	# "Belisque a Re": som de 0,6 s, silencio de 0,6 s. Antes, a tela pedia o arco.
+	var belisca := Estado.has("CRAVELHA_TROCADA")
+	var demora_a_trocar: float = cena.get("demora_a_trocar", 0.7)
+	var pediu_ha := 0.0
+	var engana := false
 	var sem_saida_ha := 0.0
 	var demora: float = cena.get("demora", 0.0)
 	var parte_na_outra: float = 0.0 if cena else (CERTA_ENCOSTA if caso.certa else ERRADA_ENCOSTA)[caso.encosta]
@@ -274,6 +307,11 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 				arco_ate = t + acaso.randf_range(cena.som[0], cena.som[1])
 				uma_oitava_abaixo = acaso.randf() < cena.get("oitava", 0.0)
 				calado_ate = arco_ate + (acaso.randf_range(cena.silencio[0], cena.silencio[1]) if acaso.randf() < cena.tem_silencio else 0.0)
+			if cena.has("depois_so_a_outra") and t > cena.depois_so_a_outra:
+				cena.na_outra = 1.0
+			if cena.has("escorrega_ate") and t > 1.5:
+				alturas[corda] = cena.escorrega_ate
+				cena.erase("escorrega_ate")
 			if cena.escorrega > 0.0 and t > 4.0:
 				alturas[corda] -= cena.escorrega
 				cena.escorrega = 0.0
@@ -282,9 +320,19 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 			var ciclo := 6.0 if parte_na_outra < 0.4 else 3.0
 			arco = outra if arco == corda and parte_na_outra > 0.0 or parte_na_outra >= 1.0 else corda
 			troca_em = t + ciclo * (parte_na_outra if arco == outra else 1.0 - parte_na_outra) * acaso.randf_range(0.6, 1.4)
-		var pede_a_de_baixo := vendo in [_estado("TOQUE_VIZINHA"), _estado("VIZINHA_FROUXA")] and vendo_ha > 0.7
-		var soa: int = qual_toca[de_baixo if pede_a_de_baixo else arco]
-		var com_som: bool = (t < arco_ate if cena else no_toque < toque[0]) and not (pede_a_de_baixo and vendo_ha < 1.2) and acaso.randf() > 0.03
+		var pede := vendo in [_estado("TOQUE_VIZINHA"), _estado("VIZINHA_FROUXA")]
+		pediu_ha = pediu_ha + PASSO_S if pede else 0.0
+		var pede_a_de_baixo := pede and (pediu_ha if belisca else vendo_ha) > demora_a_trocar
+		var na_beliscada := fmod(pediu_ha - demora_a_trocar, 1.2)
+		if na_beliscada < PASSO_S:
+			engana = acaso.randf() < cena.get("engana", 0.0)
+		var soa: int = qual_toca[de_baixo if pede_a_de_baixo and not engana else arco]
+		var com_som: bool = t < arco_ate if cena else no_toque < toque[0]
+		if pede_a_de_baixo and belisca:
+			com_som = na_beliscada > 0.6
+		elif pede_a_de_baixo and vendo_ha < 1.2:
+			com_som = false
+		com_som = com_som and acaso.randf() > 0.03
 		var balanco := 3.0 * sin(TAU * 0.4 * t + semente) + 1.5 * sin(TAU * 1.3 * t) + acaso.randfn(0.0, 1.0)
 		a.ler(t, Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco) / 100.0 - (12.0 if uma_oitava_abaixo and soa == corda else 0.0)) if com_som else 0.0)
 		if conta and a.estado != dizia:
@@ -317,6 +365,9 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 		var gira := 0.0
 		if vendo in [Estado.PERTO, Estado.LONGE, _estado("TIQUINHO")]:
 			gira = (1.0 if a.cents < 0.0 else -1.0) * (v if vendo != Estado.PERTO else minf(v, 12.0))
+		elif vendo == _estado("CRAVELHA_TROCADA") and a.corda == corda:
+			# Volta a que girou, um pouco.
+			alturas[qual_toca[de_baixo] if caso.certa else girada] -= 15.0 * PASSO_S
 		elif vendo == _estado("SUBA") and vendo_ha >= demora:
 			demora = 0.0
 			gira = v

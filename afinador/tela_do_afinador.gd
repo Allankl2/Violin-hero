@@ -113,13 +113,12 @@ func _mostrar(delta: float) -> void:
 		_afinar.mostrar(delta)
 
 
-## Clicar na corda ja escolhida so recomeca se a tela nao tem outra saida. Fora disso, um clique a
-## toa apagaria a prova e o tempo.
+## Clicar na corda ja escolhida so vale onde a tela pede para clicar nela. Recomecar apagaria a prova
+## e o tempo.
 func _escolher(corda: int) -> void:
-	if corda == regras.corda and regras.estado == Estado.NAO_SUBIU:
-		_responder()
-		return
-	if corda == regras.corda and not (regras.presa_na_de_baixo() and _aviso_ja_apareceu()):
+	if corda == regras.corda:
+		if regras.estado == Estado.NAO_SUBIU:
+			_responder()
 		return
 	regras.escolher_corda(corda)
 	if _qual.visible:

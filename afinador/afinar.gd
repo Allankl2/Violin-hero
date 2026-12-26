@@ -202,7 +202,11 @@ func _mostrar_os_numeros() -> void:
 			_falta.texto = ""
 		Estado.OUTRA, Estado.PARECE_VIZINHA, Estado.VIZINHA_OK:
 			_falta.texto = "toque a " + r.nome_da_corda()
-		Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA:
+		Estado.TOQUE_VIZINHA:
+			_falta.texto = "belisque a " + r.nome_da_de_baixo()
+		Estado.CRAVELHA_TROCADA:
+			_falta.texto = "volte a " + r.nome_da_de_baixo()
+		Estado.VIZINHA_FROUXA:
 			_falta.texto = "toque a " + r.nome_da_de_baixo()
 		Estado.MUITO_GRAVE:
 			_falta.texto = "belisque a " + r.nome_da_corda()
@@ -248,7 +252,7 @@ func _mostrar_a_pista(delta: float) -> void:
 			cara = "dorme"
 		Estado.CERTO, Estado.TUDO, Estado.VIZINHA_OK:
 			cara = "feliz"
-		Estado.DUAS, Estado.OUTRA, Estado.PAROU, Estado.PARECE_VIZINHA, Estado.VIZINHA_FROUXA, Estado.MUITO_GRAVE, Estado.NAO_SUBIU, Estado.PARE_AQUI:
+		Estado.DUAS, Estado.OUTRA, Estado.PAROU, Estado.PARECE_VIZINHA, Estado.VIZINHA_FROUXA, Estado.CRAVELHA_TROCADA, Estado.MUITO_GRAVE, Estado.NAO_SUBIU, Estado.PARE_AQUI:
 			cara = "aflito"
 		Estado.PERTO, Estado.LONGE:
 			if r.cents > 0.0 or r.cents < -AFLITO_CENTS:
@@ -294,19 +298,21 @@ func _mostrar_a_faixa() -> void:
 				_falar("pergunta", "Parece a " + outra, "Não gire. Toque só a corda " + nome,
 						"Esse som bate com o da corda %s: %s" % [outra, numero(hz_da_corda(r.parece_a_corda))])
 		Estado.PARECE_VIZINHA, Estado.PARECE_ESPERA:
-			_falar("pergunta", "Parece a " + de_baixo, "Não gire. Toque só a corda " + nome, "É a %s, bem frouxa? Aperte Enter ou clique aqui" % nome)
+			_falar("pergunta", "Parece a " + de_baixo, "Não gire. Sinta com o dedo a %s e a %s" % [nome, de_baixo], "A %s é a mais mole? Aperte Enter ou clique aqui" % nome)
 		Estado.TIQUINHO:
 			if r.mandou == Afinador.Girar.SUBIR:
 				_falar("aumente", "É a %s?" % nome, "Gire só um tiquinho, rumo ao caracol", "Subiu o número? Siga. Não subiu? Pare e volte")
 			else:
 				_falar("diminua", "É a %s?" % nome, "Gire só um tiquinho, rumo ao corpo", "Baixou o número? Siga. Não baixou? Pare e volte")
 		Estado.TOQUE_VIZINHA:
-			_falar("pergunta", "Toque a " + de_baixo, "Pare de girar. Passe o arco só na " + de_baixo, "Se o número não mudar, essa aí já é a " + de_baixo)
+			_falar("pergunta", "Toque a " + de_baixo, "Não gire. Belisque só a %s com o dedo" % de_baixo, "Se o número não mudar, essa aí já é a " + de_baixo)
 		Estado.VIZINHA_OK:
 			var do_lado := r.de_baixo == r.corda - 1
 			_falar("certo", "É a " + de_baixo, "Isso. Agora volte o arco para a " + nome, "Depois é só seguir aumentando" if do_lado else "Toque a %s antes de girar de novo" % nome)
 		Estado.VIZINHA_FROUXA:
 			_falar("pergunta", "Toque a " + de_baixo, "Não gire. Esse som não é o da " + de_baixo, "A %s também está frouxa? Clique nela e afine" % de_baixo)
+		Estado.CRAVELHA_TROCADA:
+			_falar("pergunta", "Parou", "A cravelha que tu girou é a da " + de_baixo, "Volte ela. Depois gire só a que está acesa")
 		Estado.MUITO_GRAVE:
 			_falar("pergunta", "Muito grave", "Não gire. Belisque só a %s com o dedo" % nome, "Corda quase solta, ou o arco pegou duas")
 		Estado.SINTA:
