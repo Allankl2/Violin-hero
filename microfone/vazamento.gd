@@ -36,8 +36,13 @@ const BATIDA_A_CADA_S := 2.0
 const BATIDAS_BAIXAS := 2
 ## Com uma nota do violino soando, a proxima batida espera no maximo isto, para a nota ser ouvida.
 const ESPERA_A_NOTA_S := 1.2
+## Depois de tantas batidas sem saber, nao espera mais: nao e a pessoa tocando, e outra musica na sala.
+const ESPERA_VEZES := 2
 ## Uma batida some no meio de outro som mais forte que o limite mais isto.
 const OUTRO_SOM_DB := 6.0
+## Uma batida com o erro da conta tao grande nao diz que a musica esta alta. Com outra musica bem alta
+## na sala, algumas saem altas por acaso, e cada uma fazia comecar a contar de novo.
+const DUVIDA_DB := 9.5
 ## Batidas com outro som alto junto, em que nao da para saber. Depois delas, segue assim mesmo.
 const NAO_SEI_NO_MAXIMO := 4
 
@@ -158,9 +163,9 @@ func esperar(delta: float, agora: float, atraso: float, ouvindo_nota := false) -
 		if not _conta.is_alive():
 			var r: Dictionary = _conta.wait_to_finish()
 			_conta = null
-			_julgar(o_que_foi(r.musica_db, r.tudo_db, limite_db))
+			_julgar(o_que_foi(r.musica_db, r.tudo_db, limite_db, r.no_maximo_db))
 		return
-	if _ate_a_batida <= (-ESPERA_A_NOTA_S if ouvindo_nota else 0.0) and _zeros.is_empty() and not _tocador.playing:
+	if _ate_a_batida <= (-ESPERA_A_NOTA_S if ouvindo_nota and _nao_sei < ESPERA_VEZES else 0.0) and _zeros.is_empty() and not _tocador.playing:
 		_ate_a_batida = BATIDA_A_CADA_S
 		microfone.guardar_som(_batida.y - _batida.x + atraso + 1.0)
 		_tocador.play(_batida.x)
@@ -196,9 +201,9 @@ func _julgar(foi: Batida) -> void:
 		baixou.emit()
 
 
-static func o_que_foi(musica_db: float, tudo_db: float, limite: float) -> Batida:
+static func o_que_foi(musica_db: float, tudo_db: float, limite: float, no_maximo_db := -INF) -> Batida:
 	if musica_db > limite:
-		return Batida.ALTA
+		return Batida.ALTA if no_maximo_db - musica_db <= DUVIDA_DB else Batida.NAO_SEI
 	return Batida.BAIXA if tudo_db <= limite + OUTRO_SOM_DB else Batida.NAO_SEI
 
 

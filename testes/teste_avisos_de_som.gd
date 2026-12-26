@@ -122,6 +122,7 @@ func teste_reduz_sem_perder_a_hora(c: Conferidor) -> void:
 func teste_quando_a_batida_diz_que_baixou(c: Conferidor) -> void:
 	for caso in [[-40.0, -38.0, Batida.BAIXA], [-25.0, -24.0, Batida.ALTA], [-40.0, -10.0, Batida.NAO_SEI], [-120.0, -10.0, Batida.NAO_SEI], [-20.0, -5.0, Batida.ALTA]]:
 		c.igual(Vazamento.o_que_foi(caso[0], caso[1], -32.0), caso[2], "musica %d, tudo %d" % [caso[0], caso[1]])
+	c.igual([Vazamento.o_que_foi(-25.0, -5.0, -32.0, -10.0), Vazamento.o_que_foi(-25.0, -5.0, -32.0, -20.0)], [Batida.NAO_SEI, Batida.ALTA], "com outra musica bem alta na sala, o erro da conta diz se vale")
 	for caso in [["bb", true], ["bab", false], ["babb", true], ["ab", false], ["nnn", false], ["nnnn", true], ["nnnabn", false], ["bnb", true]]:
 		var v := Vazamento.new()
 		var vezes := [0]
@@ -264,6 +265,12 @@ func na_arvore_a_batida_espera_a_nota(c: Conferidor, raiz: Window) -> void:
 		c.igual(v._tocador.playing, not com_nota, "na hora, com nota: %s" % com_nota)
 		v.esperar(Vazamento.ESPERA_A_NOTA_S, 0.0, 0.0, com_nota)
 		c.certo(v._tocador.playing, "um pouco depois, com nota: %s" % com_nota)
+		v._tocador.stop()
+		v._zeros.clear()
+		v._nao_sei = Vazamento.ESPERA_VEZES
+		v._ate_a_batida = 0.1
+		v.esperar(0.2, 0.0, 0.0, com_nota)
+		c.certo(v._tocador.playing, "sem saber ha duas batidas, nao espera mais, com nota: %s" % com_nota)
 		_fechar(tela)
 
 

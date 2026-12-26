@@ -42,6 +42,7 @@ var _corte_de := INF  # o microfone mandou zero desde esta hora
 var _corte_ate := -INF
 var _corte_acabou := true
 var _voltou_em := -INF  # o som voltou de um silencio de verdade nesta hora
+var _falhou_na_linha := -INF  # o microfone engasgou em cima da linha desta nota, e voltou nesta hora
 
 
 ## musica: veja musica.gd
@@ -83,6 +84,7 @@ func retomar(tempo: float) -> void:
 	_corte_ate = -INF
 	_corte_acabou = true
 	_voltou_em = -INF
+	_falhou_na_linha = -INF
 
 
 func _espera_a_volta() -> bool:
@@ -221,8 +223,15 @@ func _subiu(tempo: float, volume_db: float) -> bool:
 ## O arco trocou perto da linha e o volume se segurou: uma arcada, mesmo curta. Quando so a corda
 ## ressoa, o volume ja cai desde o comeco.
 func _segurou_a_arcada(tempo: float) -> bool:
-	var de := tempo - Margens.ARCADA_SEGURA_S
-	if _toque_em < _comeca[atual] - Margens.ARCADA_PERTO_S or de < _toque_em or de > _toque_em + Margens.ARCADA_PERTO_S:
+	# O microfone engasgou na linha, e a troca de arco se perdeu ali: olha o que veio logo depois.
+	if _segurou(tempo - Margens.ENGASGO_SEGURA_S, _falhou_na_linha, Margens.ENGASGO_CAI_DB):
+		return true
+	return _toque_em >= _comeca[atual] - Margens.ARCADA_PERTO_S and _segurou(tempo - Margens.ARCADA_SEGURA_S, _toque_em, Margens.ARCADA_CAI_DB)
+
+
+## O volume caiu menos que isto desde esta hora, logo depois de comecar.
+func _segurou(de: float, comecou: float, cai: float) -> bool:
+	if de < comecou or de > comecou + Margens.ARCADA_PERTO_S:
 		return false
 	if _ha_pouco[0].x > de:
 		return false
@@ -230,7 +239,7 @@ func _segurou_a_arcada(tempo: float) -> bool:
 	for leitura in _ha_pouco:
 		if leitura.x >= de:
 			topo = maxf(topo, leitura.y)
-			if leitura.y < topo - Margens.ARCADA_CAI_DB:
+			if leitura.y < topo - cai:
 				return false
 	return true
 
@@ -258,6 +267,8 @@ func _acabou_o_corte(tempo: float, volume_db: float) -> void:
 	_corte_acabou = true
 	if _corte_ate - _corte_de >= Margens.ENGASGO_S or volume_db >= _vivo_db + Margens.ARCADA_SOBE_DB:
 		_voltou_em = tempo
+	elif not acabou() and _corte_de <= _comeca[atual] + Margens.ARCADA_PERTO_S and _corte_ate >= _comeca[atual] - Margens.ARCADA_PERTO_S:
+		_falhou_na_linha = tempo
 
 
 ## O som so cai, como a corda que ressoa. Enquanto ha pouco som para medir, tambem diz que sim.
@@ -313,6 +324,7 @@ func _esquecer() -> void:
 	_toque_firme = false
 	_ha_pouco.clear()
 	_voltou_em = -INF
+	_falhou_na_linha = -INF
 
 
 func _mudar(estado: Estado) -> void:
