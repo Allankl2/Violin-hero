@@ -80,3 +80,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Um microfone que falha por um instante bem na troca de arco não faz mais a segunda de duas notas iguais sair "Errou". E, com outra música alta na sala, o aviso de música alta sai da tela mais cedo.
 - O aviso de microfone que parou espera até 1,5 s para já aparecer com o motivo certo, em vez de trocar de texto na frente da pessoa.
 - No Windows, o microfone escolhido que para de abrir no menu não prende mais o jogo: escolher outro na lista funciona. Para isso, o microfone fica aberto de uma tela para a outra até o jogo fechar.
+- No Windows, se outro programa pega o microfone no menu e ele só manda silêncio, a música diz o motivo logo, em vez de contar a primeira nota como erro.

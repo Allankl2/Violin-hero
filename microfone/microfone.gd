@@ -58,6 +58,8 @@ const TENTA_DE_NOVO_S := 5.0
 ## Quando o som para de repente, a primeira tentativa e logo. Mas abrir pode congelar a tela por
 ## um tempo: da uns quadros para o aviso aparecer antes.
 const TENTA_LOGO_S := 0.05
+## O que ja estava aberto manda som na hora. Depois disto so com silencio, vale ver se ele ainda abre.
+const APROVEITADO_MUDO_S := 0.5
 ## Quem anda depressa pela lista nao abre cada microfone do caminho.
 const ESPERA_PARA_ABRIR_S := 0.15
 ## O Godot abre primeiro o microfone de antes, e troca em seguida.
@@ -99,6 +101,8 @@ var _abre_em := 0.0
 var _provando := false
 ## A prova disse que este nao abre, e que o padrao abre.
 var _so_este_falha := false
+## Ouve pelo que ja estava aberto, e dele ainda nao chegou som nenhum.
+var _aproveitado := false
 ## O que o jogo ouvia saiu do computador.
 var _sumiu := false
 var _linha: Thread
@@ -220,12 +224,14 @@ func _abrir() -> void:
 
 func _abrir_ja() -> void:
 	_so_este_falha = false
+	_aproveitado = false
 	var o_mesmo: bool = entrada.escolhido() == _em_uso
 	entrada.escolher(_em_uso)
 	if entrada.aberto() and o_mesmo:
 		# Ja esta aberto e ouvindo. Fechar para abrir de novo prenderia o jogo, se outro programa pegou
 		# ele, ou se tiraram a permissao. So joga fora o que chegou enquanto ninguem ouvia.
 		entrada.ler(entrada.disponiveis())
+		_aproveitado = true
 	elif entrada.aberto():
 		# O Godot guarda o que ninguem leu, e com ele aberto o resto do anterior passaria por som
 		# deste: um mudo pareceria bom. Fechar e abrir joga fora.
@@ -414,7 +420,9 @@ func _ver_a_prova() -> void:
 	if foi == Entrada.Prova.ESPERANDO:
 		return
 	_provando = false
-	if foi in NAO_ABRE_POR:
+	if _linha:
+		_conferiu_o_aproveitado(foi)
+	elif foi in NAO_ABRE_POR:
 		_so_este_falha = true
 		causa = NAO_ABRE_POR[foi]
 		_mudar(Estado.DESCONECTADO)
@@ -427,6 +435,25 @@ func _ver_a_prova() -> void:
 		_mudar(Estado.DESCONECTADO)
 	else:
 		_nao_abriu()
+
+
+## O que ficou aberto so manda silencio. Outro processo ja viu se ele abre, sem parar de ouvir: se abre,
+## e um microfone mudo, ou que corta o ruido. Se nao, fecha, e a partir daqui e como outro que nao abriu.
+func _conferiu_o_aproveitado(foi: int) -> void:
+	_trava.lock()
+	var vivo := _ultimo_som_vivo_us
+	_trava.unlock()
+	if vivo > _ligou_us or not (foi in NAO_ABRE_POR or foi == Entrada.Prova.PADRAO_NAO_ABRE):
+		return
+	var so_este := foi in NAO_ABRE_POR and _em_uso != PADRAO
+	if so_este:
+		_so_este_falha = true
+		causa = NAO_ABRE_POR[foi]
+	_mudar(Estado.DESCONECTADO)
+	_fechar()
+	_desde_a_tentativa = 0.0
+	if not so_este:
+		_abrir()
 
 
 ## O Godot nao saiu do microfone de antes, que nao abre mais. Nenhum outro liga.
@@ -461,6 +488,12 @@ func _vigiar() -> void:
 	# O Godot recem-aberto, no Linux, as vezes ignora a primeira troca.
 	if chegou > _ligou_us and entrada.escolhido() != _em_uso:
 		entrada.escolher(_em_uso)
+	if vivo > _ligou_us:
+		_aproveitado = false
+	elif _aproveitado and primeiro > 0 and agora - primeiro > APROVEITADO_MUDO_S * 1e6:
+		_aproveitado = false
+		_provando = true
+		entrada.provar(_em_uso)
 	var espera := LIGA_S if chegou <= _ligou_us else PAROU_S
 	if agora - chegou > espera * 1e6:
 		# Parou de repente: tenta abrir ja, que e quando o Windows diz por que.
