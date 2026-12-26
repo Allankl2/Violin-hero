@@ -160,6 +160,10 @@ func _abrir_o_jogo(raiz: Window, do_zero := true) -> Control:
 		DirAccess.remove_absolute(ARQUIVO)
 	var jogo: Control = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	jogo._opcoes = Opcoes.new(ARQUIVO)
+	if do_zero:
+		# Sem a pergunta de antes da primeira musica. Veja teste_antes_da_musica.gd.
+		jogo._opcoes.guardar_nota(Opcoes.Nota.NUMERO)
+		jogo._opcoes.guardar_susto(Opcoes.Susto.COMPLETO)
 	raiz.add_child(jogo)
 	return jogo
 

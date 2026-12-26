@@ -8,6 +8,8 @@ var atual := "Default"
 ## com o de agora aberto, e fica preso no que nao abre.
 var de_verdade := "Default"
 var nao_abrem := PackedStringArray()
+## Aberto, segue mandando som. Fechado, nao abre mais: outro programa pegou, ou tiraram a permissao.
+var nao_reabrem := PackedStringArray()
 ## O Godot demora a passar para este.
 var nome_que_nao_troca := ""
 ## Prova cada microfone antes de trocar, como no Windows.
@@ -15,6 +17,8 @@ var prova := false
 var provados := PackedStringArray()
 var por_que := Causa.NAO_SEI
 var deixa_ligar := true
+var pagina_abre := false
+var paginas := PackedStringArray()
 var ligado := false
 var vezes_que_ligou := 0
 var taxa_de_agora := 44100.0
@@ -27,6 +31,10 @@ func listar() -> PackedStringArray:
 	return nomes
 
 
+func saidas() -> PackedStringArray:
+	return nome_saidas
+
+
 func escolhido() -> String:
 	return de_verdade
 
@@ -36,8 +44,26 @@ func escolher(nome: String) -> void:
 	_passar_para_o_escolhido()
 
 
+func fica_aberto() -> bool:
+	return prova
+
+
+func aberto() -> bool:
+	return ligado
+
+
+func parou() -> bool:
+	return prova and ligado and de_verdade in nao_abrem
+
+
 func ligar() -> Error:
-	ligado = deixa_ligar and not de_verdade in nao_abrem
+	if ligado and prova:
+		return OK
+	# Ao abrir, o Godot joga fora o que ninguem leu. Ao trocar com ele aberto, nao.
+	_trava.lock()
+	fila.clear()
+	_trava.unlock()
+	ligado = deixa_ligar and not de_verdade in nao_abrem and not de_verdade in nao_reabrem
 	vezes_que_ligou += 1
 	var deu := OK if ligado else ERR_CANT_OPEN
 	_passar_para_o_escolhido()
@@ -60,14 +86,18 @@ func provar(nome: String) -> void:
 
 func como_foi_a_prova() -> Prova:
 	# O outro processo tambem comeca pelo padrao.
-	if "Default" in nao_abrem:
-		return Prova.PADRAO_NAO_ABRE
-	if not provados[-1] in nao_abrem:
+	if "Default" in nao_abrem or "Default" in nao_reabrem:
+		return {Causa.OCUPADO: Prova.PADRAO_OCUPADO, Causa.SEM_PERMISSAO: Prova.PADRAO_SEM_PERMISSAO}.get(por_que, Prova.PADRAO_NAO_ABRE)
+	if not provados[-1] in nao_abrem and not provados[-1] in nao_reabrem:
 		return Prova.ABRE
 	return {Causa.OCUPADO: Prova.OCUPADO, Causa.SEM_PERMISSAO: Prova.SEM_PERMISSAO}.get(por_que, Prova.NAO_ABRE)
 
 
 func parar_a_prova() -> void:
+	pass
+
+
+func esperar_a_troca(_nome: String) -> void:
 	pass
 
 
@@ -78,6 +108,11 @@ func soltar() -> void:
 
 func causa() -> Causa:
 	return por_que
+
+
+func abrir_pagina(endereco: String) -> Error:
+	paginas.append(endereco)
+	return OK if pagina_abre else ERR_UNAVAILABLE
 
 
 func desligar() -> void:

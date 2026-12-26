@@ -21,6 +21,6 @@ Quando o arco recomeça na mesma nota, a altura não muda e o som quase não par
 
 Agora ele mede seis harmônicos da nota e olha o do meio. O arco mexe em todos ao mesmo tempo, e a música só mexe em um ou dois. Em som gerado, com a música a um quarto da força, os toques falsos caíram de 40 para 4.
 
-Num violino gravado de banco de sons isso ainda falha: o jogo percebe menos da metade das repetições e inventa toques. Por isso, na tela de tocar, a nota repetida também vale quando o som segue na mesma força, sem toque novo percebido.
+Num violino gravado de banco de sons isso ainda falha: o jogo percebe menos da metade das repetições e inventa toques. Por isso, na tela de tocar, a nota repetida também vale quando o som para de cair, sem toque novo percebido.
 
 A conta usa cerca de 0,2 de um núcleo num processador de servidor, contra 0,13 antes, fora da linha do desenho.

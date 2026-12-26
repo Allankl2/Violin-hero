@@ -3,6 +3,7 @@ extends RefCounted
 ## melodia. O som tem uma introducao antes dela.
 
 const LETRAS := "CDEFGAB"
+const AQUECIMENTO := 4
 ## O Mi da 1a linha da pauta, contado em degraus.
 const PRIMEIRA_LINHA := 4 * 7 + 2
 ## Soltar o arco esta parte de batida antes da proxima nota. Vem da trava do design, que
@@ -22,6 +23,8 @@ var som: AudioStream
 ## Cada nota: tempo, dura, nota, midi, corda (0 Sol a 3 Mi), dedo e degrau na pauta.
 var notas: Array[Dictionary] = []
 var solta_antes := SOLTA_ANTES
+## Quantas das primeiras notas sao so aquecimento, e nao contam.
+var aquece := 0
 
 
 static func abrir(pasta: String) -> RefCounted:
@@ -45,6 +48,15 @@ static func abrir(pasta: String) -> RefCounted:
 static func nota(tempo: float, dura: float, nome: String, midi: int, corda: int, dedo: int) -> Dictionary:
 	var degrau := int(nome.right(1)) * 7 + LETRAS.find(nome[0]) - PRIMEIRA_LINHA
 	return {"tempo": tempo, "dura": dura, "nota": nome, "midi": midi, "corda": corda, "dedo": dedo, "degrau": degrau}
+
+
+## Na primeira vez, quatro notas na corda La antes da musica, em cima das batidas dela que contam
+## 1, 2, 3, 4. A contagem passa para as quatro de antes, na introducao.
+func aquecer() -> void:
+	var primeira: float = notas[0].tempo
+	for i in AQUECIMENTO:
+		notas.insert(i, nota(primeira - AQUECIMENTO + i, 1.0, "A4", 69, 2, 0))
+	aquece = AQUECIMENTO
 
 
 func batida_s() -> float:

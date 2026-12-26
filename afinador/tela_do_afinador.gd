@@ -110,10 +110,10 @@ func _mostrar(delta: float) -> void:
 		_afinar.mostrar(delta)
 
 
-## Clicar na corda ja escolhida so recomeca se o convite para subir acabou. Fora disso, um clique
-## a toa apagaria a prova e o tempo.
+## Clicar na corda ja escolhida so recomeca se a tela nao tem outra saida. Fora disso, um clique a
+## toa apagaria a prova e o tempo.
 func _escolher(corda: int) -> void:
-	if corda == regras.corda and not (regras.convite_acabou() and _aviso_ja_apareceu()):
+	if corda == regras.corda and not ((regras.presa_na_de_baixo() or regras.convite_acabou()) and _aviso_ja_apareceu()):
 		return
 	regras.escolher_corda(corda)
 	if _qual.visible:

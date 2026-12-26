@@ -58,8 +58,8 @@
  "anel_baixo": [
   {
    "imagem": "anel_baixo",
-   "x": 428,
-   "y": 560
+   "x": 427,
+   "y": 559
   }
  ],
  "cartao_do_motivo": [
@@ -95,6 +95,34 @@
    "imagem": "escolher_outro",
    "x": 386,
    "y": 895
+  }
+ ],
+ "bola_da_contagem": [
+  {
+   "imagem": "bola_da_contagem",
+   "x": 37,
+   "y": 365
+  }
+ ],
+ "cade_o_fone": [
+  {
+   "imagem": "cade_o_fone",
+   "x": 169,
+   "y": 183
+  }
+ ],
+ "baixe_a_caixa": [
+  {
+   "imagem": "baixe_a_caixa",
+   "x": 169,
+   "y": 183
+  }
+ ],
+ "nao_ouvi": [
+  {
+   "imagem": "nao_ouvi",
+   "x": 169,
+   "y": 183
   }
  ]
 }

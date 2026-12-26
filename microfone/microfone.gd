@@ -42,6 +42,12 @@ const NAO_ABRE_POR := {
 	Entrada.Prova.OCUPADO: Entrada.Causa.OCUPADO,
 	Entrada.Prova.SEM_PERMISSAO: Entrada.Causa.SEM_PERMISSAO,
 }
+## Como a prova diz que o padrao nao abre. Deste, ela nao chega a saber.
+const PADRAO_NAO_ABRE_POR := {
+	Entrada.Prova.PADRAO_NAO_ABRE: Entrada.Causa.NAO_SEI,
+	Entrada.Prova.PADRAO_OCUPADO: Entrada.Causa.OCUPADO,
+	Entrada.Prova.PADRAO_SEM_PERMISSAO: Entrada.Causa.SEM_PERMISSAO,
+}
 const CONFERIR_LISTA_S := 2.0
 ## Tempo sem chegar som para dizer que o microfone sumiu.
 const PAROU_S := 1.0
@@ -58,6 +64,8 @@ const TENTA_DE_NOVO_S := 5.0
 ## Quando o som para de repente, a primeira tentativa e logo. Mas abrir pode congelar a tela por
 ## um tempo: da uns quadros para o aviso aparecer antes.
 const TENTA_LOGO_S := 0.05
+## O que ja estava aberto manda som na hora. Depois disto so com silencio, vale ver se ele ainda abre.
+const APROVEITADO_MUDO_S := 0.5
 ## Quem anda depressa pela lista nao abre cada microfone do caminho.
 const ESPERA_PARA_ABRIR_S := 0.15
 ## O Godot abre primeiro o microfone de antes, e troca em seguida.
@@ -99,6 +107,10 @@ var _abre_em := 0.0
 var _provando := false
 ## A prova disse que este nao abre, e que o padrao abre.
 var _so_este_falha := false
+## Ouve pelo que ja estava aberto, e dele ainda nao chegou som nenhum.
+var _aproveitado := false
+## O que o jogo ouvia saiu do computador.
+var _sumiu := false
 var _linha: Thread
 var _trava := Mutex.new()
 var _parar := false
@@ -120,6 +132,8 @@ var _guardar_ate := 0
 var _primeira_guardada := 0
 var _buracos_antes := 0
 var _hora_do_guardado := -1.0
+## O que veio antes de cada buraco, com a hora certa: amostras e hora.
+var _guardado_antes: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -195,13 +209,17 @@ func ligar() -> void:
 
 
 func desligar() -> void:
-	_fechar()
+	# O mudo reabre do zero. Veja _notification.
+	_fechar(estado != Estado.MUDO)
 	_mudar(Estado.DESLIGADO)
 
 
 func _abrir() -> void:
 	_abre_em = 0.0
 	_desde_a_tentativa = 0.0
+	if entrada.parou():
+		entrada.soltar()
+		entrada.desligar()
 	var qual := _qual_ligar(_lista)
 	_so_este_falha = _so_este_falha and qual == _em_uso
 	_em_uso = qual
@@ -214,8 +232,20 @@ func _abrir() -> void:
 
 func _abrir_ja() -> void:
 	_so_este_falha = false
+	_aproveitado = false
+	var o_mesmo: bool = entrada.escolhido() == _em_uso
 	entrada.escolher(_em_uso)
-	if entrada.ligar() != OK:
+	if entrada.aberto() and o_mesmo:
+		# Ja esta aberto e ouvindo. Fechar para abrir de novo prenderia o jogo, se outro programa pegou
+		# ele, ou se tiraram a permissao. So joga fora o que chegou enquanto ninguem ouvia.
+		entrada.ler(entrada.disponiveis())
+		_aproveitado = true
+	elif entrada.aberto():
+		# O Godot guarda o que ninguem leu, e com ele aberto o resto do anterior passaria por som
+		# deste: um mudo pareceria bom. Fechar e abrir joga fora.
+		entrada.esperar_a_troca(_em_uso)
+		entrada.desligar()
+	if not entrada.aberto() and entrada.ligar() != OK:
 		_nao_abriu()
 		return
 	if estado == Estado.NEGADO:
@@ -238,7 +268,8 @@ func _nao_abriu() -> void:
 	_mudar(Estado.NEGADO)
 
 
-func _fechar() -> void:
+## fica: se o microfone esta bom, para de ouvir sem fechar ele. Veja fica_aberto().
+func _fechar(fica := false) -> void:
 	_abre_em = 0.0
 	if _provando:
 		_provando = false
@@ -249,9 +280,10 @@ func _fechar() -> void:
 		_trava.unlock()
 		_linha.wait_to_finish()
 		_linha = null
-		if estado == Estado.DESCONECTADO and _em_uso != PADRAO:
-			entrada.soltar()
-		entrada.desligar()
+		if not (fica and estado != Estado.DESCONECTADO and entrada.fica_aberto()):
+			if estado in [Estado.DESCONECTADO, Estado.MUDO, Estado.NEGADO] and _em_uso != PADRAO:
+				entrada.soltar()
+			entrada.desligar()
 	_primeiro_som_us = 0
 
 
@@ -296,7 +328,7 @@ func _trocar_ja_ja() -> void:
 		return
 	if _qual_ligar(_lista) == _em_uso and _linha:
 		return
-	_fechar()
+	_fechar(true)
 	_esquecer_o_que_ouviu()
 	_em_uso = _qual_ligar(_lista)
 	_abre_em = ESPERA_PARA_ABRIR_S
@@ -332,7 +364,7 @@ func motivo() -> Motivo:
 	if este:
 		return Motivo.ESTE_OCUPADO if causa == Entrada.Causa.OCUPADO else Motivo.ESTE_NAO_ABRIU
 	# O jogo passa pelo padrao do Windows para chegar nos outros: trocar na lista nao resolve.
-	if estado == Estado.NEGADO and entrada.escolhido() == PADRAO:
+	if estado == Estado.NEGADO and (entrada.escolhido() == PADRAO or _calado_sem_o_padrao()):
 		return Motivo.OCUPADO if causa == Entrada.Causa.OCUPADO else Motivo.NAO_ABRIU
 	# O Godot ja estava neste, e ficou preso nele: escolher outro so resolve depois que ele abrir.
 	if estado == Estado.NEGADO and not preso() and causa == Entrada.Causa.OCUPADO:
@@ -340,14 +372,21 @@ func motivo() -> Motivo:
 	return Motivo.OUTRO
 
 
+## Logo que o som para, o jogo ainda nao sabe por que: a prova leva um tempo para responder.
+func sabe_o_motivo() -> bool:
+	if estado in [Estado.LIGANDO, Estado.DESCONECTADO]:
+		return _sumiu or motivo() != Motivo.OUTRO
+	return true
+
+
 ## Abre a pagina do Windows com os aparelhos e o volume de entrada.
 func abrir_som_do_sistema() -> Error:
-	return OS.shell_open("ms-settings:sound") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
+	return entrada.abrir_pagina("ms-settings:sound")
 
 
 ## Abre a pagina do Windows em que se libera o microfone.
 func abrir_permissoes_do_sistema() -> Error:
-	return OS.shell_open("ms-settings:privacy-microphone") if tem_paginas_do_sistema() else ERR_UNAVAILABLE
+	return entrada.abrir_pagina("ms-settings:privacy-microphone")
 
 
 static func tem_paginas_do_sistema() -> bool:
@@ -358,8 +397,7 @@ static func tem_paginas_do_sistema() -> bool:
 ## tambem reabre: o Windows pode seguir mandando silencio a quem abriu antes de liberar.
 func _notification(qual: int) -> void:
 	if qual == NOTIFICATION_APPLICATION_FOCUS_IN and estado in [Estado.NEGADO, Estado.DESCONECTADO, Estado.MUDO]:
-		_fechar()
-		_abrir()
+		_tentar_de_novo()
 
 
 func _process(delta: float) -> void:
@@ -380,8 +418,17 @@ func _process(delta: float) -> void:
 	if estado == antes and estado in [Estado.NEGADO, Estado.DESCONECTADO] and not _provando:
 		_desde_a_tentativa += delta
 		if _desde_a_tentativa >= TENTA_DE_NOVO_S:
-			_fechar()
-			_abrir()
+			_tentar_de_novo()
+
+
+func _tentar_de_novo() -> void:
+	if _calado_sem_o_padrao():
+		_desde_a_tentativa = 0.0
+		_provando = true
+		entrada.provar(_em_uso)
+		return
+	_fechar()
+	_abrir()
 
 
 func _ver_a_prova() -> void:
@@ -389,12 +436,14 @@ func _ver_a_prova() -> void:
 	if foi == Entrada.Prova.ESPERANDO:
 		return
 	_provando = false
-	if foi in NAO_ABRE_POR:
+	if _linha:
+		_conferiu_o_aproveitado(foi)
+	elif foi in NAO_ABRE_POR:
 		_so_este_falha = true
 		causa = NAO_ABRE_POR[foi]
 		_mudar(Estado.DESCONECTADO)
-	elif foi == Entrada.Prova.ABRE or entrada.escolhido() != PADRAO:
-		# O padrao nao abre, mas o jogo ja passou dele: so resta tentar.
+	elif foi == Entrada.Prova.ABRE or entrada.aberto() or entrada.escolhido() != PADRAO:
+		# O padrao nao abre, mas o jogo ja passou dele, ou esta com ele aberto: so resta tentar.
 		_abrir_ja()
 	elif entrada.ligar() == OK:
 		# Voltou a abrir enquanto a prova corria. Prova de novo na proxima tentativa.
@@ -402,6 +451,40 @@ func _ver_a_prova() -> void:
 		_mudar(Estado.DESCONECTADO)
 	else:
 		_nao_abriu()
+
+
+## O que ficou aberto so manda silencio. Outro processo ja viu se ele abre, sem parar de ouvir: se abre,
+## e um microfone mudo, ou que corta o ruido. Se nao, fecha, e a partir daqui e como outro que nao abriu.
+## Se quem nao abre e o padrao, este pode estar so no mudo, ou ser o mesmo aparelho. Fechado, nao abriria
+## mais: diz o motivo do padrao, segue ouvindo, e prova de novo a cada tanto.
+func _conferiu_o_aproveitado(foi: int) -> void:
+	_trava.lock()
+	var vivo := _ultimo_som_vivo_us
+	_trava.unlock()
+	if vivo > _ligou_us:
+		return
+	if foi in PADRAO_NAO_ABRE_POR and _em_uso != PADRAO:
+		causa = PADRAO_NAO_ABRE_POR[foi]
+		_mudar(Estado.NEGADO)
+		return
+	if foi == Entrada.Prova.ABRE and not _calado_sem_o_padrao():
+		return
+	var so_este := foi in NAO_ABRE_POR and _em_uso != PADRAO
+	if so_este:
+		_so_este_falha = true
+		causa = NAO_ABRE_POR[foi]
+	if foi != Entrada.Prova.ABRE:
+		_mudar(Estado.DESCONECTADO)
+	# Se o padrao voltou, o que ficou aberto ainda pode seguir calado: abre de novo.
+	_fechar()
+	_desde_a_tentativa = 0.0
+	if not so_este:
+		_abrir()
+
+
+## O padrao nao abre, e o jogo segue com o escolhido aberto, so em silencio.
+func _calado_sem_o_padrao() -> bool:
+	return estado == Estado.NEGADO and _linha != null
 
 
 ## O Godot nao saiu do microfone de antes, que nao abre mais. Nenhum outro liga.
@@ -415,6 +498,9 @@ func conferir_lista() -> void:
 	var nomes := _nomes()
 	if nomes == _lista:
 		return
+	var tirados := Array(_lista).filter(func(n: String) -> bool: return not n in nomes)
+	# Pelo padrao, o jogo nao sabe o nome do que ouve.
+	_sumiu = _sumiu or (not tirados.is_empty() if _em_uso == PADRAO and estado == Estado.DESCONECTADO else _em_uso in tirados)
 	_lista = nomes
 	lista_mudou.emit(nomes)
 	if estado == Estado.DESLIGADO:
@@ -433,13 +519,22 @@ func _vigiar() -> void:
 	# O Godot recem-aberto, no Linux, as vezes ignora a primeira troca.
 	if chegou > _ligou_us and entrada.escolhido() != _em_uso:
 		entrada.escolher(_em_uso)
+	if vivo > _ligou_us:
+		_aproveitado = false
+	elif _aproveitado and primeiro > 0 and agora - primeiro > APROVEITADO_MUDO_S * 1e6:
+		_aproveitado = false
+		_provando = true
+		entrada.provar(_em_uso)
 	var espera := LIGA_S if chegou <= _ligou_us else PAROU_S
 	if agora - chegou > espera * 1e6:
 		# Parou de repente: tenta abrir ja, que e quando o Windows diz por que.
 		if chegou > _ligou_us and estado != Estado.DESCONECTADO:
 			_desde_a_tentativa = TENTA_DE_NOVO_S - TENTA_LOGO_S
+			_desde_a_lista = CONFERIR_LISTA_S
 		_mudar(Estado.DESCONECTADO)
 	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
+		if _calado_sem_o_padrao():
+			return
 		if estado != Estado.MUDO:
 			causa = entrada.causa()
 		_mudar(Estado.MUDO)
@@ -450,6 +545,8 @@ func _vigiar() -> void:
 func _mudar(novo: Estado) -> void:
 	if novo == estado:
 		return
+	if novo in [Estado.OUVINDO, Estado.MUDO]:
+		_sumiu = false
 	estado = novo
 	estado_mudou.emit(novo)
 
@@ -526,6 +623,7 @@ func _ouvir_sem_parar() -> void:
 func guardar_som(segundos: float) -> void:
 	_trava.lock()
 	_guardado = PackedFloat32Array()
+	_guardado_antes = []
 	_guardar_ate = int(segundos * _taxa)
 	_hora_do_guardado = -1.0
 	_trava.unlock()
@@ -539,7 +637,28 @@ func pegar_som_guardado() -> Dictionary:
 	if pronto:
 		resposta = {"amostras": _guardado, "taxa": _taxa, "hora": _hora_do_guardado}
 		_guardado = PackedFloat32Array()
+		_guardado_antes = []
 		_guardar_ate = 0
+	_trava.unlock()
+	return resposta
+
+
+## O som guardado ate agora, sem esperar o fim. Vazio se ainda nao ha nada.
+func som_ate_agora() -> Dictionary:
+	_trava.lock()
+	var resposta := {"amostras": _guardado.duplicate(), "taxa": _taxa, "hora": _hora_do_guardado} if not _guardado.is_empty() else {}
+	_trava.unlock()
+	return resposta
+
+
+## O som guardado ate agora em pedacos inteiros, cada um com amostras e hora: entre um e outro o
+## microfone falhou. Vazio se ainda nao ha nada.
+func pedacos_ate_agora() -> Dictionary:
+	_trava.lock()
+	var pedacos := _guardado_antes.duplicate()
+	if not _guardado.is_empty():
+		pedacos.append({"amostras": _guardado.duplicate(), "hora": _hora_do_guardado})
+	var resposta := {"pedacos": pedacos, "taxa": _taxa} if not pedacos.is_empty() else {}
 	_trava.unlock()
 	return resposta
 
@@ -552,8 +671,15 @@ func hora_sem_atraso(hora: float) -> float:
 
 ## O atraso muda com o microfone e com o fone ou caixa. A chave junta os dois e a lista
 ## de aparelhos: ligar um fone novo muda a chave, e o jogo sabe que precisa medir.
-func chave_do_atraso() -> String:
-	return "|".join([_em_uso, entrada.saida(), ",".join(entrada.saidas()), ",".join(_lista)]).md5_text()
+func chave_do_atraso(qual := _em_uso) -> String:
+	return "|".join([qual, entrada.saida(), ",".join(entrada.saidas()), ",".join(_lista)]).md5_text()
+
+
+## Ainda nao mediu com estes aparelhos, nem pulou a medida. Uma medida que nao diz se foi pelo fone
+## ou pela caixa nao vale. Pergunta antes de ligar. Sem microfone nenhum nao ha o que medir.
+func falta_medir() -> bool:
+	var chave := chave_do_atraso(_qual_ligar(listar()))
+	return not _sem_nenhum(_lista) and (opcoes.atraso(chave) < 0.0 or not opcoes.sabe_a_saida()) and not opcoes.pulou(chave)
 
 
 func _comecar_a_ouvir(taxa: float) -> void:
@@ -583,7 +709,8 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	if _guardado.size() < _guardar_ate:
 		# Com um buraco no meio nao serve para medir: comeca outra vez.
 		if _guardado.is_empty() or _buracos_antes != _relogio.buracos:
-			_guardado.clear()
+			_guardar_o_de_antes()
+			_guardado = PackedFloat32Array()
 			_buracos_antes = _relogio.buracos
 			_primeira_guardada = _relogio.amostras() - bloco.size()
 		_guardado.append_array(bloco)
@@ -591,6 +718,16 @@ func _ouvir_bloco(bloco: PackedFloat32Array, agora_us: int) -> void:
 	_novidades.append_array(novidades)
 	_leitura_nova = novidades[-1]
 	_trava.unlock()
+
+
+## Um buraco: o som ate ele tem a hora de antes. O que veio depois dele, antes de ser percebido, ja tem
+## a nova.
+func _guardar_o_de_antes() -> void:
+	var inteiras := clampi(_relogio.inteiro_ate - _primeira_guardada, 0, _guardado.size())
+	if inteiras > 0:
+		_guardado_antes.append({"amostras": _guardado.slice(0, inteiras), "hora": _hora_do_guardado})
+	if inteiras < _guardado.size():
+		_guardado_antes.append({"amostras": _guardado.slice(inteiras), "hora": _relogio.hora((_primeira_guardada + inteiras) / _taxa)})
 
 
 func _ler_agora() -> Dictionary:
@@ -608,6 +745,7 @@ func _som_cortado() -> void:
 	_relogio = Relogio.new(_taxa)
 	_trava.lock()
 	_guardado = PackedFloat32Array()
+	_guardado_antes = []
 	_trava.unlock()
 
 

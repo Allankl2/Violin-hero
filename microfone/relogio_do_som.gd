@@ -14,6 +14,8 @@ const PERDEU_S := 0.03
 
 ## Quantas vezes faltou som. Uma gravacao com um buraco no meio nao serve para medir.
 var buracos := 0
+## Ate que amostra tudo chegou antes do ultimo buraco. A falta so se percebe um pouco depois.
+var inteiro_ate := 0
 
 var _taxa: float
 var _amostras := 0
@@ -43,6 +45,7 @@ func chegou(quantas: int, agora_us: int) -> void:
 	while _pontos[recente].x < som - RECENTE_S:
 		recente += 1
 	if _pontos[recente].y > _pontos[0].y + PERDEU_S:
+		inteiro_ate = roundi(_pontos[recente - 1].x * _taxa)
 		_pontos = _pontos.slice(recente)
 		buracos += 1
 	_diferenca = _pontos[0].y
@@ -51,6 +54,7 @@ func chegou(quantas: int, agora_us: int) -> void:
 ## Um pedaco do som se perdeu agora: o que chegou antes nao serve mais de referencia.
 func faltou_som() -> void:
 	_pontos.clear()
+	inteiro_ate = _amostras
 	buracos += 1
 
 

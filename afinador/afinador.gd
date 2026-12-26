@@ -78,10 +78,10 @@ const GIRANDO_S := 1.0
 const ENCOSTA_PARTE := 0.2
 ## Ate aqui acima do tom da de baixo, o som ainda pode ser o dela, ja apertada um pouco.
 const PERTO_DA_DE_BAIXO_CENTS := 250.0
-## Mais que isto acima do tom da de baixo, por PERTO_FIRME_S, o som e da escolhida.
-## Som perto do da de baixo, depois de ouvir a escolhida, e da de baixo. Firme por isto, e a escolhida,
-## que escorregou.
+## Som perto do da de baixo, depois de ouvir a escolhida, e da de baixo. Firme por isto, pode ser a
+## escolhida, que escorregou: so tocando a de baixo para saber.
 const ESCORREGOU_S := 8.0
+## Mais que isto acima do tom da de baixo, por PERTO_FIRME_S, o som e da escolhida.
 const LONGE_DA_DE_BAIXO_CENTS := 150.0
 const PERTO_FIRME_S := 0.3
 ## So pergunta se e a escolhida depois de ouvir o som da de baixo por isto, sem ouvir a escolhida.
@@ -101,8 +101,11 @@ const PAROU_S := 6.0
 ## ser de outra, e cada segundo a mais aperta ela. Provar e andar PROVA_CENTS no mesmo som.
 const PAROU_SEM_PROVA_S := 4.0
 const PAROU_CENTS := 10.0
+const ESCORREGOU_PROVA_S := 2.5
 const MEIO_S := 1.0
 const CONFERE_PAROU_S := 0.1
+const TOQUE_S := RelogioDeApertar.TOQUE_S
+const TOQUE_CURTO_S := 0.6
 ## A cravelha que escorrega e volta a subir ainda nao passou de onde estava, mas anda isto.
 const VOLTOU_A_ANDAR_CENTS := 50.0
 ## Leitura mais ou menos uma oitava abaixo: pode ser a corda ja certa, com o arco encostando
@@ -192,6 +195,7 @@ var _conferidas: Array[bool] = [false, false, false]
 var _conferindo := Estado.SILENCIO
 var _guardado := 0.0  # cents da corda escolhida quando a conferencia comecou
 var _conferida := false
+var _escorregou := false  # confere porque a escolhida pode ter escorregado
 ## Ja ouviu um som firme que so pode ser da escolhida: perto do tom dela e longe do da de baixo. Som
 ## no tom da de baixo passa a ser da de baixo, sem pergunta.
 var _ja_soou_perto := false
@@ -221,6 +225,9 @@ var _meio := 0.0
 var _tem_meio := false
 var _caminho: Array[Vector2] = []
 var _lado := 0.0
+## O som deste toque, e se o anterior acabou antes de dar para medir. Nesse caso vale o comeco dele.
+var _toque_ha := 0.0
+var _toques_curtos := false
 var _conferiu_em := -10.0
 var _parado := false
 var _avanca_desde := -1.0
@@ -314,6 +321,12 @@ func confirmar() -> void:
 		_perguntou = false
 
 
+## "Parece a Re. Nao gire", sem pergunta, porque a escolhida ja soou perto do tom. Se foi ela que
+## escorregou ate ali, so recomecando a corda.
+func presa_na_de_baixo() -> bool:
+	return corda > 0 and estado in [Estado.OUTRA, Estado.SILENCIO] and parece_a_corda == corda - 1 and _ja_soou_perto and _na_de_baixo_ha >= PERGUNTA_DEPOIS_S
+
+
 func recomecar() -> void:
 	prontas = [false, false, false, false]
 	_nota = -1.0
@@ -399,6 +412,10 @@ func _com_som(tempo: float, nota: float) -> void:
 	soando = true
 	if corda < 0:
 		return
+	if _calado >= RelogioDeApertar.ENTRE_TOQUES_S:
+		_toques_curtos = _toque_ha < TOQUE_CURTO_S
+		_toque_ha = 0.0
+	_toque_ha += _vale
 	var antes := cents
 	cents = _cents(nota)
 	_ver_qual_anda(soava, not girando and _ja_soou and absf(cents - antes) > DIFERENTE_CENTS)
@@ -407,6 +424,9 @@ func _com_som(tempo: float, nota: float) -> void:
 			_deixar(antes)
 			_esquecer_a_corda()
 			_voltar_ao_deixado()
+			if cents > antes and corda > 0 and not _conferida and _acima_da(corda - 1) > 0.0 and _acima_da(corda - 1) <= PERTO_DA_DE_BAIXO_CENTS:
+				# Pulou para logo acima da de baixo: pode ser a de baixo, que alguem apertou.
+				_mais_baixo = minf(_mais_baixo, cents - _acima_da(corda - 1))
 		elif soava and not girando and absf(cents - antes) > DIFERENTE_CENTS:
 			# Pulou sem girar: nao e a corda andando. A prova recomeca daqui, no mesmo relogio.
 			_de_agora.clear()
@@ -421,6 +441,10 @@ func _com_som(tempo: float, nota: float) -> void:
 	if _espera_o_som and absf(cents - _prova_de) > ESPERA_CENTS:
 		_provando = false
 	_espera_o_som = false
+	if _apertando.tocou(tempo, cents, _vale, _de_corda_solta(cents)) and _caminho and _caminho[0].y > -absf(cents) + PAROU_CENTS:
+		# O caminho recomeca de onde ela caiu, com menos tempo para provar que anda.
+		_esquecer_o_caminho()
+		_caminho.append(Vector2(ESCORREGOU_PROVA_S - PAROU_S, -absf(cents)))
 	_medir_o_meio(tempo)
 	_som_novo = not soava
 	_perto_ha = _perto_ha + _vale if corda > 0 and cents < OUTRA_CENTS and _acima_da(corda - 1) > LONGE_DA_DE_BAIXO_CENTS else 0.0
@@ -453,7 +477,8 @@ func _com_som(tempo: float, nota: float) -> void:
 ## O arco passa por duas cordas enquanto a pessoa gira. So a da cravelha na mao anda. Se quem anda
 ## veio do tom da corda de baixo e a outra esta parada, a cravelha pode ser a da de baixo.
 func _ver_qual_anda(soava: bool, pulou: bool) -> void:
-	_firme_ha = 0.0 if pulou else _firme_ha + _vale
+	# Em toques curtos, dois seguidos do mesmo som tambem sao firmes: o silencio entre eles conta.
+	_firme_ha = 0.0 if pulou else _firme_ha + (minf(_calado, PULO_CALADO_S) if _toques_curtos else _vale)
 	if _firme_ha >= _pede_firme_s:
 		_de_outra_cravelha = false
 	if _firme_ha >= FIRME_S:
@@ -547,7 +572,10 @@ func _qual(tempo: float) -> Estado:
 			_nao_e_mais_ela()
 			return Estado.OUTRA
 		parece_a_corda = -1
-	if _da_de_baixo_girada():
+	if _da_de_baixo_apertada():
+		if _firme_ha >= ESCORREGOU_S:
+			_escorregou = true
+			return _pedir_a_de_baixo(corda - 1)
 		parece_a_corda = corda - 1
 		return Estado.OUTRA
 	if tempo - _som_desde < GIRA_DEPOIS_S and a > Margens.AFINADO_CENTS:
@@ -581,14 +609,18 @@ func _acima_da(qual: int) -> float:
 
 
 ## A escolhida ja soou bem mais perto do tom, e o arco pulou para um som perto do da de baixo: e a
-## de baixo, que alguem girou. Se ele ficar firme, e a escolhida, que escorregou.
-func _da_de_baixo_girada() -> bool:
-	if corda <= 0 or _mais_perto - cents <= OUTRO_SOM_CENTS or absf(_acima_da(corda - 1)) > PERTO_DA_DE_BAIXO_CENTS:
-		return false
-	if _firme_ha < ESCORREGOU_S:
-		return true
-	_mais_perto = cents
-	return false
+## de baixo, que alguem girou, ou a escolhida, que escorregou.
+func _da_de_baixo_apertada() -> bool:
+	return corda > 0 and _mais_perto - cents > OUTRO_SOM_CENTS and absf(_acima_da(corda - 1)) <= PERTO_DA_DE_BAIXO_CENTS
+
+
+func _pedir_a_de_baixo(qual: int) -> Estado:
+	de_baixo = qual
+	_conferindo = Estado.TOQUE_VIZINHA
+	_vizinha_ha = 0.0
+	_vizinha_nova = false
+	_guardado = cents
+	return _conferindo
 
 
 ## O som passou do tom de uma corda de baixo, vindo dela ou de mais grave: comeca a conferencia.
@@ -597,11 +629,7 @@ func _falta_conferir() -> bool:
 		return false
 	for i in corda:
 		if not _conferidas[i] and _mais_baixo <= cents - _acima_da(i) + OUTRA_CENTS and _acima_da(i) > OUTRA_CENTS:
-			de_baixo = i
-			_conferindo = Estado.TOQUE_VIZINHA
-			_vizinha_ha = 0.0
-			_vizinha_nova = false
-			_guardado = cents
+			_pedir_a_de_baixo(i)
 			return true
 	return false
 
@@ -641,6 +669,10 @@ func _prova() -> Estado:
 func _conferir() -> void:
 	var da_guardada := absf(cents - _guardado)
 	var bateu := absf(_acima_da(de_baixo)) <= OUTRA_CENTS
+	if _escorregou and _mais_perto - cents <= OUTRO_SOM_CENTS:
+		# A escolhida soou onde estava: nao escorregou.
+		_nao_e_mais_ela()
+		return
 	match _conferindo:
 		Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA:
 			if da_guardada < DIFERENTE_CENTS and _calou_ha <= 0.0:
@@ -665,6 +697,9 @@ func _conferir() -> void:
 				else:
 					_conferidas[de_baixo] = true
 					_conferida = true
+					if _escorregou:
+						_mais_perto = cents
+						_escorregou = false
 
 
 ## Outro som, ou som que pode enganar: a prova e a conferencia nao valem mais.
@@ -677,6 +712,7 @@ func _nao_e_mais_ela() -> void:
 	_espera_o_som = false
 	_perguntou = false
 	_conferindo = Estado.SILENCIO
+	_escorregou = false
 
 
 func _esquecer_a_corda() -> void:
@@ -701,7 +737,7 @@ func _medir_o_meio(tempo: float) -> void:
 	if tempo - _conferiu_em < CONFERE_PAROU_S:
 		return
 	_conferiu_em = tempo
-	if not _da_para_medir(_de_agora, tempo) and _tem_meio:
+	if not _da_para_medir(_de_agora, tempo) and _tem_meio and not (_toques_curtos and _toque_ha >= TOQUE_S):
 		return
 	_tem_meio = true
 	_meio = _do_meio(_de_agora.map(func(v): return v.y))

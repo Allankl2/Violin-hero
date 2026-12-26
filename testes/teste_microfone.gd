@@ -463,6 +463,302 @@ func teste_o_escolhido_cai_e_segue_na_lista(c: Conferidor) -> void:
 	_acabar(m)
 
 
+## O escolhido para de abrir no menu, entre uma tela e outra. A tela nova diz o motivo, e outro da
+## lista abre.
+func teste_tomado_entre_as_telas(c: Conferidor) -> void:
+	for caso in [[Entrada.Causa.OCUPADO, Microfone.Motivo.ESTE_OCUPADO], [Entrada.Causa.NAO_SEI, Microfone.Motivo.ESTE_NAO_ABRIU]]:
+		for mudo in [false, true]:
+			var antes := _novo("tomado")
+			antes.entrada.prova = true
+			antes.opcoes.guardar_microfone("USB")
+			antes.ligar()
+			_abrir_e_ouvir(antes)
+			if mudo:
+				antes.entrada.passar(2.1, _barulho(2.1, 0.0))
+				antes._process(0.016)
+			c.igual([antes.estado, antes.entrada.escolhido()], [Estado.MUDO if mudo else Estado.OUVINDO, "USB"], "antes")
+			antes.desligar()
+			var m := _novo("tomado")
+			m.entrada = antes.entrada
+			m.opcoes.guardar_microfone("USB")
+			m.entrada.nao_abrem = PackedStringArray(["USB"])
+			m.entrada.por_que = caso[0]
+			m.ligar()
+			m._process(0.016)
+			c.igual([m.estado, m.motivo(), m.sabe_o_motivo()], [Estado.DESCONECTADO, caso[1], true], "diz o motivo; mudo: %s" % mudo)
+			m.experimentar("Webcam")
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], "outro abre; mudo: %s" % mudo)
+			_acabar(m)
+			antes.free()
+
+
+## O escolhido segue vivo no menu, mas nao abriria de novo. A tela nova ouve por ele, sem fechar. O que
+## chegou enquanto ninguem ouvia nao vira nota.
+func teste_vivo_mas_nao_abre_de_novo(c: Conferidor) -> void:
+	for causa in [Entrada.Causa.OCUPADO, Entrada.Causa.NAO_SEI, Entrada.Causa.SEM_PERMISSAO]:
+		for escolhido in ["USB", "Default"]:
+			var antes := _novo("vivo")
+			antes.entrada.prova = true
+			antes.opcoes.guardar_microfone(escolhido)
+			antes.ligar()
+			_abrir_e_ouvir(antes)
+			c.igual([antes.estado, antes.entrada.escolhido()], [Estado.OUVINDO, escolhido], "antes")
+			antes.desligar()
+			var m := _novo("vivo")
+			m.entrada = antes.entrada
+			m.opcoes.guardar_microfone(escolhido)
+			m.entrada.nao_reabrem = PackedStringArray([escolhido])
+			m.entrada.por_que = causa
+			var violino := Violino.new(44100.0, 0.2)
+			violino.nota(0.0, 0.2, 440.0)
+			m.entrada.fila.append_array(violino.som)
+			var notas := []
+			m.leu.connect(func(l: Dictionary): notas.append(l.nota))
+			m.aconteceu.connect(func(_e: Dictionary): notas.append("nota"))
+			m.ligar()
+			var texto := "%s, %s" % [escolhido, Entrada.Causa.keys()[causa]]
+			c.igual(m.entrada.disponiveis(), 0, texto + ": o som velho foi jogado fora")
+			m.entrada.passar(0.5, _barulho(0.5))
+			m._process(0.016)
+			c.igual([m.estado, m.preso()], [Estado.OUVINDO, false], texto + ": segue ouvindo")
+			c.certo(not notas.is_empty() and notas.all(func(n): return n is int and n < 0), texto + ": nenhuma nota do som velho")
+			m.experimentar("Webcam")
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], texto + ": e outro da lista abre")
+			_acabar(m)
+			antes.free()
+
+
+## Outro programa pegou o microfone no menu, e ele segue aberto, so com silencio. O jogo ve em outro
+## processo se ele ainda abre: se nao, diz o motivo; se abre, e um mudo, e o som dele nao para.
+func teste_aproveitado_que_so_manda_silencio(c: Conferidor) -> void:
+	for escolhido in ["USB", "Default"]:
+		for caso in [
+			["abre", [], Entrada.Causa.NAO_SEI, Estado.MUDO, Microfone.Motivo.OUTRO],
+			["ocupado", [escolhido], Entrada.Causa.OCUPADO, Estado.DESCONECTADO, Microfone.Motivo.ESTE_OCUPADO],
+			["nao abre", [escolhido], Entrada.Causa.NAO_SEI, Estado.DESCONECTADO, Microfone.Motivo.ESTE_NAO_ABRIU],
+			["e tambem o padrao", ["USB", "Default"], Entrada.Causa.OCUPADO, Estado.NEGADO, Microfone.Motivo.OCUPADO],
+			["voltou a tempo", [escolhido], Entrada.Causa.OCUPADO, Estado.OUVINDO, Microfone.Motivo.OUTRO],
+		]:
+			var texto := "%s, %s" % [escolhido, caso[0]]
+			var antes := _novo("silencio")
+			antes.entrada.prova = true
+			antes.opcoes.guardar_microfone(escolhido)
+			antes.ligar()
+			_abrir_e_ouvir(antes)
+			antes.desligar()
+			var m := _novo("silencio")
+			m.entrada = antes.entrada
+			m.opcoes.guardar_microfone(escolhido)
+			m.entrada.nao_reabrem = PackedStringArray(caso[1])
+			m.entrada.por_que = caso[2]
+			var provas: int = m.entrada.provados.size()
+			var ligou: int = m.entrada.vezes_que_ligou
+			m.ligar()
+			m.entrada.passar(0.4, _barulho(0.4, 0.0))
+			m._process(0.016)
+			c.igual([m.estado, m._provando], [Estado.LIGANDO, false], texto + ": ainda cedo")
+			m.entrada.passar(0.2, _barulho(0.2, 0.0))
+			m._vigiar()
+			c.igual([m._provando, m.entrada.provados.size()], [true, provas + 1], texto + ": ve se ainda abre")
+			m.entrada.passar(0.1, _barulho(0.1, 0.001 if caso[0] == "voltou a tempo" else 0.0))
+			m._process(0.016)
+			m._process(0.016)
+			if caso[3] == Estado.MUDO:
+				m.entrada.passar(1.5, _barulho(1.5, 0.0))
+				m._process(0.016)
+			var espera: Array = [caso[3], caso[4]]
+			if escolhido == "Default" and caso[3] == Estado.DESCONECTADO:
+				espera = [Estado.NEGADO, Microfone.Motivo.OCUPADO if caso[2] == Entrada.Causa.OCUPADO else Microfone.Motivo.NAO_ABRIU]
+			c.igual([m.estado, m.motivo()], espera, texto)
+			if caso[3] in [Estado.MUDO, Estado.OUVINDO]:
+				c.igual([m.entrada.vezes_que_ligou, m.entrada.provados.size()], [ligou, provas + 1], texto + ": nao fechou, e nao prova outra vez")
+			m.entrada.nao_reabrem = PackedStringArray()
+			m._process(Microfone.TENTA_DE_NOVO_S)
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, escolhido], texto + ": o programa largou, e volta sozinho")
+			_acabar(m)
+			antes.free()
+
+
+## O escolhido manda so silencio, e o padrao nao abre. Fechar prenderia o jogo ate o padrao voltar: ele diz
+## o motivo e segue ouvindo pelo escolhido.
+func teste_calado_sem_o_padrao(c: Conferidor) -> void:
+	for causa in [[Entrada.Causa.OCUPADO, Microfone.Motivo.OCUPADO], [Entrada.Causa.NAO_SEI, Microfone.Motivo.NAO_ABRIU], [Entrada.Causa.SEM_PERMISSAO, Microfone.Motivo.SEM_PERMISSAO]]:
+		for caso in ["tirou do mudo", "voltou do Windows", "outra tela", "outro da lista", "o padrao voltou", "so o padrao voltou", "parou"]:
+			var texto := "%s, %s" % [Entrada.Causa.keys()[causa[0]], caso]
+			var m := _novo("sem_padrao")
+			m.entrada.prova = true
+			m.entrada.de_verdade = "USB"
+			m.entrada.ligado = true
+			m.opcoes.guardar_microfone("USB")
+			m.entrada.nao_reabrem = PackedStringArray(["Default", "USB"])
+			m.entrada.por_que = causa[0]
+			_calar_sem_o_padrao(m)
+			var no_aviso := [Estado.NEGADO, causa[1], false, true]
+			c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": diz o motivo, sem fechar")
+			m.entrada.passar(2.5, _barulho(2.5, 0.0))
+			m._process(0.016)
+			c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": o motivo fica")
+			var qual := "USB"
+			match caso:
+				"voltou do Windows":
+					m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+					m._process(0.016)
+					c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": segue aberto")
+				"outra tela":
+					m.desligar()
+					_calar_sem_o_padrao(m)
+					c.igual([m.estado, m.motivo(), m.preso(), m.entrada.ligado], no_aviso, texto + ": o mesmo aviso")
+				"outro da lista":
+					qual = "Webcam"
+					m.experimentar(qual)
+				"o padrao voltou":
+					m.entrada.nao_reabrem = PackedStringArray()
+					var ligou: int = m.entrada.vezes_que_ligou
+					m._process(Microfone.TENTA_DE_NOVO_S)
+					m._process(0.016)
+					c.igual(m.entrada.vezes_que_ligou, ligou, texto + ": passa pelo padrao, e prova outra vez")
+					m._process(0.016)
+					c.igual([m.estado, m.entrada.escolhido(), m.entrada.vezes_que_ligou], [Estado.LIGANDO, "USB", ligou + 1], texto + ": abre de novo")
+				"so o padrao voltou":
+					m.entrada.nao_reabrem = PackedStringArray(["USB"])
+					m._process(Microfone.TENTA_DE_NOVO_S)
+					m._process(0.016)
+					c.igual([m.estado, m.sabe_o_motivo(), m.entrada.escolhido()], [Estado.DESCONECTADO, true, "Default"], texto + ": agora e so este")
+					qual = "Webcam"
+					m.experimentar(qual)
+				"parou":
+					m.entrada.passar(1.2)
+					m._process(0.016)
+					c.igual(m.estado, Estado.DESCONECTADO, texto)
+					m.entrada.nao_reabrem = PackedStringArray()
+					m._process(Microfone.TENTA_LOGO_S)
+			_abrir_e_ouvir(m)
+			c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, qual], texto + ": ouve")
+			_acabar(m)
+
+
+func _calar_sem_o_padrao(m: Microfone) -> void:
+	m.ligar()
+	m.entrada.passar(0.6, _barulho(0.6, 0.0))
+	m._vigiar()
+	m._process(0.016)
+
+
+## No Windows, o microfone bom segue aberto de uma tela para a outra: nada de provar de novo. O mudo
+## fecha, porque a pessoa pode ter liberado a permissao. Fora do Windows, fecha sempre.
+func teste_fica_aberto_entre_as_telas(c: Conferidor) -> void:
+	for caso in [[true, false, true], [true, true, false], [false, false, false]]:
+		var m := _novo("fica")
+		m.entrada.prova = caso[0]
+		m.opcoes.guardar_microfone("USB")
+		m.ligar()
+		_abrir_e_ouvir(m)
+		if caso[1]:
+			m.entrada.passar(2.1, _barulho(2.1, 0.0))
+			m._process(0.016)
+		m.desligar()
+		c.igual([m.estado, m.entrada.ligado], [Estado.DESLIGADO, caso[2]], "%s" % [caso])
+		var provas: int = m.entrada.provados.size()
+		m.ligar()
+		_abrir_e_ouvir(m)
+		c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "a tela nova ouve: %s" % [caso])
+		c.igual(m.entrada.provados.size() - provas, 1 if caso[1] else 0, "provas: %s" % [caso])
+		_acabar(m)
+
+
+## A prova diz que o padrao nao abre, mas o jogo esta com ele aberto: passa para o escolhido.
+func teste_padrao_ja_aberto_serve_de_passagem(c: Conferidor) -> void:
+	var m := _novo("passagem")
+	m.entrada.prova = true
+	m.ligar()
+	_abrir_e_ouvir(m)
+	m.experimentar("USB")
+	m._process(Microfone.ESPERA_PARA_ABRIR_S - 0.01)
+	m._abrir()
+	m.entrada.nao_abrem = PackedStringArray(["Default"])
+	_abrir_e_ouvir(m)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "USB"], "abre")
+	_acabar(m)
+
+
+## O de antes morre enquanto a pessoa anda pela lista: o jogo passa para o novo sem fechar.
+func teste_o_de_antes_para_na_lista(c: Conferidor) -> void:
+	var m := _novo("na_lista")
+	m.entrada.prova = true
+	m.opcoes.guardar_microfone("USB")
+	m.ligar()
+	_abrir_e_ouvir(m)
+	m.entrada.nao_abrem = PackedStringArray(["USB"])
+	m.experimentar("Webcam")
+	_abrir_e_ouvir(m)
+	c.igual([m.estado, m.entrada.escolhido()], [Estado.OUVINDO, "Webcam"], "abre")
+	_acabar(m)
+
+
+## Enquanto o novo e provado, o anterior segue aberto e mandando som, que ninguem le. Esse resto nao
+## pode passar por som do novo: um mudo diria "Estou te ouvindo".
+func teste_resto_do_anterior_nao_e_do_novo(c: Conferidor) -> void:
+	for jeito in ["na lista", "de uma tela para outra"]:
+		for mudo in [false, true]:
+			var m := _novo("resto")
+			m.entrada.prova = true
+			m.opcoes.guardar_microfone("USB")
+			m.ligar()
+			_abrir_e_ouvir(m)
+			c.igual(m.estado, Estado.OUVINDO, "o anterior ouve")
+			if jeito == "na lista":
+				m.experimentar("Webcam")
+			else:
+				m.desligar()
+				m.opcoes.guardar_microfone("Webcam")
+				m.ligar()
+			var violino := Violino.new(44100.0, 0.1)
+			violino.nota(0.0, 0.1, 440.0)
+			m.entrada.fila.append_array(violino.som)
+			m._process(Microfone.ESPERA_PARA_ABRIR_S + 0.01)
+			m._process(0.016)
+			var o_que := "%s, mudo: %s" % [jeito, mudo]
+			c.igual(m.entrada.escolhido(), "Webcam", o_que + ": trocou")
+			for i in 20:
+				OS.delay_msec(5)
+				m._process(0.016)
+				if m.estado != Estado.LIGANDO or m.abriu() or m.leitura.nota >= 0:
+					break
+			c.igual([m.estado, m.abriu(), m.leitura.nota], [Estado.LIGANDO, false, -1], o_que + ": ainda nada do novo")
+			m.entrada.passar(2.1, _barulho(2.1, 0.0) if mudo else _barulho(2.1))
+			m._process(0.016)
+			c.igual(m.estado, Estado.MUDO if mudo else Estado.OUVINDO, o_que + ": o novo")
+			_acabar(m)
+
+
+## So diz "Sem microfone" se o aparelho saiu do computador. Senao, espera a prova.
+func teste_quando_sabe_o_motivo(c: Conferidor) -> void:
+	for saiu in [false, true]:
+		var m := _novo("sabe")
+		m.entrada.prova = true
+		m.opcoes.guardar_microfone("USB")
+		m.ligar()
+		_abrir_e_ouvir(m)
+		m.entrada.nao_abrem = PackedStringArray(["USB"])
+		if saiu:
+			m.entrada.nomes = PackedStringArray(["Default", "Webcam"])
+		m._desde_a_lista = 0.0
+		m.entrada.passar(1.2)
+		m._process(0.016)
+		c.igual([m.estado, m.sabe_o_motivo()], [Estado.DESCONECTADO, false], "acabou de parar")
+		m._process(0.016)
+		c.igual(m.sabe_o_motivo(), saiu, "ja olhou a lista; saiu: %s" % saiu)
+		m._process(Microfone.TENTA_LOGO_S)
+		m._process(0.016)
+		c.igual([m.sabe_o_motivo(), m.motivo()], [true, Microfone.Motivo.OUTRO if saiu else Microfone.Motivo.ESTE_NAO_ABRIU], "depois da prova")
+		_abrir_e_ouvir(m)
+		c.igual([m.estado == Estado.OUVINDO, m._sumiu], [saiu, false], "o padrao assume, e o que saiu fica para tras")
+		_acabar(m)
+
+
 func _abrir_e_ouvir(m: Microfone) -> void:
 	m._process(Microfone.ESPERA_PARA_ABRIR_S + 0.01)
 	m._process(0.016)
@@ -568,6 +864,8 @@ func teste_o_processo_que_prova(c: Conferidor) -> void:
 		c.igual(p.conferir(Prova.NO_MAXIMO_MS + 1), Entrada.SAIU_SEM_SABER, "nunca passou: nao da o microfone como ruim")
 		p.free()
 	c.igual([_resposta(Entrada.SAIU_OCUPADO), _resposta(Entrada.SAIU_SEM_PERMISSAO)], [Entrada.Prova.OCUPADO, Entrada.Prova.SEM_PERMISSAO], "o motivo chega ao jogo")
+	c.igual([Entrada.Causa.NAO_SEI, Entrada.Causa.OCUPADO, Entrada.Causa.SEM_PERMISSAO].map(func(causa): return _resposta(Prova.saida_do_padrao(causa))),
+			[Entrada.Prova.PADRAO_NAO_ABRE, Entrada.Prova.PADRAO_OCUPADO, Entrada.Prova.PADRAO_SEM_PERMISSAO], "e o do padrao tambem")
 	c.igual([_resposta(Entrada.SAIU_ABRE), _resposta(Entrada.SAIU_NAO_ABRE), _resposta(Entrada.SAIU_PADRAO_NAO_ABRE), _resposta(Entrada.SAIU_SEM_SABER), _resposta(1)],
 			[Entrada.Prova.ABRE, Entrada.Prova.NAO_ABRE, Entrada.Prova.PADRAO_NAO_ABRE, Entrada.Prova.ABRE, Entrada.Prova.ABRE], "na duvida, o jogo tenta")
 
@@ -758,6 +1056,38 @@ func teste_gravacao_com_buraco_recomeca(c: Conferidor) -> void:
 	c.certo(m.pegar_som_guardado().is_empty(), "o que veio antes do buraco nao conta")
 	m.entrada.passar(0.6, _barulho(0.6))
 	c.certo(not m.pegar_som_guardado().is_empty(), "inteira, serve")
+	_acabar(m)
+
+
+## Mas a forca da musica sai dos pedacos, cada um na hora certa.
+func teste_gravacao_com_buraco_em_pedacos(c: Conferidor) -> void:
+	var m := _novo("pedacos")
+	m.ligar()
+	m.entrada.passar(0.5, _barulho(0.5))
+	m.guardar_som(5.0)
+	var comeco: float = m.entrada.agora_us() / 1e6
+	c.certo(m.pedacos_ate_agora().is_empty(), "ainda nada")
+	# Cada pedaco e um volume, para saber de quando e cada amostra.
+	for vez in 3:
+		var som := PackedFloat32Array()
+		som.resize(int(0.8 * m._taxa))
+		som.fill(0.1 * (vez + 1))
+		m.entrada.passar(0.8, som)
+		m.entrada.passar(0.4)
+	var pedacos: Array = m.pedacos_ate_agora().pedacos
+	var ouviu := 0.0
+	var antes := 0.0
+	for p: Dictionary in pedacos:
+		c.certo(p.hora >= antes - 0.03, "em ordem")
+		antes = p.hora + p.amostras.size() / m._taxa
+		ouviu += p.amostras.size() / m._taxa
+		for i in range(0, p.amostras.size(), 500):
+			var hora: float = p.hora + i / m._taxa - comeco
+			var vez := roundi(p.amostras[i] / 0.1) - 1
+			c.certo(hora > vez * 1.2 - 0.06 and hora < vez * 1.2 + 0.86, "o som %d em %.2f s" % [vez + 1, hora])
+	c.perto(ouviu, 2.4, 0.05, "nada do que chegou se perde")
+	m.guardar_som(0.0)
+	c.certo(m.pedacos_ate_agora().is_empty(), "solta tudo")
 	_acabar(m)
 
 

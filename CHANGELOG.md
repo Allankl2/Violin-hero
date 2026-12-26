@@ -16,6 +16,7 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Microfone: percebe o arco novo na mesma nota sem confundir com as batidas da música.
 - Tocar: nota repetida mais fraca vale como tocada, a corda que só ressoa conta menos vezes, e o rastro da nota sai do rolo como no desenho.
 - Tocar: uma nota desafinada não estraga a seguinte, e nota repetida que ninguém tocou é erro.
+- Tocar: arcada curta na nota repetida, depois de uma pausa, não é mais dada como erro.
 - Tocar: o erro muda a cara de quem está no trono na hora, e a nota surge no rolo como no desenho.
 - A última chance da plateia deixa a barra onde está, em vez de subir para 10.
 - Opções: número ou nome na nota, três níveis de susto, e o microfone. Medir o atraso aparece, e abre quando a tela dele existir.
@@ -54,7 +55,9 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Nos trechos rápidos, quem começa até 0,15 s tarde ainda acerta. A nota certa pega fogo e vira o visto.
 - Em tela mais larga que 16:9 o cenário passa para os lados, sem faixas pretas.
 - O violinista do menu e do fim do afinador toca com o corpo todo, no movimento escolhido em 24/12/2026.
+- Afinador: a cravelha que escorrega no meio, com toques curtos, não vira mais "Parou" quando a corda volta a subir. E com a escolhida muito frouxa, se o som pula para logo acima da de baixo, a tela pede para conferir antes de mandar apertar.
 - Afinador: volta a sombra no chão atrás do violinista. Em janela muito larga, os lados escurecem aos poucos onde o cenário acaba.
+- O jogo ocupa um terço menos de memória, sem mudar nada na tela.
 - O microfone que demora a abrir não esconde mais o aviso: ele aparece antes da primeira tentativa.
 - Permissão tirada no meio da música: as notas do tempo em que só chegou silêncio voltam, em vez de contar como erro.
 - O segundo Enter de um duplo não abre mais o Windows em "Qual microfone?", nem no aviso da música depois de a tela travar.
@@ -63,3 +66,23 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Um arquivo de opções estragado não dá mais erro ao abrir o jogo.
 - Só o microfone escolhido não abre: o aviso deixa escolher outro ali mesmo, por cima da música parada, e ela volta da mesma nota. Em "Qual microfone?", o painel diz se ele está ocupado ou não abriu, e a lista segue valendo.
 - O microfone escolhido que para no meio da música e segue na lista não prende mais o jogo.
+- Antes da primeira música, uma tela pergunta se a nota mostra o número do dedo ou o nome, e quanto susto. Aparece uma vez só, e dá para trocar em Opções.
+- Toda música conta 1, 2, 3, 4 antes da primeira nota, uma batida cada, com "Prepare o arco" na faixa de baixo.
+- Antes da primeira música, o jogo mede sozinho o atraso do som: seis bipes baixinhos, pelo fone encostado no microfone ou pela caixa de som. Depois, a corda Lá começa a música. Só na primeira vez, e de novo em Opções, "Medir o atraso".
+- Na primeira vez, quatro notas na corda Lá aquecem antes da música, sem contar pontos, e a bandeira "valendo" mostra onde ela começa.
+- A música que entra alta no microfone para tudo e pede o fone, ou a caixa mais baixa. Quatro notas sem ouvir o violino também param, e nada conta como erro. Nos dois casos ela volta sozinha. Uma corda já soando na introdução não passa por música.
+- Quando tiram a permissão do microfone no meio da música, a derrota espera o jogo saber disso, e a música volta de onde o som sumiu, mesmo com Esc nesse meio-tempo.
+- A força do violino guardada no fim da música vale também para quem toca com arcadas curtas: "Baixe a caixa" não aparece mais à toa na música seguinte.
+- A medida do atraso aceita fone Bluetooth cujo atraso anda um pouco durante os bipes, e os bipes ficaram um pouco mais altos, para uma conversa por perto não atrapalhar.
+- Sem a permissão do microfone, antes ou no meio dos bipes, a medida do atraso para e mostra "Abrir a permissão", em vez de mandar aumentar o volume.
+- Avisos: com um aviso aberto, o mouse, as setas e o Tab não mexem mais nos botões da tela de trás. No preparo do som, um clique no aviso podia trocar o fone pela caixa sem a pessoa ver.
+- Nota repetida com arcada curta, logo depois de uma nota inteira, não sai mais "Errou". E um microfone que falha por um instante não conta como arcada.
+- O aviso de música alta também percebe uma caixinha de celular, quase sem graves. Com ele na tela, segurar uma nota forte por uns 2 s basta para o jogo aprender a força do violino, e notas curtas repetidas não contam.
+- Um microfone que falha por um instante bem na troca de arco não faz mais a segunda de duas notas iguais sair "Errou". E, com outra música alta na sala, o aviso de música alta sai da tela mais cedo.
+- O aviso de microfone que parou espera até 1,5 s para já aparecer com o motivo certo, em vez de trocar de texto na frente da pessoa.
+- No Windows, o microfone escolhido que para de abrir no menu não prende mais o jogo: escolher outro na lista funciona. Para isso, o microfone fica aberto de uma tela para a outra até o jogo fechar.
+- No Windows, se outro programa pega o microfone no menu e ele só manda silêncio, a música diz o motivo logo, em vez de contar a primeira nota como erro.
+- O microfone que para por mais ou menos meio segundo em cima de uma nota não faz mais ela sair "Errou" nem "Soltou cedo", se a pessoa ainda está tocando quando ele volta. A corda que só ressoa, a nota trocada e quem entra tarde continuam não valendo.
+- O aviso de música alta não some mais sozinho quando o som chega uns milésimos fora da hora medida, nem deixa de aparecer quando o microfone falha por um instante na introdução. Também não some logo com alguém falando alto perto do microfone. Uma nota de 2 s com ele na tela quase sempre ensina a força do violino, e umas notas bem fortes no meio de outras fracas não calam mais o aviso na música seguinte.
+- No preparo do som, o aviso do microfone também espera até 1,5 s para já aparecer com o motivo certo, em vez de trocar de texto na frente da pessoa.
+- No Windows, se o microfone escolhido está no mudo e o microfone padrão não abre, o jogo diz o motivo sem fechar o escolhido: tirar do mudo volta na hora, sem reiniciar. Se o motivo é a permissão, escolher outro na lista também funciona.

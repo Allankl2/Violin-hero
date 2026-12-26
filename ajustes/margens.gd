@@ -106,11 +106,41 @@ const RESTO_OLHA_MINIMO_S := 0.15
 ## toque, foi a corda ressoando que pareceu um toque.
 const TOQUE_SOBE_DB := 3.0
 const TOQUE_CAI_DB_POR_S := 25.0
+## O volume que sobe isto num instante e arcada nova, mesmo que o som logo caia: a corda
+## que so ressoa oscila menos, ate uns 8 dB.
+const ARCADA_SOBE_DB := 10.0
+const ARCADA_SOBE_S := 0.15
+## Depois de uma troca de arco a ate PERTO_S da linha, o volume que fica SEGURA_S sem cair CAI_DB
+## tambem e arcada nova. A corda que so ressoa cai mais que isso nesse tempo.
+const ARCADA_SEGURA_S := 0.1
+const ARCADA_CAI_DB := 3.0
+const ARCADA_PERTO_S := 0.05
+## Som abaixo disto e o microfone mandando zero, e nao uma sala quieta. Ate BORDA_S do corte, o
+## volume ainda e meio som, meio zero. Corte mais curto que ENGASGO_S pode ser so o microfone.
+const SILENCIO_TOTAL_DB := -95.0
+const CORTE_BORDA_S := 0.03
+const ENGASGO_S := 0.25
+## O engasgo em cima da linha esconde a troca de arco. O volume que segue parado logo depois dele, sem
+## cair CAI_DB em SEGURA_S, e do arco: a corda que so ressoa cai mais.
+const ENGASGO_SEGURA_S := 0.06
+const ENGASGO_CAI_DB := 1.0
+## Mais tempo que isto sem som nenhum, no meio do violino, e o microfone parado: a pessoa pode estar
+## tocando. A nota espera ate o maximo, e quem ja soava na volta aparece ate VOLTA_S depois dela.
+const PARADO_S := 0.1
+const PARADO_NO_MAXIMO_S := 1.0
+const PARADO_VOLTA_S := 0.08
+## O microfone que corta o ruido tambem manda zero, mas so depois de o som cair mais que isto.
+const PARADO_CAI_DB := 6.0
+## Quanto o som do violino cai no maximo sozinho, em dB por segundo.
+const VIVO_CAI_DB_POR_S := 150.0
 ## Tempo sem ouvir a nota que conta como soltar. A troca do arco e mais curta, mas a
 ## musica tambem esconde a nota por instantes.
 const NOTA_SOLTA_S := 0.3
 ## Parte da nota que a pessoa precisa segurar, ate a trava. Baixa, pelo mesmo motivo.
 const NOTA_SEGURA_PARTE := 0.6
+## A musica que volta pelo microfone pode ter ate esta parte da forca do violino. Acima, o jogo
+## pede o fone, ou a caixa mais baixa. Veio de som gerado no computador.
+const MUSICA_NO_MICROFONE_ATE := 0.25
 ## Volume da musica enquanto a pessoa toca. Alta, ela entra no microfone.
 const MUSICA_DB := -12.0
 ## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.
