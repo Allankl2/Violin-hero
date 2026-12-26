@@ -30,6 +30,9 @@ const SOLTA_NO_MAXIMO_MS := 300
 
 var canais := Canais.new()
 
+## Falso nos testes: la a pagina do Windows nao abre na tela de quem roda.
+static var abre_paginas := true
+
 var _erro := ""
 var _prova := -1
 var _prova_desde := 0
@@ -37,6 +40,10 @@ var _prova_desde := 0
 
 func listar() -> PackedStringArray:
 	return AudioServer.get_input_device_list()
+
+
+func abrir_pagina(endereco: String) -> Error:
+	return OS.shell_open(endereco) if abre_paginas and OS.get_name() == "Windows" else ERR_UNAVAILABLE
 
 
 func escolhido() -> String:

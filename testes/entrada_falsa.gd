@@ -15,6 +15,8 @@ var prova := false
 var provados := PackedStringArray()
 var por_que := Causa.NAO_SEI
 var deixa_ligar := true
+var pagina_abre := false
+var paginas := PackedStringArray()
 var ligado := false
 var vezes_que_ligou := 0
 var taxa_de_agora := 44100.0
@@ -82,6 +84,11 @@ func soltar() -> void:
 
 func causa() -> Causa:
 	return por_que
+
+
+func abrir_pagina(endereco: String) -> Error:
+	paginas.append(endereco)
+	return OK if pagina_abre else ERR_UNAVAILABLE
 
 
 func desligar() -> void:
