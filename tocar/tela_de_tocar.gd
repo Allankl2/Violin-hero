@@ -101,6 +101,14 @@ const ANTES_DA_CONTAGEM_S := 0.1
 const OUVIU_BASTANTE_S := 2.0
 ## A forca guardada e o volume que esta parte do som nao passa.
 const FORCA_DO_VIOLINO := 0.8
+## Quem toca umas notas bem fortes e o resto bem fraco guardava so a forca das fortes, e a musica tapava
+## as fracas sem aviso. Esta parte das notas e mais fraca que a nota fraca; a forca guardada passa dela no
+## maximo isto. Uma diferenca comum entre as notas fica abaixo.
+const NOTAS_MAIS_FRACAS := 0.3
+const FORTE_ACIMA_DA_FRACA_DB := 6.0
+## Com menos leituras que isto a nota mal soou, e com menos notas nao da para saber qual e a fraca.
+const LEITURAS_DA_NOTA := 6
+const NOTAS_PARA_COMPARAR := 5
 ## Uma nota firme por este tempo, com o aviso na tela, e o violino. Fala muda de nota antes.
 const NOTA_FIRME_S := 1.0
 ## O violino soa mais alto que a musica no microfone, contando o quanto ela sobe e desce.
@@ -184,7 +192,8 @@ var _musica_db := Vazamento.CALADO_DB
 var _ouviu_o_violino := false
 var _nao_ouviu_nada := false
 var _tocando_ha := 0.0
-var _volumes_do_violino := PackedFloat32Array()
+## De cada nota da musica, os volumes ouvidos enquanto ela soava certa.
+var _volumes_do_violino := {}
 ## A musica que a introducao mediu, e a nota que soa com o aviso na tela.
 var _mediu_db := Vazamento.CALADO_DB
 var _nota_firme := -1
@@ -491,7 +500,7 @@ func _parar_sem_ouvir() -> void:
 
 func _seguir_o_aviso(delta: float) -> void:
 	if _aviso_de_som.qual != AvisoDeSom.Qual.NAO_OUVI:
-		_vazamento.esperar(delta, _agora(), _atraso(), _nota_firme >= 0)
+		_vazamento.esperar(delta, _agora(), _atraso(), _volumes_da_firme.size() * Microfone.ENTRE_LEITURAS_S if _nota_firme >= 0 else -1.0)
 		return
 	_aviso_de_som.ouvindo(microfone.nivel(), delta)
 	var tocou: bool = microfone.estado == Microfone.Estado.OUVINDO and microfone.leitura.nota >= 0 and microfone.leitura.tocando
@@ -503,11 +512,26 @@ func _seguir_o_aviso(delta: float) -> void:
 
 
 func _guardar_a_forca_do_violino() -> void:
-	if _volumes_do_violino.size() * Microfone.ENTRE_LEITURAS_S < OUVIU_BASTANTE_S:
+	var todos := PackedFloat32Array()
+	var das_notas := PackedFloat32Array()
+	for volumes: PackedFloat32Array in _volumes_do_violino.values():
+		todos.append_array(volumes)
+		if volumes.size() >= LEITURAS_DA_NOTA:
+			das_notas.append(_ate_esta_parte(volumes, FORCA_DO_VIOLINO))
+	if todos.size() * Microfone.ENTRE_LEITURAS_S < OUVIU_BASTANTE_S:
 		return
 	# Com arcadas curtas, a maior parte e a corda ressoando, mais fraca que o arco: vale quase o topo.
-	_volumes_do_violino.sort()
-	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), _volumes_do_violino[int(_volumes_do_violino.size() * FORCA_DO_VIOLINO)])
+	var forca := _ate_esta_parte(todos, FORCA_DO_VIOLINO)
+	if das_notas.size() >= NOTAS_PARA_COMPARAR:
+		forca = minf(forca, _ate_esta_parte(das_notas, NOTAS_MAIS_FRACAS) + FORTE_ACIMA_DA_FRACA_DB)
+	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), forca)
+
+
+## O volume que esta parte deles nao passa.
+static func _ate_esta_parte(volumes: PackedFloat32Array, parte: float) -> float:
+	var em_ordem := volumes.duplicate()
+	em_ordem.sort()
+	return em_ordem[int(em_ordem.size() * parte)]
 
 
 ## O motivo pode mudar no meio da espera. Abrindo de novo, ainda vale o de antes.
@@ -742,7 +766,7 @@ func _leu(leitura: Dictionary) -> void:
 		if leitura.tocando and leitura.nota >= 0 and leitura.volume_db > _musica_db + ACIMA_DA_MUSICA_DB:
 			_ouviu_o_violino = true
 			if not juiz.acabou() and juiz.estados[juiz.atual] == Estado.TOCANDO:
-				_volumes_do_violino.append(leitura.volume_db)
+				_volumes_do_violino.get_or_add(juiz.atual, PackedFloat32Array()).append(leitura.volume_db)
 
 
 ## O som parou de chegar agora ha pouco. O microfone pode ter caido, e o jogo ja vai saber.
