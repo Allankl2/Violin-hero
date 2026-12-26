@@ -5,7 +5,7 @@
 #
 # --leia-me: o texto para quem vai testar esta versao. Entra no zip como LEIA-ME.txt.
 # --verificador: a pasta com a fonte do verificador de microfone, que nao fica no repositorio. Tem de
-#   ter teste_do_microfone/, gancho.diff e "Testar microfone.bat". O verificador vai dentro do exe, e o
+#   ter teste_do_microfone/ inteira, gancho.diff e "Testar microfone.bat". O verificador vai dentro do exe, e o
 #   .bat ao lado. Sem ela, o zip sai sem os dois.
 #
 # Precisa do Godot 4.7.2 e dos modelos de exportacao da mesma versao. Sem pasta, sai em builds/, que
@@ -27,7 +27,7 @@ while [[ "${1:-}" == --* ]]; do
 	case "$1" in
 		--leia-me) [[ -f "$2" && -s "$2" ]] || parar "nao achei o arquivo $2"; LEIA_ME="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" ;;
 		--verificador)
-			for peca in teste_do_microfone/teste_do_microfone.gd gancho.diff "$O_BAT"; do [[ -f "$2/$peca" && -s "$2/$peca" ]] || parar "falta \"$peca\" em $2"; done
+			for peca in teste_do_microfone/{teste_do_microfone.gd,medidor.gd,entrada_que_conta.gd,aparelhos.txt} gancho.diff "$O_BAT"; do [[ -f "$2/$peca" && -s "$2/$peca" ]] || parar "falta \"$peca\" em $2"; done
 			VERIFICADOR="$(cd "$2" && pwd)" ;;
 		*) parar "nao conheco $1" ;;
 	esac
@@ -77,6 +77,7 @@ echo "1. Preparando as imagens e os sons"
 echo "2. Rodando os testes"
 TESTES="$("$GODOT" --headless --path "$PROJETO" --script res://testes/rodar_testes.gd 2>&1)" || { grep -A 5 "^FALHA" <<< "$TESTES" || tail -n 20 <<< "$TESTES"; parar "teste com problema"; }
 grep " testes, " <<< "$TESTES"
+grep -A 1 "^PULOU" <<< "$TESTES" || true
 
 echo "3. Gerando o exe"
 mkdir "$SAIDA/$NOME"
