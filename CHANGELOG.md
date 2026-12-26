@@ -75,3 +75,5 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - A medida do atraso aceita fone Bluetooth cujo atraso anda um pouco durante os bipes, e os bipes ficaram um pouco mais altos, para uma conversa por perto não atrapalhar.
 - Sem a permissão do microfone, antes ou no meio dos bipes, a medida do atraso para e mostra "Abrir a permissão", em vez de mandar aumentar o volume.
 - Avisos: com um aviso aberto, o mouse, as setas e o Tab não mexem mais nos botões da tela de trás. No preparo do som, um clique no aviso podia trocar o fone pela caixa sem a pessoa ver.
+- Nota repetida com arcada curta, logo depois de uma nota inteira, não sai mais "Errou". E um microfone que falha por um instante não conta como arcada.
+- O aviso de música alta também percebe uma caixinha de celular, quase sem graves. Com ele na tela, segurar uma nota forte por uns 2 s basta para o jogo aprender a força do violino, e notas curtas repetidas não contam.

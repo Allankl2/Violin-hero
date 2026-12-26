@@ -80,6 +80,31 @@ func teste_corda_parada_na_introducao(c: Conferidor) -> void:
 				c.certo(r.no_maximo_db > volta_db - 1.5, "pode estar ate " + o_que)
 
 
+## A caixinha de celular quase nao toca graves: a musica volta em menos da metade das frequencias.
+func teste_caixinha_sem_graves(c: Conferidor) -> void:
+	for nome in ["estrelinha", "frere_jacques", "ode_a_alegria"]:
+		var m: Musica = Musica.abrir("res://musicas/" + nome)
+		var b: float = m.batida_s()
+		var musica := Vazamento.da_musica(m.som, Vector2(m.comeco_s - 8.0 * b, m.comeco_s - 4.0 * b))
+		var volta := musica.duplicate()
+		var anda := 1.0 / (1.0 + TAU * 800.0 / Vazamento.TAXA)
+		for vez in 4:
+			var antes := 0.0
+			var saiu := 0.0
+			for i in volta.size():
+				saiu = anda * (saiu + volta[i] - antes)
+				antes = volta[i]
+				volta[i] = saiu
+		var ganho := db_to_linear(-26.0 - Vazamento.forca_db(volta))
+		for i in volta.size():
+			volta[i] *= ganho
+		var limite := -20.0 + linear_to_db(0.25)
+		c.certo(Vazamento.comparar(volta, musica).musica_db > limite, "%s, 6 dB abaixo do violino: %s" % [nome, Vazamento.comparar(volta, musica)])
+		for i in volta.size():
+			volta[i] *= db_to_linear(-10.0)
+		c.certo(Vazamento.comparar(volta, musica).musica_db < limite, "%s, 16 dB abaixo do violino" % nome)
+
+
 ## O microfone manda 44100 ou 48000 amostras por segundo, e o jogo compara as duas contas.
 func teste_reduz_sem_perder_a_hora(c: Conferidor) -> void:
 	for taxa in [44100.0, 48000.0]:
@@ -204,6 +229,7 @@ func na_arvore_nota_firme_corrige_a_forca(c: Conferidor, raiz: Window) -> void:
 		["nota mais fraca que a guardada", [69], -55.0, -58.0, true, -51.0],
 		["com a batida tocando", [69], -25.0, -58.0, false, -51.0],
 		["musica alta de verdade", [69], -25.0, -31.0, true, -25.0],
+		["a mesma nota, curta, muitas vezes", [69, 69, 69, -1], -25.0, -58.0, true, -51.0],
 	]:
 		Tela._avisos_de_vazar = 0
 		var tela := _abrir(raiz)
@@ -223,6 +249,22 @@ func na_arvore_nota_firme_corrige_a_forca(c: Conferidor, raiz: Window) -> void:
 		c.igual(tela._aviso_de_som.visible, caso[0] != "violino firme", caso[0] + ": segue no aviso")
 		_fechar(tela)
 	Tela._avisos_de_vazar = 0
+
+
+## Quem segura uma nota com o aviso na tela e ouvido logo, sem a batida em cima. Mas so um pouco: um
+## som que nao para nao pode calar a batida.
+func na_arvore_a_batida_espera_a_nota(c: Conferidor, raiz: Window) -> void:
+	for com_nota in [false, true]:
+		var tela := _abrir(raiz)
+		var v: Vazamento = tela._vazamento
+		v.esperar_baixar(tela._introducao(), Vector2(1.0, 1.3), 0.0)
+		v.esperar(Vazamento.BATIDA_A_CADA_S - 0.1, 0.0, 0.0, com_nota)
+		c.certo(not v._tocador.playing, "antes da hora")
+		v.esperar(0.2, 0.0, 0.0, com_nota)
+		c.igual(v._tocador.playing, not com_nota, "na hora, com nota: %s" % com_nota)
+		v.esperar(Vazamento.ESPERA_A_NOTA_S, 0.0, 0.0, com_nota)
+		c.certo(v._tocador.playing, "um pouco depois, com nota: %s" % com_nota)
+		_fechar(tela)
 
 
 ## Pausar na introducao nao joga fora o que ja se ouviu da musica.
