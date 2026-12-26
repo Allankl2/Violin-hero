@@ -144,7 +144,7 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			_esperar(aviso, 0.2)
 			apertar.call()
 			c.igual(pediu, [motivo], "abre a pagina")
-			# Aqui nao e Windows: a pagina nao abre.
+			# Nos testes, a pagina nao abre.
 			tela._process(0.016)
 			c.igual([aviso._abrir.visible, aviso._menu.position.x], [false, aviso.MENU_DO_MOTIVO.position.x], "o botao sai e o Menu volta ao meio")
 			apertar.call()

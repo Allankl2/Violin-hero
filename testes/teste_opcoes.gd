@@ -394,6 +394,7 @@ func na_arvore_enter_duplo_ao_abrir(c: Conferidor, raiz: Window) -> void:
 func na_arvore_botao_que_abre_o_windows(c: Conferidor, raiz: Window) -> void:
 	var m := _microfone([REALTEK])
 	var tela := _abrir_microfone(raiz, m)
+	tela.abre_o_windows = false
 	m.estado = Estado.DESCONECTADO
 	tela._process(0.1)
 	c.certo(tela._painel == Painel.SEM_SOM and not tela._area_do_botao.visible, "fora do Windows nao tem botao, e os passos ficam")
@@ -407,6 +408,10 @@ func na_arvore_botao_que_abre_o_windows(c: Conferidor, raiz: Window) -> void:
 	c.certo(not tela._no_botao, "e volta para a lista")
 	Teclado.tecla(raiz, KEY_RIGHT)
 	tela._process(0.3)
+	m.entrada.pagina_abre = true
+	Teclado.tecla(raiz, KEY_ENTER)
+	c.igual([m.entrada.paginas, tela.abre_o_windows, tela._no_botao], [PackedStringArray(["ms-settings:sound"]), true, true], "abriu: o botao fica")
+	m.entrada.pagina_abre = false
 	Teclado.tecla(raiz, KEY_ENTER)
 	c.certo(not tela.abre_o_windows and not tela._area_do_botao.visible and not tela._no_botao, "nao abriu: o botao sai")
 	c.igual(m.escolhido(), Microfone.PADRAO, "Enter no botao nao escolhe o microfone")
