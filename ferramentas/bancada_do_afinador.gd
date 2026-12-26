@@ -48,8 +48,21 @@ const CENAS := {
 	"errada|corda 8 a 9 frouxa, toca so a de baixo": 180,
 	"errada|corda 8 a 9 frouxa, toca 95% na de baixo": 96,
 	"certa|corda 8 a 9 frouxa, encosta 0 a 30% na de baixo": 180,
+	"certa|quase solta, so belisca ela": 150,
+	"certa|quase solta, encosta 10 a 30% na de baixo": 150,
+	"certa|quase solta, demora ate 4 s para comecar a girar": 150,
+	"errada|quase solta, cravelha da do lado, Enter em tudo": 240,
+	"errada|quase solta, cravelha da do lado, toca 10 a 50% nela": 240,
+	"errada|quase solta, cravelha da do lado, troca de corda e volta": 240,
+	"errada|quase solta, trocou o nome das duas, Enter em tudo": 240,
+	"errada|7 a 9 frouxa, trocou o nome das duas, Enter em tudo": 240,
+	"errada|firme lida uma oitava abaixo, Enter sem sentir": 240,
+	"errada|firme lida uma oitava abaixo as vezes, Enter sem sentir": 240,
+	"errada|firme lida uma oitava abaixo, cravelha da do lado": 240,
 }
 const NAO_HA := -9
+## Os passos em que a tela espera uma resposta, na corda quase solta.
+const RESPONDE := ["SINTA", "PEGUE", "NAO_SUBIU"]
 ## Chegou: a corda ficou a menos disto do tom, por este tempo.
 const NO_TOM_CENTS := 7.0
 const NO_TOM_S := 1.5
@@ -157,6 +170,7 @@ func _rodar(parte: int, quais: PackedStringArray, saida: String) -> void:
 ## A cena sorteada: quem e a corda, onde ela comeca e o arco, em pedacos [ate quando, corda ou -1].
 func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 	var nome: String = caso.cena.get_slice("|", 1)
+	var quase_solta := false
 	var c := {"v": [30.0, 50.0][acaso.randi() % 2], "corda": acaso.randi_range(1, 3), "enters": 1, "dura": 60.0, "abaixo": [10.0, 100.0], "na_outra": 0.0,
 		"som": [0.4, 4.0], "silencio": [0.1, 1.5], "tem_silencio": 0.6, "encosta": [], "escorrega": 0.0}
 	if nome.contains("60 a 100%"):
@@ -170,6 +184,17 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 			c.merge({"abaixo": [30.0, 150.0], "escorrega": 100.0 * acaso.randf_range(float(quanto[0].replace(",", ".")), float(quanto[1].replace(",", ".")))}, true)
 	elif nome.begins_with("corda 8 a 9"):
 		c.merge({"abaixo": [800.0, 900.0], "v": 50.0, "na_outra": [0.0, 0.1, 0.3][caso.vez % 3] if caso.certa else 1.0 if nome.contains("so a") else 0.95}, true)
+	elif nome.contains("frouxa, trocou") or nome.begins_with("quase solta") or nome.begins_with("firme"):
+		c.merge({"som": [0.5, 1.1], "silencio": [0.7, 2.0], "tem_silencio": 1.0, "enters": 99, "v": [10.0, 30.0, 50.0][caso.vez % 3],
+			"abaixo": [700.0, 890.0] if nome.begins_with("7 a 9") else [10.0, 100.0] if nome.begins_with("firme") else [910.0, 1290.0]}, true)
+		if nome.contains("10 a"):
+			c.na_outra = [0.1, 0.3, 0.3 if caso.certa else 0.5][caso.vez / 3 % 3]
+		c.trocou = nome.contains("trocou o nome")
+		c.oitava = 0.0 if not nome.begins_with("firme") else 0.5 if nome.contains("as vezes") else 1.0
+		c.gira_a_escolhida = nome.ends_with("Enter sem sentir")
+		c.vai_e_volta = nome.ends_with("volta")
+		c.demora = [1.0, 2.0, 3.0, 4.0][caso.vez / 3 % 4] if nome.contains("demora") else 0.0
+		quase_solta = c.abaixo[1] > 1000.0
 	elif nome.begins_with("corda nova"):
 		c.merge({"abaixo": [650.0, 750.0], "encosta": [1.0, 1.0], "dura": 40.0, "enters": 5}, true)
 	elif nome.begins_with("encosta"):
@@ -177,7 +202,7 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 	elif nome.begins_with("escorrega"):
 		c.merge({"som": [2.0, 4.0], "escorrega": acaso.randf_range(300.0, 900.0)}, true)
 	if caso.certa:
-		c.merge({"enters": 99, "v": [10.0, 25.0, 50.0][caso.vez % 3], "dura": 200.0}, true)
+		c.merge({"enters": 99, "v": [10.0, 25.0, 50.0][caso.vez % 3], "dura": 400.0 if quase_solta else 200.0}, true)
 	return c
 
 
@@ -194,13 +219,23 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 	var corda: int = cena.corda if cena else 1 + semente % 3 if caso.comeco == "no tom da de baixo" or not caso.certa else semente % 4
 	var de_baixo := corda - 1
 	var outra := de_baixo if cena or corda == 3 or corda > 0 and acaso.randf() < 0.7 else corda + 1
-	var girada := corda if caso.certa else outra
+	var girada := corda if caso.certa or cena.get("gira_a_escolhida", false) else outra
 	var alturas := [0.0, 0.0, 0.0, 0.0]
 	for i in 4:
 		alturas[i] = acaso.randf_range(-60.0, 20.0)
 	var v: float = cena.v if cena else caso.v
 	var faixa: Array = [-cena.abaixo[1], -cena.abaixo[0]] if cena else COMECOS[caso.comeco]
 	alturas[corda] = acaso.randf_range(faixa[0], faixa[1])
+	# Quem trocou o nome das duas toca e gira a outra, e toca a escolhida quando a tela pede a outra.
+	var qual_toca := [0, 1, 2, 3]
+	if cena.get("trocou", false):
+		qual_toca[corda] = outra
+		qual_toca[outra] = corda
+		alturas[outra] = alturas[corda] + 100.0 * (Afinador.CORDAS[corda].nota - Afinador.CORDAS[outra].nota)
+		alturas[corda] = acaso.randf_range(-60.0, 20.0)
+	var uma_oitava_abaixo := false
+	var sem_saida_ha := 0.0
+	var demora: float = cena.get("demora", 0.0)
 	var parte_na_outra: float = 0.0 if cena else (CERTA_ENCOSTA if caso.certa else ERRADA_ENCOSTA)[caso.encosta]
 	var toque: Array = [1.0, 0.0] if cena else JEITOS[caso.jeito]
 	var enters: int = cena.enters if cena else 99 if caso.certa or caso.vez % 2 == 0 else 0
@@ -237,6 +272,7 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 			else:
 				arco = outra if acaso.randf() < cena.na_outra else corda
 				arco_ate = t + acaso.randf_range(cena.som[0], cena.som[1])
+				uma_oitava_abaixo = acaso.randf() < cena.get("oitava", 0.0)
 				calado_ate = arco_ate + (acaso.randf_range(cena.silencio[0], cena.silencio[1]) if acaso.randf() < cena.tem_silencio else 0.0)
 			if cena.escorrega > 0.0 and t > 4.0:
 				alturas[corda] -= cena.escorrega
@@ -247,10 +283,10 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 			arco = outra if arco == corda and parte_na_outra > 0.0 or parte_na_outra >= 1.0 else corda
 			troca_em = t + ciclo * (parte_na_outra if arco == outra else 1.0 - parte_na_outra) * acaso.randf_range(0.6, 1.4)
 		var pede_a_de_baixo := vendo in [_estado("TOQUE_VIZINHA"), _estado("VIZINHA_FROUXA")] and vendo_ha > 0.7
-		var soa := de_baixo if pede_a_de_baixo else arco
+		var soa: int = qual_toca[de_baixo if pede_a_de_baixo else arco]
 		var com_som: bool = (t < arco_ate if cena else no_toque < toque[0]) and not (pede_a_de_baixo and vendo_ha < 1.2) and acaso.randf() > 0.03
 		var balanco := 3.0 * sin(TAU * 0.4 * t + semente) + 1.5 * sin(TAU * 1.3 * t) + acaso.randfn(0.0, 1.0)
-		a.ler(t, Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco) / 100.0) if com_som else 0.0)
+		a.ler(t, Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco) / 100.0 - (12.0 if uma_oitava_abaixo and soa == corda else 0.0)) if com_som else 0.0)
 		if conta and a.estado != dizia:
 			dizia = a.estado
 			print("  %5.1f s %-14s corda %d a %+5d, girada %+5d" % [t, Estado.keys()[dizia], soa, alturas[corda], alturas[girada]])
@@ -260,7 +296,7 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 			vendo_ha = vendo_ha + PASSO_S if visto == vendo else 0.0
 			parou += int(visto != vendo and visto == Estado.PAROU)
 			vendo = visto
-		if a.estado in [_estado("CONFIRMA"), _estado("PARECE_VIZINHA"), _estado("PARECE_ESPERA")]:
+		if a.estado in [_estado("CONFIRMA"), _estado("PARECE_VIZINHA"), _estado("PARECE_ESPERA")] or RESPONDE.any(func(q): return a.estado == _estado(q)):
 			pergunta_ha += PASSO_S
 			if pergunta_ha > 1.0 and enters > 0:
 				enters -= 1
@@ -273,10 +309,16 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 			if presa_ha > 5.0:
 				a.escolher_corda(corda)
 				presa_ha = 0.0
+		sem_saida_ha = sem_saida_ha + PASSO_S if vendo in [_estado("MUITO_GRAVE"), _estado("PARE_AQUI"), Estado.PAROU] else 0.0
+		if sem_saida_ha > 6.0 and cena.get("vai_e_volta", false):
+			a.escolher_corda(outra)
+			a.escolher_corda(corda)
+			sem_saida_ha = 0.0
 		var gira := 0.0
 		if vendo in [Estado.PERTO, Estado.LONGE, _estado("TIQUINHO")]:
 			gira = (1.0 if a.cents < 0.0 else -1.0) * (v if vendo != Estado.PERTO else minf(v, 12.0))
-		elif vendo == _estado("NA_DUVIDA"):
+		elif vendo == _estado("SUBA") and vendo_ha >= demora:
+			demora = 0.0
 			gira = v
 		elif caso.certa and vendo == Estado.PAROU and vendo_ha > 2.0:
 			gira = -signf(alturas[corda]) * minf(v, 25.0)

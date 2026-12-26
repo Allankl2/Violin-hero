@@ -34,6 +34,9 @@ const POR_MOTIVO := {
 	Microfone.Motivo.ESTE_NAO_ABRIU: "O microfone não abriu",
 }
 
+## Nos passos da corda quase solta, para um toque so nao pular dois.
+const PASSO_NOVO_S := 1.0
+
 ## Se vier de fora, ja esta ligado. Senao a tela liga um.
 var microfone: Microfone
 var regras := Afinador.new()
@@ -113,6 +116,9 @@ func _mostrar(delta: float) -> void:
 ## Clicar na corda ja escolhida so recomeca se a tela nao tem outra saida. Fora disso, um clique a
 ## toa apagaria a prova e o tempo.
 func _escolher(corda: int) -> void:
+	if corda == regras.corda and regras.estado == Estado.NAO_SUBIU:
+		_responder()
+		return
 	if corda == regras.corda and not (regras.presa_na_de_baixo() and _aviso_ja_apareceu()):
 		return
 	regras.escolher_corda(corda)
@@ -132,7 +138,7 @@ func _contar_o_aviso(delta: float) -> void:
 
 ## Um clique que sobrou de antes do aviso nao e resposta a ele.
 func _aviso_ja_apareceu() -> bool:
-	return regras.estado == _aviso and _aviso_ha >= TravaDeClique.S
+	return regras.estado == _aviso and _aviso_ha >= (PASSO_NOVO_S if _aviso in Afinador.NA_FAIXA else TravaDeClique.S)
 
 
 ## Enter, ou o clique na faixa que pede Enter. Um que sobrou de antes de o aviso aparecer nao

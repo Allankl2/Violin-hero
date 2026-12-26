@@ -4,6 +4,7 @@ extends RefCounted
 const Conferidor := preload("res://testes/conferidor.gd")
 const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
+const Margens := preload("res://ajustes/margens.gd")
 const Tela := preload("res://afinador/tela_do_afinador.gd")
 const Afinar := preload("res://afinador/afinar.gd")
 const Trava := preload("res://desenho/trava_de_clique.gd")
@@ -93,7 +94,7 @@ func na_arvore_avisos_sem_seta(c: Conferidor, raiz: Window) -> void:
 	var t := tela._afinar
 	for caso in [
 		[294.0, "Parece a Ré", "294", "toque a Lá"], [660.0, "Parece a Mi", "660", "toque a Lá"],
-		[220.0, "Duas cordas", "220", ""], [196.0, "Parece a Sol", "196", "toque a Lá"],
+		[196.0, "Parece a Sol", "196", "toque a Lá"], [220.0, "Muito grave", "220", "belisque a Lá"],
 	]:
 		tela.regras.recomecar()
 		tela._escolher(LA)
@@ -101,8 +102,10 @@ func na_arvore_avisos_sem_seta(c: Conferidor, raiz: Window) -> void:
 		c.igual([t._palavra.texto, t._numero.texto, t._falta.texto], caso.slice(1), "%.0f Hz" % caso[0])
 		c.igual(_visiveis(t._setas), [], "%.0f Hz: sem seta" % caso[0])
 		c.certo(t._tua.texto == "Tua corda" and t._interrogacao.visible, "%.0f Hz: numero aceso" % caso[0])
+	tela._escolher(0)
+	_tocar(tela, 440.0, 0.9)
 	_tocar(tela, 0.0, 1.2)
-	c.igual([t._palavra.texto, t._tua.texto, t._numero.texto, t._falta.texto], ["Toque", "Último som", "196", ""], "sem som, o numero fica apagado")
+	c.igual([t._palavra.texto, t._tua.texto, t._numero.texto, t._falta.texto], ["Toque", "Último som", "440", ""], "sem som, o numero fica apagado")
 	c.igual(_visiveis(t._fantasminhas), ["dorme"], "e ele dorme")
 	_tocar(tela, 350.0, 0.9)
 	_tocar(tela, 350.0, 0.5, true)
@@ -275,6 +278,93 @@ func na_arvore_mouse(c: Conferidor, raiz: Window) -> void:
 	Teclado.clique(raiz, Vector2(190, 98))
 	c.igual(saidas[0], 1, "Menu")
 	tela.free()
+
+
+## O que cada passo da corda quase solta diz, e o que muda na Sol, sem primeira parada em Hz.
+func na_arvore_textos_da_corda_quase_solta(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	var t := tela._afinar
+	for caso in [[SOL, "Sol", "Ré", "Gire devagar até quase igualar a Ré", "rumo ao caracol"], [MI, "Mi", "Lá", "Gire devagar, rumo ao caracol, até 392", "primeiro, 392"]]:
+		tela._escolher(caso[0])
+		for vez in 3:
+			_tocar(tela, _hz(caso[0], -1150.0), 1.0)
+			_tocar(tela, 0.0, 1.1)
+		c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Na dúvida", "Não gire. Sinta com o dedo a %s e a %s" % [caso[1], caso[2]], "A %s é a mais mole? Aperte Enter ou clique aqui" % caso[1], "firme? toque a " + caso[1]], "passo 1")
+		tela._responder()
+		_tocar(tela, 0.0, 1.5)
+		c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Prepare", "Não gire. Pegue a cravelha acesa", "Pegou? Aperte Enter ou clique aqui", "cravelha da " + caso[1]], "passo 2")
+		tela._responder()
+		_tocar(tela, 0.0, 1.0)
+		c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Aumente", caso[3], "Vá beliscando. O número não subiu? Pare", caso[4]], "passo 3")
+	tela._escolher(LA)
+	tela.regras.estado = Estado.VIZINHA_OK
+	for caso in [[RE, "Depois é só seguir aumentando"], [SOL, "Toque a Lá antes de girar de novo"]]:
+		tela.regras.de_baixo = caso[0]
+		t._mostrar_a_faixa()
+		c.igual(t._dica.texto, caso[1], "a que respondeu nao e a do lado: a ordem ainda pode mudar")
+	tela.free()
+
+
+## Os cinco passos da corda quase solta: Enter ou clique na faixa, so depois de 1 s de cada um. Clicar na
+## corda ja marcada so vale onde a tela pede para clicar.
+func na_arvore_corda_quase_solta_em_passos(c: Conferidor, raiz: Window) -> void:
+	for com_clique in [false, true]:
+		var tela := _abrir(raiz)
+		_soltar_a_trava(tela)
+		tela._escolher(LA)
+		var ficha := Vector2(555 + 382 * LA, 98)
+		var responder := func():
+			if com_clique:
+				Teclado.clique(raiz, Vector2(960, 970))
+			else:
+				_tecla(raiz, KEY_ENTER)
+		for vez in 3:
+			_tocar(tela, _hz(LA, -1150.0), 1.0)
+			_tocar(tela, 0.0, 0.3)
+			Teclado.clique(raiz, ficha)
+			_tocar(tela, 0.0, 0.5)
+		for passo in [Estado.SINTA, Estado.PEGUE, Estado.SUBA]:
+			c.igual(tela.regras.estado, passo, "passo")
+			if passo == Estado.SUBA:
+				break
+			if passo == Estado.PEGUE:
+				for k in 3:
+					_tocar(tela, 0.0, 0.2)
+					responder.call()
+				c.igual(tela.regras.estado, passo, "resposta antes de 1 s nao vale")
+				_tocar(tela, 0.0, 0.6)
+			Teclado.clique(raiz, ficha, true)
+			c.igual(tela.regras.estado, passo, "clicar na corda marcada nao muda nada")
+			responder.call()
+			_tocar(tela, 0.0, 0.1)
+		c.igual(tela._afinar._ordem.texto, "Gire devagar, rumo ao caracol, até 262", "so este manda girar")
+		c.igual(_visiveis(tela._afinar._setas), ["seta_subir_la"], "seta na cravelha")
+		_tocar(tela, 0.0, Margens.AFINADOR_SUBA_S[0] - 2.0)
+		responder.call()
+		Teclado.clique(raiz, ficha)
+		_tocar(tela, 0.0, 2.2)
+		c.igual([tela.regras.estado, _visiveis(tela._afinar._setas)], [Estado.NAO_SUBIU, []], "o tempo acabou, e o clique nao estica")
+		Teclado.clique(raiz, ficha)
+		c.igual(tela.regras.estado, Estado.NAO_SUBIU, "clique que sobrou")
+		_tocar(tela, 0.0, 1.1)
+		if com_clique:
+			Teclado.clique(raiz, ficha, true)
+		else:
+			responder.call()
+		_tocar(tela, 0.0, 1.1)
+		c.igual(tela.regras.estado, Estado.SINTA, "de novo")
+		for vez in 2:
+			responder.call()
+			_tocar(tela, 0.0, 1.1)
+		_tocar(tela, 0.0, Margens.AFINADOR_SUBA_S[1])
+		for vez in 3:
+			responder.call()
+			Teclado.clique(raiz, ficha)
+			_tocar(tela, 0.0, 1.1)
+		c.igual([tela.regras.estado, tela.regras.girar], [Estado.PARE_AQUI, Tela.Afinador.Girar.NADA], "para de vez")
+		Teclado.clique(raiz, Vector2(555 + 382 * RE, 98))
+		c.igual(tela.regras.corda, RE, "outra corda")
+		tela.free()
 
 
 ## A La quase afinada escorregou ate o tom da Re. Clicar nela de novo volta a perguntar. Antes de a
