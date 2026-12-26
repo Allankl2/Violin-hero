@@ -182,6 +182,8 @@ O teste com violino de verdade ainda não foi feito. O reconhecimento da nota j�
 
 **Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Quem usa caixa de som mede do mesmo jeito, com ela no lugar de sempre e mais baixa que o violino. Trocou de fone, caixa ou microfone: ele mede de novo. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
 
+**Decidido:** se a corda Lá que começa a música está desafinada, a tela diz o que ouviu e leva ao Afinador, sem medir de novo na volta. Se o microfone cai nos bipes, o jogo diz o motivo; se troca, diz qual ouve agora. Nos dois, os bipes só recomeçam quando a pessoa pede.
+
 **Decidido:** a música espera, sem contar erro, em dois casos. Um é o microfone ouvir a música com mais de um quarto da força do violino: o jogo mede isso na introdução e pede o fone, ou a caixa mais baixa. O outro é passarem as 4 primeiras notas sem nenhum som do violino. Nos dois, ela volta sozinha. O limite de um quarto veio de som gerado e ainda precisa do teste com violino, caixa e sala de verdade.
 
 **Sugestão:** o som é analisado no próprio computador, sem gravar nem enviar nada.

@@ -10,7 +10,7 @@ const Medidor := preload("res://microfone/medidor_de_atraso.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const OpcoesDoSom := preload("res://microfone/opcoes_do_som.gd")
 const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.gd")
-const Menu := preload("res://menu/menu.gd")
+const Violino := preload("res://testes/violino_simulado.gd")
 const Motivo := Microfone.Motivo
 const Passo := Tela.Passo
 const ARQUIVO := "user://teste_preparo.cfg"
@@ -173,7 +173,7 @@ func na_arvore_trocou_o_microfone_nos_bipes(c: Conferidor, raiz: Window) -> void
 	m._em_uso = "Outro"
 	for i in 2:
 		tela._sessao._process(0.0)
-	c.igual([tela.passo, _vistos(tela)], [Passo.FONE, 0], "nao diz que mediu, nem que faltou bipe")
+	c.igual([tela.passo, _vistos(tela), tela._na_faixa.texto], [Passo.MUDOU, 0, "Outro"], "nao diz que mediu, nem que faltou bipe")
 	c.certo(m.opcoes.atraso(antes) < 0.0 and m.opcoes.atraso(m.chave_do_atraso()) < 0.0, "nada guardado")
 	_fechar(tela)
 
@@ -191,7 +191,7 @@ func na_arvore_o_microfone_para_nos_bipes(c: Conferidor, raiz: Window) -> void:
 		_fechar(tela)
 
 
-## Opcoes abre a medida. Depois dela, ou de pular, volta para o mesmo botao. Esc leva ao menu.
+## Opcoes abre a medida. Depois dela, ou com Esc, volta para o mesmo botao.
 func na_arvore_ida_e_volta_de_opcoes(c: Conferidor, raiz: Window) -> void:
 	var jogo: Control = load("res://jogo/inicio.tscn").instantiate()
 	raiz.add_child(jogo)
@@ -204,20 +204,22 @@ func na_arvore_ida_e_volta_de_opcoes(c: Conferidor, raiz: Window) -> void:
 	c.igual(jogo._tela._escolhas.escolhido(), TelaDeOpcoes.Botao.ATRASO, "no mesmo botao")
 	jogo._medir_o_atraso()
 	jogo._tela.saiu.emit()
-	c.certo(jogo._tela is Menu, "Esc: menu")
+	c.certo(jogo._tela is TelaDeOpcoes and jogo._tela._escolhas.escolhido() == TelaDeOpcoes.Botao.ATRASO, "Esc tambem")
 	jogo.free()
 
 
-## Sem microfone no meio dos bipes: para de medir e mostra o cartao. Voltou, comeca de novo.
+## Sem microfone no meio dos bipes: a tela para neles, e o cartao fica um pouco. Voltou, comeca de novo.
 func na_arvore_o_microfone_sai_na_medida(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)
 	_abriu(tela)
 	tela._comecar_a_medir(false)
 	tela.microfone.estado = Microfone.Estado.SEM_MICROFONE
 	tela._process(0.016)
-	c.igual([tela._sem_microfone.visible, tela._sessao.medindo, tela.passo], [true, false, Passo.FONE], "saiu")
+	c.igual([tela._sem_microfone.visible, tela._sessao.medindo, tela.passo], [true, false, Passo.MEDINDO], "saiu")
 	tela.microfone.estado = Microfone.Estado.OUVINDO
-	tela._process(0.016)
+	_passar(tela, 1.3)
+	c.certo(tela._sem_microfone.visible, "o cartao nao pisca")
+	_passar(tela, 0.3)
 	c.igual([tela._sem_microfone.visible, tela.passo], [false, Passo.FONE], "voltou")
 	_fechar(tela)
 
@@ -232,7 +234,7 @@ func na_arvore_o_aviso_espera_o_motivo(c: Conferidor, raiz: Window) -> void:
 		tela._comecar_a_medir(false)
 		m.estado = Microfone.Estado.DESCONECTADO
 		_passar(tela, 0.6)
-		c.igual([tela._sessao.medindo, tela.passo, tela._sem_microfone.visible], [false, Passo.FONE, false], "%s: para, e nada de aviso" % [caso])
+		c.igual([tela._sessao.medindo, tela.passo, tela._sem_microfone.visible], [false, Passo.MEDINDO, false], "%s: para, e nada de aviso" % [caso])
 		m._so_este_falha = caso[1]
 		m.causa = Microfone.Entrada.Causa.OCUPADO if caso[1] else Microfone.Entrada.Causa.NAO_SEI
 		_passar(tela, caso[2] - 0.6)
@@ -242,7 +244,7 @@ func na_arvore_o_aviso_espera_o_motivo(c: Conferidor, raiz: Window) -> void:
 		_passar(tela, 0.3)
 		c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, caso[3]], "%s: abrindo de novo, o aviso fica" % [caso])
 		m.estado = Microfone.Estado.OUVINDO
-		tela._process(0.016)
+		_passar(tela, 1.6)
 		c.igual([tela._sem_microfone.visible, tela.passo], [false, Passo.FONE], "%s: voltou" % [caso])
 		_fechar(tela)
 	var tela := _abrir(raiz)
@@ -254,7 +256,7 @@ func na_arvore_o_aviso_espera_o_motivo(c: Conferidor, raiz: Window) -> void:
 	_fechar(tela)
 
 
-## Voltou antes de o jogo descobrir o motivo: nenhum aviso. O Enter dado nesse meio tempo espera ele.
+## Voltou antes de o jogo descobrir o motivo: nenhum aviso. Os bipes nao recomecam sozinhos.
 func na_arvore_enter_enquanto_descobre(c: Conferidor, raiz: Window) -> void:
 	for com_enter in [false, true]:
 		var tela := _abrir(raiz)
@@ -266,11 +268,299 @@ func na_arvore_enter_enquanto_descobre(c: Conferidor, raiz: Window) -> void:
 		if com_enter:
 			Teclado.tecla(raiz, KEY_ENTER)
 		tela._process(3.0)
-		c.igual([tela.passo, tela._sem_microfone.visible, tela._sessao.medindo], [Passo.FONE, false, false], "um quadro comprido nao gasta a espera")
+		c.igual([tela.passo, tela._sem_microfone.visible, tela._sessao.medindo], [Passo.MEDINDO, false, false], "um quadro comprido nao gasta a espera")
 		tela.microfone.estado = Microfone.Estado.OUVINDO
 		tela._process(0.016)
-		c.igual([tela.passo, tela._sem_microfone.visible], [Passo.MEDINDO if com_enter else Passo.FONE, false], "voltou, com Enter: %s" % com_enter)
+		c.igual([tela.passo, tela._sem_microfone.visible], [Passo.FONE, false], "voltou, com Enter: %s" % com_enter)
 		_fechar(tela)
+
+
+## Enter em Medir logo depois da queda: se o aviso apareceu, a volta nao comeca os bipes.
+func na_arvore_o_aviso_esquece_o_enter(c: Conferidor, raiz: Window) -> void:
+	for com_aviso in [false, true]:
+		var tela := _abrir(raiz)
+		_abriu(tela)
+		tela.microfone.estado = Microfone.Estado.DESCONECTADO
+		_passar(tela, 0.4)
+		_soltar(tela)
+		Teclado.tecla(raiz, KEY_ENTER)
+		if com_aviso:
+			_passar(tela, 1.5)
+		c.igual(tela._sem_microfone.visible, com_aviso, "o aviso")
+		tela.microfone.estado = Microfone.Estado.OUVINDO
+		tela._process(0.016)
+		c.igual(tela.passo, Passo.FONE if com_aviso else Passo.MEDINDO, "voltou, com aviso: %s" % com_aviso)
+		_fechar(tela)
+
+
+## Os cinco cartoes de quem cai no meio dos bipes, antes da musica e por Opcoes.
+func na_arvore_cartoes_dos_bipes(c: Conferidor, raiz: Window) -> void:
+	for por_opcoes in [false, true]:
+		for motivo in [Motivo.OUTRO, Motivo.OCUPADO, Motivo.NAO_ABRIU, Motivo.SEM_PERMISSAO, Motivo.ESTE_NAO_ABRIU]:
+			var tela := _abrir(raiz, null, por_opcoes)
+			_abriu(tela)
+			tela._comecar_a_medir(true)
+			tela._sem_microfone.para_medir = true
+			tela._sem_microfone.mostrar(motivo, true)
+			var textos := _textos(tela._sem_microfone)
+			c.certo("Depois é medir de novo, do zero." in textos, "%s: do zero" % motivo)
+			c.igual(["Opções" in textos, "Menu" in textos], [por_opcoes, not por_opcoes], "%s: o que o Esc diz" % motivo)
+			c.igual("e volte para medir" in textos, motivo == Motivo.ESTE_NAO_ABRIU, "%s: a lista" % motivo)
+			c.certo(not textos.any(func(x: String) -> bool: return "música" in x), "%s: nada da musica" % motivo)
+			_fechar(tela)
+
+
+## Voltou por outro microfone: diz qual, e so mede quando a pessoa pede.
+func na_arvore_o_microfone_mudou(c: Conferidor, raiz: Window) -> void:
+	for pela_caixa in [false, true]:
+		var m := _microfone()
+		m._em_uso = "USB"
+		var tela := _abrir(raiz, m)
+		_abriu(tela)
+		tela._comecar_a_medir(pela_caixa)
+		tela._procurou(3)
+		# O escolhido saiu do computador: o automatico abre no lugar dele.
+		m._em_uso = Microfone.PADRAO
+		m._sumiu = true
+		m._primeiro_som_us = 0
+		m.estado = Microfone.Estado.LIGANDO
+		_passar(tela, 1.0)
+		c.igual([tela._sem_microfone.visible, tela._sessao.medindo, tela.passo], [false, false, Passo.MEDINDO], "o outro ainda abre")
+		_abriu(tela)
+		tela._process(0.016)
+		c.igual([tela.passo, _vistos(tela), tela._titulo.texto, tela._nome.texto, tela._na_faixa.texto], [Passo.MUDOU, 0, "O microfone mudou", "Agora", "O padrão do Windows"], "diz que mudou")
+		c.igual(tela._embaixo.texto, "A caixa fica onde está. Os seis bipes recomeçam" if pela_caixa else "Encoste o fone nele. Os seis bipes recomeçam", "o que fazer")
+		m._em_uso = "Microfone (Realtek High Definition Audio (SST) de nome bem comprido)"
+		tela._process(0.016)
+		c.certo(tela.passo == Passo.MUDOU and tela._na_faixa.texto.begins_with("Realtek High") and tela._na_faixa.texto.ends_with("..."), "trocou outra vez: so a linha")
+		m.estado = Microfone.Estado.SEM_MICROFONE
+		tela._process(0.016)
+		c.certo(tela._sem_microfone.visible and tela._sem_microfone.para_medir, "caiu: o cartao")
+		m.estado = Microfone.Estado.OUVINDO
+		_passar(tela, 1.6)
+		c.igual([tela._sem_microfone.visible, tela.passo, tela._sessao.medindo], [false, Passo.MUDOU, false], "voltou, e nada comeca sozinho")
+		_soltar(tela)
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.igual([tela.passo, tela.usa_caixa], [Passo.MEDINDO, pela_caixa], "Medir de novo mede direto")
+		_fechar(tela)
+
+
+## Com o microfone do jogo: o cabo do escolhido sai no meio dos bipes, e volta.
+func na_arvore_puxa_o_cabo_nos_bipes(c: Conferidor, raiz: Window) -> void:
+	var m := _microfone()
+	m.opcoes.guardar_microfone("USB")
+	m.ligar()
+	var tela := _abrir(raiz, m)
+	tela.set_process(false)
+	var chiado := Violino.new(44100.0, 0.3)
+	chiado.nota(0.0, 0.3, 150.0, {"forca": 0.002})
+	var chega := func() -> void:
+		m.entrada.passar(0.3, chiado.som)
+		m._process(0.016)
+		tela._process(0.016)
+	chega.call()
+	tela._comecar_a_medir(false)
+	c.igual([m.estado, tela.passo], [Microfone.Estado.OUVINDO, Passo.MEDINDO], "mede pelo USB")
+	for caso in [[["Default", "Webcam"], "O padrão do Windows"], [["Default", "Webcam", "USB"], "USB"]]:
+		m.entrada.nomes = PackedStringArray(caso[0])
+		m.conferir_lista()
+		tela._process(0.016)
+		c.igual([tela._sessao.medindo, tela._sem_microfone.visible], [false, false], "para, sem cartao enquanto o outro abre")
+		chega.call()
+		c.igual([tela.passo, tela._na_faixa.texto], [Passo.MUDOU, caso[1]], "quem ouve agora")
+	_fechar(tela)
+
+
+## Com o som de um violino: a La em 392 avisa, e na volta do Afinador a mesma corda soando nao entra.
+func na_arvore_a_la_frouxa_com_som(c: Conferidor, raiz: Window) -> void:
+	var m := _microfone()
+	m.ligar()
+	var tela := _abrir(raiz, m)
+	tela.set_process(false)
+	var fatos := _escutar(tela)
+	var toca := func(hz: float, segundos: float) -> void:
+		var v := Violino.new(44100.0, segundos)
+		if hz > 0.0:
+			v.nota(0.0, segundos, hz, {"ataque": 0.02})
+		m.entrada.passar(segundos, v.som)
+		m._process(0.016)
+	toca.call(0.0, 0.3)
+	tela._comecar_a_medir(false)
+	m.opcoes.guardar_atraso(m.chave_do_atraso(), 0.08)
+	tela._sessao.parar()
+	tela._sessao.terminou.emit({"ok": true, "atraso_s": 0.08, "ouvidos": 6, "motivo": ""})
+	toca.call(392.0, 2.6)
+	c.igual([tela._ouvi.texto, tela._nome.texto, fatos], ["Ouvi 392 Hz. A Lá é 440", "Longe da Lá", []], "avisa")
+	tela._abrir_o_afinador()
+	toca.call(392.0, 1.0)
+	tela._afinador._process(0.016)
+	c.igual([tela._afinador.regras.corda, tela._afinador.regras.estado], [2, tela._afinador.Estado.LONGE], "o Afinador ouve pelo mesmo microfone")
+	toca.call(440.0, 1.0)
+	tela._afinador.saiu.emit()
+	toca.call(440.0, 1.0)
+	c.igual(fatos, [], "a que ainda soa nao conta")
+	toca.call(0.0, 0.8)
+	toca.call(440.0, 0.8)
+	c.igual(fatos, ["pronto"], "a tocada depois conta")
+	c.certo(not is_nan(m.opcoes.forca_do_violino(m.nome_atual())), "a forca do violino veio dela")
+	_fechar(tela)
+
+
+## Pelo padrao do Windows, a lista que muda conta como troca. Com o escolhido pelo nome, nao.
+func na_arvore_a_lista_muda_nos_bipes(c: Conferidor, raiz: Window) -> void:
+	for nome in ["Default", "USB"]:
+		var m := _microfone()
+		m._em_uso = nome
+		var tela := _abrir(raiz, m)
+		_abriu(tela)
+		tela._comecar_a_medir(false)
+		m.lista_mudou.emit(PackedStringArray(["Default", "USB", "Webcam", "Novo"]))
+		tela._process(0.016)
+		c.igual([tela.passo, tela._sessao.medindo], [Passo.MUDOU, false] if nome == "Default" else [Passo.MEDINDO, true], nome)
+		_fechar(tela)
+
+
+## Trocou depois dos bipes: a medida e do outro. Se este ja foi medido, serve.
+func na_arvore_trocou_depois_dos_bipes(c: Conferidor, raiz: Window) -> void:
+	for ja_medido in [false, true]:
+		var m := _microfone()
+		var tela := _pronta(raiz, m)
+		m._em_uso = "USB"
+		if ja_medido:
+			m.opcoes.guardar_atraso(m.chave_do_atraso(), 0.05)
+		tela._process(0.016)
+		c.igual(tela.passo, Passo.PRONTO if ja_medido else Passo.MUDOU, "ja medido: %s" % ja_medido)
+		_fechar(tela)
+
+
+## Escolheu outro na lista: volta para Medir, sem dizer que mudou.
+func na_arvore_outro_da_lista_nos_bipes(c: Conferidor, raiz: Window) -> void:
+	for troca in [false, true]:
+		var m := _microfone()
+		m._em_uso = "USB"
+		m.opcoes.guardar_microfone("USB")
+		var tela := _abrir(raiz, m)
+		_abriu(tela)
+		tela._comecar_a_medir(true)
+		m._so_este_falha = true
+		m.estado = Microfone.Estado.DESCONECTADO
+		_passar(tela, 0.2)
+		c.certo(tela._sem_microfone.visible, "o cartao")
+		tela._abrir_a_lista()
+		c.certo("Voltar" in _textos(tela._lista), "a lista volta para a medida")
+		if troca:
+			m._em_uso = "Webcam"
+			m.opcoes.guardar_microfone("Webcam")
+			_abriu(tela)
+			tela._lista._mostrar_as_teclas()
+			c.certo("usar este e medir" in _textos(tela._lista), "o que o Enter faz")
+		tela._fechar_a_lista()
+		_passar(tela, 0.2)
+		c.igual([tela.passo, tela._sem_microfone.visible], [Passo.CAIXA, false] if troca else [Passo.MEDINDO, true], "trocou: %s" % troca)
+		_fechar(tela)
+
+
+func na_arvore_nenhum_bipe_diz_de_novo(c: Conferidor, raiz: Window) -> void:
+	var tela := _abrir(raiz)
+	for ouvidos in [0, 1]:
+		tela._sessao.terminou.emit({"ok": false, "atraso_s": 0.0, "ouvidos": ouvidos, "motivo": "nao_ouviu"})
+		c.igual(tela._nome.texto, ["De novo", "Quase"][ouvidos], "%d bipes" % ouvidos)
+	_fechar(tela)
+
+
+func na_arvore_textos_por_opcoes(c: Conferidor, raiz: Window) -> void:
+	for so_medir in [false, true]:
+		var tela := _abrir(raiz, null, so_medir)
+		var fatos := _escutar(tela)
+		var textos := _textos(tela)
+		for frase in ["Opções", "Medir o atraso", "sem o violino na mão", "Seis bipes, uns 6 segundos. E volta para Opções"]:
+			c.igual(frase in textos, so_medir, frase)
+		for frase in ["Menu", "Antes da primeira música", "Pular", "antes de pegar o violino", "Seis bipes, uns 6 segundos. Só na primeira vez"]:
+			c.igual(frase in textos, not so_medir, frase)
+		_soltar(tela)
+		Teclado.clique(raiz, Tela.PULAR.get_center())
+		Teclado.tecla(raiz, KEY_SPACE)
+		c.igual(fatos, [] if so_medir else ["pronto", "pronto"], "Pular")
+		c.igual(tela.passo, Passo.FONE, "o Espaco nao aperta o Medir")
+		_fechar(tela)
+
+
+## A La frouxa: diz o que ouviu, leva ao Afinador, e na volta so vale a La tocada depois.
+func na_arvore_a_la_desafinada(c: Conferidor, raiz: Window) -> void:
+	for pela_caixa in [false, true]:
+		var m := _microfone()
+		m.opcoes.guardar_usa_caixa(pela_caixa)
+		var tela := _pronta(raiz, m, pela_caixa)
+		var fatos := _escutar(tela)
+		var chave := m.chave_do_atraso()
+		_soltar(tela)
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.igual(tela._afinador, null, "sem o aviso, Enter nao faz nada")
+		_tocar(tela, 67, 1.9)
+		c.certo(not tela._ouvi.visible, "ainda nao")
+		_tocar(tela, 67, 0.2)
+		c.igual([tela._ouvi.visible, tela._nome.texto, tela._ouvi.texto], [true, "Longe da Lá", "Ouvi 397 Hz. A Lá é 440"], "diz o que ouviu")
+		c.igual([tela._nos.fantasminha_ouve.visible, tela._nos.fantasminha_ouve_de_fone.visible, tela._barra.visible], [pela_caixa, not pela_caixa, false], "o desenho")
+		_tocar(tela, 62, 0.4)
+		c.igual(tela._nome.texto, "Longe da Lá", "um instante de outro som nao troca")
+		_tocar(tela, 62, 0.2)
+		c.igual([tela._nome.texto, tela._ouvi.texto], ["Parece a Ré", "Ouvi 297 Hz. A Lá é 440"], "outro som firme troca")
+		_calar(tela, 5.0)
+		c.certo(tela._ouvi.visible, "o silencio nao tira")
+		_soltar(tela)
+		Teclado.tecla(raiz, KEY_ENTER)
+		c.certo(tela._afinador != null and tela._afinador.regras.corda == 2 and m.para_afinar, "abre o Afinador na La")
+		c.igual([tela._afinador.regras.prontas.has(true), "Voltar" in _textos(tela._afinador)], [false, true], "nada confirmado, e Voltar")
+		c.perto(m.opcoes.atraso(chave), 0.08, 1e-6, "a medida ja esta guardada")
+		Teclado.tecla(raiz, KEY_ESCAPE)
+		c.igual([tela._afinador, m.para_afinar, tela.passo, tela._ouvi.visible, fatos], [null, false, Passo.PRONTO, false, []], "Esc volta para a mesma tela")
+		_tocar(tela, 69, 1.0)
+		c.igual(fatos, [], "a corda que ainda soa nao conta")
+		_calar(tela, 0.6)
+		_tocar(tela, 69, 0.4)
+		c.igual(fatos, ["pronto"], "a La tocada depois conta")
+		_fechar(tela)
+
+
+## Um ataque novo tambem vale na volta. O primeiro, de quando o microfone volta a ouvir, nao.
+func na_arvore_ataque_na_volta(c: Conferidor, raiz: Window) -> void:
+	for caso in [["silencio", 0.05, false], ["silencio", 0.2, true], ["arco", 0.0, true]]:
+		var tela := _pronta(raiz, _microfone())
+		var fatos := _escutar(tela)
+		tela._abrir_o_afinador()
+		tela._afinador.saiu.emit()
+		_calar(tela, caso[1])
+		tela._aconteceu({"tipo": "tocou", "motivo": caso[0], "nota": 69})
+		_tocar(tela, 69, 0.4)
+		c.igual(fatos, ["pronto"] if caso[2] else [], str(caso))
+		_fechar(tela)
+
+
+## Certa, ou as quatro certas: Enter ou o clique na faixa volta, sem a comemoracao.
+func na_arvore_enter_volta_do_afinador(c: Conferidor, raiz: Window) -> void:
+	for estado in ["CERTO", "TUDO", "LONGE"]:
+		for com_clique in [false, true]:
+			var tela := _pronta(raiz, _microfone())
+			tela._abrir_o_afinador()
+			var afinador: Control = tela._afinador
+			afinador.set_process(false)
+			var r = afinador.regras
+			r.estado = r.Estado[estado]
+			afinador._mostrar(0.0)
+			afinador._contar_o_aviso(0.05)
+			afinador._aviso_ha = 2.0
+			for no in afinador.get_children():
+				if "aberta_ha" in no:
+					no.aberta_ha = 1.0
+			c.certo(not (estado == "CERTO") or "Confira as outras com as setas. Enter volta" in _textos(afinador), "o que diz")
+			c.certo(not (estado == "TUDO") or "Clique aqui ou aperte Enter para voltar" in _textos(afinador), "o que diz")
+			_soltar(tela)
+			if com_clique:
+				Teclado.clique(raiz, afinador._afinar.FAIXA.get_center())
+			else:
+				Teclado.tecla(raiz, KEY_ENTER)
+			c.igual(tela._afinador == null, estado != "LONGE", "%s, clique: %s" % [estado, com_clique])
+			_fechar(tela)
 
 
 ## O que a pessoa escolhe na lista do aviso ainda esta abrindo: nada de dizer que ele nao abriu.
@@ -310,7 +600,7 @@ func na_arvore_sem_permissao(c: Conferidor, raiz: Window) -> void:
 		tela.microfone.causa = Microfone.Entrada.Causa.SEM_PERMISSAO
 		tela._process(0.016)
 		c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, Microfone.Motivo.SEM_PERMISSAO], "diz que falta a permissao")
-		c.igual([tela._sessao.medindo, tela.passo], [false, Passo.FONE], "nao mede")
+		c.igual([tela._sessao.medindo, tela.passo], [false, Passo.MEDINDO if medindo else Passo.FONE], "nao mede")
 		var pediu := []
 		tela._sem_microfone.abre_o_windows = true
 		tela._sem_microfone.pediu_o_windows.connect(func(m): pediu.append(m))
@@ -319,12 +609,12 @@ func na_arvore_sem_permissao(c: Conferidor, raiz: Window) -> void:
 		tela._sem_microfone._botao_ha = 1.0
 		_soltar(tela)
 		Teclado.tecla(raiz, KEY_ENTER)
-		c.igual([pediu, tela.passo], [[Microfone.Motivo.SEM_PERMISSAO], Passo.FONE], "Enter abre a permissao, e nao mede")
+		c.igual([pediu, tela.passo], [[Microfone.Motivo.SEM_PERMISSAO], Passo.MEDINDO if medindo else Passo.FONE], "Enter abre a permissao, e nao mede")
 		tela.microfone.estado = Microfone.Estado.LIGANDO
 		tela._process(0.016)
 		c.certo(tela._sem_microfone.visible, "abrindo de novo, o aviso fica")
 		tela.microfone.estado = Microfone.Estado.OUVINDO
-		tela._process(0.016)
+		_passar(tela, 1.6)
 		c.igual([tela._sem_microfone.visible, tela.passo], [false, Passo.FONE], "voltou")
 		_fechar(tela)
 
@@ -415,12 +705,39 @@ func na_arvore_calou_no_fim_dos_bipes(c: Conferidor, raiz: Window) -> void:
 			tela._sessao._process(0.0)
 			var sem: bool = causa == Microfone.Entrada.Causa.SEM_PERMISSAO
 			c.igual(m.opcoes.atraso(m.chave_do_atraso()) >= 0.0, not sem and ouvidos == 4, "guarda, com %d bipes" % ouvidos)
-			c.igual(tela.passo, Passo.FONE if sem else Passo.POUCOS if ouvidos == 2 else Passo.MEDINDO, "o que mostra, com %d bipes" % ouvidos)
+			c.igual(tela.passo, Passo.POUCOS if ouvidos == 2 and not sem else Passo.MEDINDO, "o que mostra, com %d bipes" % ouvidos)
+			tela._process(0.016)
+			c.igual(tela._sem_microfone.visible, sem, "o cartao, com %d bipes" % ouvidos)
 			_fechar(tela)
 
 
 func _vistos(tela: Tela) -> int:
 	return tela._bipes.filter(func(b: Array) -> bool: return b[1].visible).size()
+
+
+## Ja mediu, e espera a La.
+func _pronta(raiz: Window, m: Microfone, pela_caixa := false) -> Tela:
+	var tela := _abrir(raiz, m)
+	_abriu(tela)
+	tela._comecar_a_medir(pela_caixa)
+	m.opcoes.guardar_atraso(m.chave_do_atraso(), 0.08)
+	tela._sessao.parar()
+	tela._sessao.terminou.emit({"ok": true, "atraso_s": 0.08, "ouvidos": 6, "motivo": ""})
+	return tela
+
+
+## O que se le na tela.
+func _textos(de: Node) -> Array:
+	var r := []
+	for no in de.find_children("*", "", true, false):
+		if "tamanho" in no and "texto" in no and no.is_visible_in_tree() and not no.texto.is_empty():
+			r.append(no.texto)
+	return r
+
+
+func _calar(tela: Tela, segundos: float) -> void:
+	for i in int(segundos / Microfone.ENTRE_LEITURAS_S):
+		tela._leu({"nota": -1, "cents": 0.0, "volume_db": -90.0})
 
 
 func _escutar(tela: Tela) -> Array:
@@ -464,6 +781,7 @@ func _abrir(raiz: Window, m: Microfone = null, so_medir := false) -> Tela:
 
 
 func _fechar(tela: Tela) -> void:
+	tela.microfone.desligar()
 	tela.microfone.free()
 	tela.free()
 	DirAccess.remove_absolute(ARQUIVO)

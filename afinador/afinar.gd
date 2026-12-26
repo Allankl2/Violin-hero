@@ -44,6 +44,11 @@ const AFLITO_CENTS := 350.0
 const PALAVRA_CURTA := 8
 
 var regras: Afinador
+## Aberta no meio da espera pela La: Esc e Enter voltam para la.
+var para_voltar := false:
+	set(valor):
+		para_voltar = valor
+		_menu.texto = "Voltar" if valor else "Menu"
 ## Frase no lugar da ordem, quando o microfone nao esta ouvindo.
 var problema := ""
 
@@ -51,6 +56,7 @@ var _fichas: Array[Array] = []  # [normal, escolhida, nome, hz, visto escuro, vi
 var _anel: Node2D
 var _alvos: Array[Node2D] = []
 var _certos: Array[Node2D] = []
+var _menu := _letra(177.4, 125.1, 59.1, CLARA)
 var _tua := _letra(NUMERO_X, 273.0, 68.2, CLARA, MEIO)
 var _numero := _letra(0.0, NUMERO_Y, NUMERO_INTEIRO, FORTE)
 var _hz := _letra(0.0, NUMERO_Y, HZ_TAMANHO, APAGADA)
@@ -77,7 +83,8 @@ func _init(regras_: Afinador) -> void:
 	regras = regras_
 	set_anchors_preset(PRESET_FULL_RECT)
 	_peca("topo")
-	_escrever("Menu", 177.4, 125.1, 59.1)
+	_menu.texto = "Menu"
+	add_child(_menu)
 	for i in 4:
 		var x := ENTRE_FICHAS * i
 		var ficha: Array = [_peca("ficha_" + NOMES[i]), _peca("ficha_%s_escolhida" % NOMES[i]),
@@ -282,7 +289,7 @@ static func _lugar_na_pista(cents: float) -> float:
 
 func _mostrar_a_faixa() -> void:
 	var r := regras
-	_area_da_faixa.visible = r.estado in PEDE_ENTER
+	_area_da_faixa.visible = r.estado in PEDE_ENTER or para_voltar and r.estado == Estado.CERTO
 	var nome := r.nome_da_corda()
 	var de_baixo := r.nome_da_de_baixo()
 	match r.estado:
@@ -328,9 +335,9 @@ func _mostrar_a_faixa() -> void:
 		Estado.PARE_AQUI:
 			_falar("pergunta", "Pare aqui", "Não gire mais. Peça ajuda a quem toca", "Siga com outra corda, ali em cima, ou Esc para sair")
 		Estado.CERTO:
-			_falar("certo", "Afinada", "A corda %s está certa" % nome, "Setas escolhem outra corda. Esc sai")
+			_falar("certo", "Afinada", "A corda %s está certa" % nome, "Confira as outras com as setas. Enter volta" if para_voltar else "Setas escolhem outra corda. Esc sai")
 		Estado.TUDO:
-			_falar("certo", "Tudo certo", "As quatro cordas estão afinadas", "Clique aqui ou aperte Enter para terminar")
+			_falar("certo", "Tudo certo", "As quatro cordas estão afinadas", "Clique aqui ou aperte Enter para " + ("voltar" if para_voltar else "terminar"))
 		Estado.PAROU:
 			_falar("pergunta", "Parou", "O número da corda %s não mudou" % nome, "Volte a que girou. Gire só a que está acesa")
 		Estado.PERTO:

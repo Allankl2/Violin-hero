@@ -839,5 +839,129 @@
    "x": 1083,
    "y": 242
   }
+ ],
+ "fantasminha_ouve": [
+  {
+   "imagem": "luz_no_chao",
+   "x": 227,
+   "y": 786
+  },
+  {
+   "imagem": "fantasminha_ouve",
+   "x": 359,
+   "y": 261,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [
+      1,
+      0,
+      0,
+      1,
+      568.7,
+      832.6
+     ],
+     "origem": [
+      0,
+      0
+     ],
+     "formas": [
+      [
+       0.0,
+       [
+        [
+         "translate",
+         0,
+         0.0
+        ]
+       ]
+      ],
+      [
+       1.0,
+       [
+        [
+         "translate",
+         0,
+         -31.8
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "fantasminha_ouve_de_fone": [
+  {
+   "imagem": "luz_no_chao",
+   "x": 227,
+   "y": 786
+  },
+  {
+   "imagem": "fantasminha_ouve_de_fone",
+   "x": 359,
+   "y": 215,
+   "anima": [
+    {
+     "dura": 1.0,
+     "espera": 0,
+     "curva": "ease-in-out",
+     "vai_e_volta": true,
+     "sempre": true,
+     "matriz": [
+      1,
+      0,
+      0,
+      1,
+      568.7,
+      832.6
+     ],
+     "origem": [
+      0,
+      0
+     ],
+     "formas": [
+      [
+       0.0,
+       [
+        [
+         "translate",
+         0,
+         0.0
+        ]
+       ]
+      ],
+      [
+       1.0,
+       [
+        [
+         "translate",
+         0,
+         -31.8
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "medalha_menor": [
+  {
+   "imagem": "medalha_menor",
+   "x": 1133,
+   "y": 218
+  }
+ ],
+ "icone_microfone": [
+  {
+   "imagem": "icone_microfone",
+   "x": 77,
+   "y": 885
+  }
  ]
 }

@@ -32,6 +32,9 @@ const ANTES := "A música só começa quando ele abrir."
 ## Antes da primeira nota, com outro na lista.
 const COMECA := "e a música começa"
 const ANTES_COM_OUTRO := "A música só começa com um que abra."
+## Na medida do atraso: a musica ainda nao espera, e os bipes recomecam.
+const VOLTE := "e volte para medir"
+const DO_ZERO := "Depois é medir de novo, do zero."
 ## Um Enter ou clique que ja vinha a caminho nao abre o Windows: conta desde que o botao entrou, ou
 ## mudou de lugar, no lugar do Menu.
 const TRAVA_S := 0.3
@@ -42,11 +45,17 @@ const QUADRO_NO_MAXIMO_S := 0.05
 
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
 var abre_o_windows := Microfone.tem_paginas_do_sistema()
+## O jogo estava medindo o atraso.
+var para_medir := false
+## Para onde o Esc leva: Menu ou Opções.
+var esc_leva := "Menu"
 
 var _geral := Node2D.new()
 var _cartao := Node2D.new()
 var _menu: Button
 var _abrir: Button
+var _espera_do_geral := _escrever(ESPERA, 627.9, 741.6, 61.4, APAGADA, ESQUERDA)
+var _menu_do_geral := {}
 var _mostrando := []
 var _motivo := Motivo.OUTRO
 var _botao_ha := 0.0
@@ -57,7 +66,10 @@ func _init() -> void:
 	_escurecer(0.66)
 	_por(_geral, [_peca("sem_microfone"), _escrever("Sem microfone", 627.9, 373.1, 136.5, FORTE, ESQUERDA),
 		_escrever("Ligue o microfone ou tire do mudo", 627.9, 500.5, 77.3, CLARA, ESQUERDA), _escrever("e o jogo volta sozinho", 627.9, 596.0, 77.3, CLARA, ESQUERDA),
-		_escrever(ESPERA, 627.9, 741.6, 61.4, APAGADA, ESQUERDA), _peca("menu"), _escrever("Menu", 907.7, 996.4, 63.7, CLARA, ESQUERDA)])
+		_espera_do_geral])
+	for m in [["Menu", "menu", 907.7], ["Opções", "menu_opcoes", 880.4]]:
+		_menu_do_geral[m[0]] = [_peca(m[1]), _escrever(m[0], m[2], 996.4, 63.7, CLARA, ESQUERDA)]
+		_por(_geral, _menu_do_geral[m[0]])
 	add_child(_geral)
 	add_child(_cartao)
 	_menu = _botao("Menu", saiu.emit)
@@ -84,12 +96,17 @@ func dizer(microfone: Microfone, sem_ouvir_ha: float, antes := false) -> void:
 ## antes: a primeira nota ainda nao passou. Pode chamar a cada quadro: so refaz o que mudou.
 func mostrar(motivo: Motivo, antes := false) -> void:
 	show()
-	if _mostrando == [motivo, antes, abre_o_windows]:
+	var agora := [motivo, antes, abre_o_windows, para_medir, esc_leva]
+	if _mostrando == agora:
 		return
-	_mostrando = [motivo, antes, abre_o_windows]
+	_mostrando = agora
 	var onde_estava := _abrir.get_rect()
 	_motivo = motivo
 	_geral.visible = motivo == Motivo.OUTRO
+	_espera_do_geral.texto = DO_ZERO if para_medir else ESPERA
+	for qual in _menu_do_geral:
+		for no in _menu_do_geral[qual]:
+			no.visible = qual == esc_leva
 	for filho in _cartao.get_children():
 		_cartao.remove_child(filho)
 		filho.queue_free()
@@ -103,9 +120,17 @@ func mostrar(motivo: Motivo, antes := false) -> void:
 ## Devolve quanto o Menu andou para o lado, para caber o outro botao.
 func _por_o_cartao(diz: Array, antes: bool) -> float:
 	var na_lista := _motivo == Motivo.ESTE_NAO_ABRIU
+	var volta: String = diz[2]
+	var espera := ESPERA
+	if para_medir:
+		volta = VOLTE if na_lista else volta
+		espera = DO_ZERO
+	elif antes:
+		volta = COMECA if na_lista else volta
+		espera = ANTES_COM_OUTRO if na_lista else ANTES
 	_por(_cartao, [_peca("cartao_do_motivo"), _escrever(diz[0], TEXTO_X, 345.8, 127.4, FORTE, ESQUERDA),
-		_escrever(diz[1], TEXTO_X, 477.7, 79.6, CLARA, ESQUERDA), _escrever(COMECA if antes and na_lista else diz[2], TEXTO_X, 577.8, 79.6, CLARA, ESQUERDA),
-		_escrever(ESPERA if not antes else ANTES_COM_OUTRO if na_lista else ANTES, TEXTO_X, 737.1, 66.0, CLARA, ESQUERDA)])
+		_escrever(diz[1], TEXTO_X, 477.7, 79.6, CLARA, ESQUERDA), _escrever(volta, TEXTO_X, 577.8, 79.6, CLARA, ESQUERDA),
+		_escrever(espera, TEXTO_X, 737.1, 66.0, CLARA, ESQUERDA)])
 	var anda := 0.0
 	if (abre_o_windows or na_lista) and not diz[3].is_empty():
 		var botao: Array = BOTOES[diz[3]]
@@ -114,7 +139,7 @@ func _por_o_cartao(diz: Array, antes: bool) -> float:
 		_por(_cartao, [_peca(diz[3]), _escrever(diz[4], botao[1], 989.6, 63.7, CLARA, ESQUERDA)])
 	var menu := _peca("menu_do_motivo")
 	menu.position.x += anda
-	_por(_cartao, [menu, _escrever("Menu", 946.4 + anda, 989.6, 63.7, CLARA, ESQUERDA)])
+	_por(_cartao, [menu, _escrever(esc_leva, 946.4 + anda, 989.6, 63.7, CLARA, ESQUERDA)])
 	return anda
 
 
