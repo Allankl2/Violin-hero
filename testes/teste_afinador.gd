@@ -728,6 +728,20 @@ func teste_corda_quase_solta_com_beliscada_mal_lida(c: Conferidor) -> void:
 			c.igual(a.estado, Estado.SUBA, "erro de %+.1f, beliscada %d" % [erro, vez])
 
 
+## A corda da cravelha errada ja comeca um pouco acima do tom dela: a conferencia vem igual.
+func teste_confere_mesmo_comecando_acima_da_de_baixo(c: Conferidor) -> void:
+	var a := Afinador.new()
+	a.escolher_corda(2)
+	var t := tocar(a, tocar(a, 0.0, 1.0, 62.9), 5.0, 63.07)
+	c.igual(a.estado, Estado.PARECE_VIZINHA, "na beirada, ainda pergunta")
+	a.confirmar()
+	var nota := 63.07
+	while a.estado != Estado.TOQUE_VIZINHA and nota < 66.0:
+		nota += 0.005
+		t = tocar(a, t, 0.0116, nota)
+	c.certo(nota < 63.8, "pediu a Re em %.2f" % nota)
+
+
 ## Uma corda grave que nao e a do lado: pergunta, prova, e confere uma vez com cada uma que passar.
 func teste_corda_grave_que_nao_e_a_do_lado(c: Conferidor) -> void:
 	for caso in [[2, 55.0, ["Sol"]], [3, 62.0, ["Ré"]], [3, 55.0, ["Sol", "Ré"]]]:

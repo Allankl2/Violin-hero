@@ -572,6 +572,7 @@ func _qual(tempo: float) -> Estado:
 			_na_de_baixo_ha += _vale
 		if parece_a_corda < corda and not _confirmada and not _ja_soou_perto and _na_de_baixo_ha >= PERGUNTA_DEPOIS_S:
 			_mais_baixo = minf(_mais_baixo, cents)
+			_conferidas[parece_a_corda] = false
 			de_baixo = parece_a_corda
 			_perguntou = true
 			return Estado.PARECE_VIZINHA
@@ -647,7 +648,8 @@ func _comecar_a_prova() -> void:
 	_prova_de = cents
 	_prova_ha = 0.0
 	_prova_andou = -absf(cents)
-	_mais_baixo = cents
+	# A errada pode ja comecar acima do tom dela: com a do lado, confere sempre.
+	_mais_baixo = cents - maxf(0.0, _acima_da(corda - 1)) if corda > 0 else cents
 	_conferidas.fill(false)
 	# O meio parte daqui, e nao do som de antes.
 	_de_agora.clear()
