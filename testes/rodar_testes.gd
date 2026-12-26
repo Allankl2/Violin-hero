@@ -7,6 +7,9 @@ extends SceneTree
 ## Cada arquivo testes/teste_*.gd tem funcoes teste_*(c). Elas rodam ao mesmo tempo,
 ## entao uma nao pode depender da outra. As funcoes na_arvore_*(c, raiz) rodam uma de
 ## cada vez, com a janela do jogo, para testar telas.
+##
+## O que os testes guardam fica numa pasta so desta rodada, apagada no fim: duas rodadas lado a
+## lado nao se atrapalham, e as opcoes do jogo de verdade ficam como estao.
 
 const Conferidor := preload("res://testes/conferidor.gd")
 
@@ -14,6 +17,7 @@ var _casos: Array[Dictionary] = []
 
 
 func _initialize() -> void:
+	_por_a_pasta_da_rodada()
 	# A janela so aceita telas depois do primeiro quadro.
 	await process_frame
 	var comeco := Time.get_ticks_msec()
@@ -54,7 +58,21 @@ func _initialize() -> void:
 		print("Nenhum teste encontrado.")
 		problemas += 1
 	print("\n%d testes, %d com problema, em %.1f s" % [_casos.size(), problemas, (Time.get_ticks_msec() - comeco) / 1000.0])
+	_tirar_a_pasta(OS.get_user_data_dir())
 	quit(1 if problemas > 0 else 0)
+
+
+func _por_a_pasta_da_rodada() -> void:
+	ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
+	ProjectSettings.set_setting("application/config/custom_user_dir_name", "%s testes %d" % [ProjectSettings.get_setting("application/config/name"), OS.get_process_id()])
+	DirAccess.make_dir_recursive_absolute(OS.get_user_data_dir())
+
+
+func _tirar_a_pasta(qual: String) -> void:
+	assert("%d" % OS.get_process_id() in qual)
+	for arquivo in DirAccess.get_files_at(qual):
+		DirAccess.remove_absolute(qual.path_join(arquivo))
+	DirAccess.remove_absolute(qual)
 
 
 func _rodar(i: int) -> void:
