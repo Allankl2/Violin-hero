@@ -73,3 +73,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Quando tiram a permissão do microfone no meio da música, a derrota espera o jogo saber disso, e a música volta de onde o som sumiu, mesmo com Esc nesse meio-tempo.
 - A força do violino guardada no fim da música vale também para quem toca com arcadas curtas: "Baixe a caixa" não aparece mais à toa na música seguinte.
 - A medida do atraso aceita fone Bluetooth cujo atraso anda um pouco durante os bipes, e os bipes ficaram um pouco mais altos, para uma conversa por perto não atrapalhar.
+- Sem a permissão do microfone, antes ou no meio dos bipes, a medida do atraso para e mostra "Abrir a permissão", em vez de mandar aumentar o volume.

@@ -239,7 +239,9 @@ func _mostrar_os_dois() -> void:
 func _process(delta: float) -> void:
 	if _lista:
 		return
-	if microfone.estado in [Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO]:
+	# Sem permissao, o Windows abre o microfone e manda silencio.
+	if (microfone.estado in [Microfone.Estado.SEM_MICROFONE, Microfone.Estado.NEGADO, Microfone.Estado.DESCONECTADO]
+			or microfone.motivo() == Microfone.Motivo.SEM_PERMISSAO):
 		if passo == Passo.MEDINDO:
 			_sessao.parar()
 			_ir(Passo.CAIXA if usa_caixa else Passo.FONE)
@@ -256,6 +258,9 @@ func _process(delta: float) -> void:
 
 ## Enter antes de o microfone abrir espera ele.
 func _comecar_a_medir(pela_caixa: bool) -> void:
+	if _sem_microfone.visible:
+		# O Enter e do botao do aviso.
+		return
 	usa_caixa = pela_caixa
 	if not microfone.abriu():
 		_espera_abrir = true
