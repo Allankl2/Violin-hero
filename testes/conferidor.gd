@@ -4,6 +4,8 @@ extends RefCounted
 var falhas := PackedStringArray()
 var notas := PackedStringArray()
 var conferidas := 0
+## Por que este computador nao deixou fazer o teste. Vazio: o teste rodou.
+var pulou := ""
 
 
 func certo(condicao: bool, mensagem: String) -> void:
@@ -18,6 +20,11 @@ func igual(veio: Variant, esperado: Variant, mensagem: String) -> void:
 
 func perto(veio: float, esperado: float, folga: float, mensagem: String) -> void:
 	certo(absf(veio - esperado) <= folga, "%s: esperava %.3f (folga %.3f), veio %.3f" % [mensagem, esperado, folga, veio])
+
+
+## So para o que falta no computador, e nao no jogo. Quem roda ve que o teste nao foi feito.
+func pular(motivo: String) -> void:
+	pulou = motivo
 
 
 ## Numero que vale mostrar mesmo quando o teste passa.

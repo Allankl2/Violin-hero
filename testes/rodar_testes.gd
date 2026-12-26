@@ -10,7 +10,8 @@ extends SceneTree
 ##
 ## O que os testes guardam fica numa pasta so desta rodada, apagada no fim: duas rodadas lado a
 ## lado nao se atrapalham, e as opcoes do jogo de verdade ficam como estao. A que uma rodada derrubada
-## no meio deixou sai na proxima, uma hora depois.
+## no meio deixou sai na proxima, uma hora depois. A de uma rodada que so esta parada fica, porque o
+## computador dormiu ou alguem parou no depurador.
 ##
 ## Nenhum teste abre uma pagina do Windows de verdade: ela responde que nao abriu.
 
@@ -23,6 +24,8 @@ const MARCA := "rodada_de_testes"
 
 var _casos: Array[Dictionary] = []
 var _comeco_do_nome := ""
+## Aberta ate o fim da rodada. No Windows, arquivo aberto nao se apaga.
+var _marca: FileAccess
 
 
 func _initialize() -> void:
@@ -33,6 +36,7 @@ func _initialize() -> void:
 	var comeco := Time.get_ticks_msec()
 	var filtro := OS.get_cmdline_user_args()
 	var problemas := 0
+	var pulados := 0
 	for arquivo in DirAccess.get_files_at("res://testes"):
 		if not (arquivo.begins_with("teste_") and arquivo.ends_with(".gd")):
 			continue
@@ -56,9 +60,12 @@ func _initialize() -> void:
 		var c: Conferidor = caso.c
 		if not caso.acabou:
 			c.falhas.append("o teste parou no meio por um erro no codigo")
-		elif c.conferidas == 0:
+		elif c.conferidas == 0 and c.pulou.is_empty():
 			c.falhas.append("o teste nao conferiu nada")
-		print(("ok    " if c.falhas.is_empty() else "FALHA ") + caso.nome)
+		print(("FALHA " if not c.falhas.is_empty() else "ok    " if c.pulou.is_empty() else "PULOU ") + caso.nome)
+		if not c.pulou.is_empty():
+			print("        " + c.pulou)
+			pulados += 1
 		for n in c.notas:
 			print("        " + n)
 		for f in c.falhas:
@@ -67,7 +74,9 @@ func _initialize() -> void:
 	if _casos.is_empty():
 		print("Nenhum teste encontrado.")
 		problemas += 1
-	print("\n%d testes, %d com problema, em %.1f s" % [_casos.size(), problemas, (Time.get_ticks_msec() - comeco) / 1000.0])
+	print("\n%d testes, %d com problema, %sem %.1f s" % [_casos.size(), problemas, "%d pulado%s, " % [pulados, "s" if pulados > 1 else ""] if pulados > 0 else "", (Time.get_ticks_msec() - comeco) / 1000.0])
+	if _marca:
+		_marca.close()
 	_tirar_a_pasta(OS.get_user_data_dir())
 	quit(1 if problemas > 0 else 0)
 
@@ -82,17 +91,24 @@ func _por_a_pasta_da_rodada() -> void:
 	while DirAccess.make_dir_absolute(OS.get_user_data_dir()) == ERR_ALREADY_EXISTS:
 		numero += 1
 		ProjectSettings.set_setting("application/config/custom_user_dir_name", _comeco_do_nome + str(numero))
-	var marca := FileAccess.open(OS.get_user_data_dir().path_join(MARCA), FileAccess.WRITE)
-	if marca:
-		marca.close()
+	_marca = FileAccess.open(OS.get_user_data_dir().path_join(MARCA), FileAccess.WRITE)
+	if _marca:
+		_marca.store_string(str(OS.get_process_id()))
+		_marca.flush()
 	_tirar_as_velhas(OS.get_user_data_dir().get_base_dir(), VELHA_S)
 
 
 func _tirar_as_velhas(onde: String, idade_s: int) -> void:
 	for vizinha in DirAccess.get_directories_at(onde):
 		var qual := onde.path_join(vizinha)
-		if qual != OS.get_user_data_dir() and Time.get_unix_time_from_system() - FileAccess.get_modified_time(qual) > idade_s:
+		if qual != OS.get_user_data_dir() and Time.get_unix_time_from_system() - FileAccess.get_modified_time(qual) > idade_s and not _ainda_roda(qual):
 			_tirar_a_pasta(qual)
+
+
+## A rodada dona da pasta pode estar parada ha horas. No Windows, quem responde e a marca, que nao se apaga.
+static func _ainda_roda(qual: String) -> bool:
+	var dona := FileAccess.get_file_as_string(qual.path_join(MARCA)).to_int()
+	return dona > 0 and OS.get_name() != "Windows" and OS.execute("kill", ["-0", str(dona)], [], true) == 0
 
 
 ## So apaga uma pasta feita por uma rodada: o nome inteiro, a marca, e nada de atalho. Tambem nao entra em
@@ -102,7 +118,7 @@ func _tirar_a_pasta(qual: String) -> void:
 	if qual.get_file() != _comeco_do_nome + str(numero.to_int()) or _e_atalho(qual):
 		return
 	var marca := qual.path_join(MARCA)
-	if not FileAccess.file_exists(marca) or _e_atalho(marca):
+	if not FileAccess.file_exists(marca) or _e_atalho(marca) or DirAccess.remove_absolute(marca) != OK:
 		return
 	for arquivo in DirAccess.get_files_at(qual):
 		if not _e_atalho(qual.path_join(arquivo)):
