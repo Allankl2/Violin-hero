@@ -282,6 +282,44 @@ func na_arvore_o_aviso_segura_o_clique(c: Conferidor, raiz: Window) -> void:
 	_fechar(tela)
 
 
+## O Tab tambem nao chega nos botoes de tras, nem no aviso nem na lista aberta por ele.
+func na_arvore_tab_nao_passa_do_aviso(c: Conferidor, raiz: Window) -> void:
+	for qual in [0, 1]:
+		for com_a_lista in [false, true]:
+			var texto := "%s, %s" % [["Medir", "Uso caixa"][qual], "lista" if com_a_lista else "aviso"]
+			var tela := _abrir(raiz)
+			_abriu(tela)
+			_soltar(tela)
+			tela._dois.escolher(qual)
+			# So o escolhido nao abre: o aviso leva para a lista.
+			tela.microfone.opcoes.guardar_microfone("USB")
+			tela.microfone._em_uso = "USB"
+			tela.microfone._so_este_falha = true
+			tela.microfone.estado = Microfone.Estado.DESCONECTADO
+			tela._process(0.016)
+			if com_a_lista:
+				tela._abrir_a_lista()
+			for vez in 3:
+				Teclado.tecla(raiz, KEY_TAB)
+				c.igual(raiz.gui_get_focus_owner(), null, texto + ": o Tab nao acha nada atras")
+				tela._process(0.016)
+			if com_a_lista:
+				var testando: String = tela._lista._testando
+				Teclado.tecla(raiz, KEY_UP)
+				c.certo(tela._lista._testando != testando, texto + ": as setas andam pela lista")
+				tela._fechar_a_lista()
+				tela.microfone.voltar_ao_guardado()
+				tela.microfone.estado = Microfone.Estado.DESCONECTADO
+				tela._process(0.016)
+			c.igual([tela.passo, tela._sem_microfone.visible, tela._sessao.medindo], [Passo.FONE, true, false], texto + ": nada mudou")
+			tela.microfone.estado = Microfone.Estado.OUVINDO
+			tela._process(0.016)
+			c.igual([tela._sem_microfone.visible, tela._dois.escolhido(), raiz.gui_get_focus_owner()], [false, qual, tela._dois.areas[qual]], texto + ": volta no mesmo botao")
+			Teclado.tecla(raiz, KEY_TAB)
+			c.igual(tela._dois.escolhido(), 1 - qual, texto + ": sem o aviso, o Tab anda")
+			_fechar(tela)
+
+
 ## Tiraram a permissao no fim dos bipes: a medida espera o microfone dizer por que calou.
 func na_arvore_calou_no_fim_dos_bipes(c: Conferidor, raiz: Window) -> void:
 	for ouvidos in [2, 4]:

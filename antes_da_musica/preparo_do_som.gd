@@ -259,15 +259,18 @@ func _process(delta: float) -> void:
 	_barra.mostrar(microfone.nivel(), delta)
 
 
-## Com um aviso ou a lista por cima, as setas nao andam pelos botoes de tras.
+## Com um aviso ou a lista por cima, as setas e o Tab nao chegam nos botoes de tras.
 func _guardar_o_foco() -> void:
 	var dono := get_viewport().gui_get_focus_owner()
 	if dono:
 		_tinha_o_foco = dono
-		dono.release_focus()
+	for escolhas in [_dois, _um]:
+		escolhas.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
 
 
 func _devolver_o_foco() -> void:
+	for escolhas in [_dois, _um]:
+		escolhas.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
 	if _tinha_o_foco and _tinha_o_foco.is_visible_in_tree():
 		_tinha_o_foco.grab_focus()
 	_tinha_o_foco = null
