@@ -56,7 +56,7 @@ func na_arvore_sem_microfone_a_musica_nao_comeca(c: Conferidor, raiz: Window) ->
 	for motivo in [Liga.SEM_MICROFONE, Liga.NEGADO, Liga.DESCONECTADO]:
 		var tela := _abrir(raiz, motivo)
 		tela.comecar()
-		tela._process(0.016)
+		_passar(tela, 1.6 if motivo == Liga.DESCONECTADO else 0.016)
 		c.igual([tela._som.playing, tela._sem_microfone.visible], [false, true], "%s: avisa, e nada toca" % Liga.keys()[motivo])
 		tela._process(20.0)
 		c.igual([tela._partitura.batida, tela.placar.julgadas, tela.placar.plateia], [tela._partitura.batida, 0, 70], "nada conta")
@@ -93,7 +93,7 @@ func na_arvore_o_cartao_diz_o_motivo(c: Conferidor, raiz: Window) -> void:
 	tela.microfone.estado = Liga.LIGANDO
 	tela._process(0.016)
 	c.igual(frases.call()[0], "O Windows não deixou", "tentando de novo, ainda vale")
-	tela.microfone.estado = Liga.DESCONECTADO
+	tela.microfone.estado = Liga.SEM_MICROFONE
 	tela._process(0.016)
 	c.igual([aviso._geral.visible, frases.call(), aviso._menu.position], [true, [], aviso.MENU.position], "desligado: o aviso de sempre")
 	_fechar(tela)
@@ -474,7 +474,9 @@ func na_arvore_volta_no_comeco_da_nota(c: Conferidor, raiz: Window) -> void:
 	tela._partitura.atualizar()
 	tela.microfone.estado = Liga.DESCONECTADO
 	tela._process(0.016)
-	c.igual([tela._sem_microfone.visible, tela._relogio.pausado, tela._som.stream_paused], [true, true, true], "para e avisa")
+	c.igual([tela._sem_microfone.visible, tela._relogio.pausado, tela._som.stream_paused], [false, true, true], "para na hora, e o aviso espera o motivo")
+	_passar(tela, 1.6)
+	c.certo(tela._sem_microfone.visible, "avisa")
 	tela.microfone.estado = Liga.OUVINDO
 	tela._process(0.016)
 	c.igual([tela._sem_microfone.visible, tela._volta.visible, tela._volta._numero.texto], [false, true, "3"], "voltei a ouvir")
@@ -488,7 +490,7 @@ func na_arvore_volta_no_comeco_da_nota(c: Conferidor, raiz: Window) -> void:
 	c.igual([tela._volta._numero.texto, tela._relogio.pausado], ["1", false], "o arco ja pode comecar")
 	tela.microfone.estado = Liga.DESCONECTADO
 	tela._process(0.016)
-	c.igual([tela._volta.visible, tela._sem_microfone.visible, tela._relogio.pausado], [false, true, true], "caiu de novo")
+	c.igual([tela._volta.visible, tela._sem_microfone.visible, tela._relogio.pausado], [false, false, true], "caiu de novo")
 	tela.microfone.estado = Liga.OUVINDO
 	tela._process(0.016)
 	c.igual([tela._volta._numero.texto, tela.juiz.atual], ["3", 6], "conta de novo, na mesma nota")
@@ -533,6 +535,79 @@ func na_arvore_volta_na_nota_certa(c: Conferidor, raiz: Window) -> void:
 			tela.juiz.atual = caso[1] - 1
 			c.igual(tela._nota_da_volta(), caso[1] - 1, "tempo %.2f: a de antes ainda sem resultado" % caso[0])
 	_fechar(tela)
+
+
+## A musica para na hora. O aviso so vem quando o jogo sabe o motivo, ou depois de 1,5 s.
+func na_arvore_o_aviso_espera_o_motivo(c: Conferidor, raiz: Window) -> void:
+	for caso in [["USB", true, 0.3, Motivo.ESTE_OCUPADO], ["USB", false, 1.6, Motivo.ESTE_NAO_ABRIU], ["Default", false, 1.6, Motivo.NAO_ABRIU]]:
+		var tela := _no_meio(raiz, 6.5)
+		var m := tela.microfone
+		m._em_uso = caso[0]
+		m.estado = Liga.DESCONECTADO
+		_passar(tela, 0.2)
+		c.igual([tela._relogio.pausado, tela._som.stream_paused, tela._sem_microfone.visible], [true, true, false], "%s: para, e nada de aviso" % [caso])
+		m._so_este_falha = caso[1]
+		m.causa = Causa.OCUPADO if caso[1] else Causa.NAO_SEI
+		_passar(tela, caso[2] - 0.2)
+		c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, caso[3]], "%s: o aviso certo, de primeira" % [caso])
+		m.estado = Liga.LIGANDO
+		m._so_este_falha = false
+		_passar(tela, 0.3)
+		c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, caso[3]], "abrindo de novo, o aviso fica")
+		m.estado = Liga.OUVINDO
+		tela._process(0.016)
+		c.igual([tela._sem_microfone.visible, tela._volta.visible, tela.juiz.atual], [false, true, 6], "volta na mesma nota")
+		_fechar(tela)
+
+
+## O aparelho saiu do computador: isso o jogo sabe na hora.
+func na_arvore_o_aparelho_saiu(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	tela.microfone._sumiu = true
+	tela.microfone.estado = Liga.DESCONECTADO
+	_passar(tela, 0.04)
+	c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, Motivo.OUTRO], "Sem microfone")
+	_fechar(tela)
+
+
+## Um quadro de 3 s, com o Windows abrindo o microfone, nao vira o motivo errado.
+func na_arvore_tela_congelada_nao_gasta_a_espera(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_meio(raiz, 6.5)
+	tela.microfone.estado = Liga.DESCONECTADO
+	tela._process(0.016)
+	tela._process(3.0)
+	c.certo(not tela._sem_microfone.visible, "ainda espera")
+	_fechar(tela)
+
+
+## Esc no meio da espera pausa. Continuar volta na nota em que ele caiu, ou avisa se ele nao voltou.
+func na_arvore_esc_enquanto_descobre(c: Conferidor, raiz: Window) -> void:
+	for voltou in [true, false]:
+		var tela := _no_meio(raiz, 6.5)
+		tela._ultima_leitura = Tela._agora() + tela._atraso() - 1.0
+		tela._relogio._zero -= 1.0
+		tela.juiz.estados[6] = Estado.ERROU
+		tela.juiz.atual = 7
+		tela._julgou(6, Estado.ERROU)
+		tela.microfone.estado = Liga.DESCONECTADO
+		_passar(tela, 0.2)
+		Teclado.tecla(raiz, KEY_ESCAPE)
+		_passar(tela, 3.0)
+		c.igual([tela._pausa.visible, tela._sem_microfone.visible], [true, false], "a pausa fica sozinha")
+		if voltou:
+			tela.microfone.estado = Liga.OUVINDO
+		Teclado.tecla(raiz, KEY_ESCAPE)
+		_passar(tela, 0.016 if voltou else 1.6)
+		c.igual([tela._pausa.visible, tela._sem_microfone.visible, tela._volta.visible], [false, not voltou, voltou], "voltou: %s" % voltou)
+		tela.microfone.estado = Liga.OUVINDO
+		tela._process(0.016)
+		c.igual([tela._volta.visible, tela.juiz.atual], [true, 6], "a nota em que caiu")
+		_fechar(tela)
+
+
+static func _passar(tela: Tela, segundos: float) -> void:
+	for i in maxi(1, roundi(segundos / 0.1)):
+		tela._process(minf(segundos, 0.1))
 
 
 func na_arvore_esc_e_o_botao_vao_ao_menu(c: Conferidor, raiz: Window) -> void:

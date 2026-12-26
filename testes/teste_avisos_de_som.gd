@@ -371,7 +371,8 @@ func na_arvore_aviso_e_microfone_que_sai(c: Conferidor, raiz: Window) -> void:
 		Teclado.tecla(raiz, KEY_ESCAPE)
 		c.igual([saidas[0], tela._pausa.visible], [2, false], "menu")
 		tela.microfone.estado = Liga.DESCONECTADO
-		tela._process(0.016)
+		for i in 16:
+			tela._process(0.1)
 		c.igual([tela._aviso_de_som.visible, tela._sem_microfone.visible], [false, true], "sem microfone")
 		tela.microfone.estado = Liga.OUVINDO
 		tela._process(0.016)

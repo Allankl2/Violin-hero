@@ -80,6 +80,10 @@ const SURDO_S := 0.3
 ## O aparelho mudo pode dar um estalo ao abrir. So depois de uma nota, ou de chegar som por
 ## mais que isto, o jogo sabe que ele ouve.
 const ESTALO_S := 2.5
+## A musica para na hora, e o aviso espera o jogo descobrir o motivo, ate este tempo.
+const DESCOBRE_S := 1.5
+## Abrir o microfone pode congelar a tela. Um quadro comprido nao gasta essa espera.
+const QUADRO_NO_MAXIMO_S := 0.25
 const REACAO_S := 1.5
 const ENTRE_REACOES_S := 3.0
 ## A pessoa tocou uma corda por este tempo, com a musica parada.
@@ -156,6 +160,8 @@ var _volta := Volta.new()
 var _aviso_de_som := AvisoDeSom.new()
 var _vazamento := Vazamento.new()
 var _pausa: Pausa
+## Ha quanto tempo a musica parou por falta de microfone. Negativo quando nao parou.
+var _sem_ouvir_ha := -1.0
 ## "Qual microfone?", aberta por cima da musica parada.
 var _lista: Control
 var _diz_na_volta := Volta.Diz.VOLTEI_A_OUVIR
@@ -380,18 +386,19 @@ func _vigiar_o_microfone(delta: float) -> void:
 	if _pausa.visible:
 		# Parado de proposito: o microfone so importa quando a pessoa continuar.
 		return
-	if _falta_microfone():
-		if not _sem_microfone.visible:
-			_aviso_de_som.hide()
-			_vazamento.parar()
-			_parar_sem_microfone()
-		elif microfone.estado != Microfone.Estado.LIGANDO:
-			# O motivo pode mudar no meio da espera. Abrindo de novo, ainda vale o de antes.
-			_dizer_o_motivo()
-	elif _sem_microfone.visible:
-		if microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]:
+	var falta := _falta_microfone()
+	if falta and _sem_ouvir_ha < 0.0:
+		_aviso_de_som.hide()
+		_vazamento.parar()
+		_parar_sem_microfone()
+	elif _sem_ouvir_ha >= 0.0:
+		_sem_ouvir_ha += minf(delta, QUADRO_NO_MAXIMO_S)
+		if not falta and microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]:
+			_sem_ouvir_ha = -1.0
 			_sem_microfone.hide()
 			_voltar_a_ouvir()
+		else:
+			_dizer_o_motivo()
 	elif _espera_abrir and (microfone.estado != Microfone.Estado.LIGANDO or _ligando_ha > ESPERA_ABRIR_S):
 		_comecar_ja()
 
@@ -503,11 +510,21 @@ func _guardar_a_forca_do_violino() -> void:
 	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), _volumes_do_violino[int(_volumes_do_violino.size() * FORCA_DO_VIOLINO)])
 
 
+## O motivo pode mudar no meio da espera. Abrindo de novo, ainda vale o de antes.
 func _dizer_o_motivo() -> void:
-	_sem_microfone.mostrar(microfone.motivo(), _antes_da_primeira())
+	if _sem_microfone.visible and microfone.estado == Microfone.Estado.LIGANDO:
+		return
+	var motivo := microfone.motivo()
+	if not microfone.sabe_o_motivo():
+		if _sem_ouvir_ha < DESCOBRE_S:
+			return
+		motivo = Microfone.Motivo.NAO_ABRIU if microfone.nome_atual() == Microfone.PADRAO else Microfone.Motivo.ESTE_NAO_ABRIU
+	_sem_microfone.mostrar(motivo, _antes_da_primeira())
 
 
 func _parar_sem_microfone() -> void:
+	# O tempo em que ele ja estava abrindo tambem conta.
+	_sem_ouvir_ha = _ligando_ha
 	if _volta.visible:
 		# Caiu de novo na contagem: a volta segue sendo na mesma nota.
 		_volta.hide()
@@ -580,9 +597,11 @@ func _pausar_e_perguntar() -> void:
 		_volta.hide()
 		pausar()
 	elif _comecou:
-		_volta_em = minf(_na_tela, _ouviu_ate()) if _surdo() else _na_tela
+		if _sem_ouvir_ha < 0.0:
+			_volta_em = minf(_na_tela, _ouviu_ate()) if _surdo() else _na_tela
 		_parou_na_nota = true
 		pausar()
+	_sem_ouvir_ha = -1.0
 	_pausa.abrir()
 
 

@@ -8,6 +8,8 @@ var atual := "Default"
 ## com o de agora aberto, e fica preso no que nao abre.
 var de_verdade := "Default"
 var nao_abrem := PackedStringArray()
+## Aberto, segue mandando som. Fechado, nao abre mais: outro programa pegou, ou tiraram a permissao.
+var nao_reabrem := PackedStringArray()
 ## O Godot demora a passar para este.
 var nome_que_nao_troca := ""
 ## Prova cada microfone antes de trocar, como no Windows.
@@ -42,8 +44,26 @@ func escolher(nome: String) -> void:
 	_passar_para_o_escolhido()
 
 
+func fica_aberto() -> bool:
+	return prova
+
+
+func aberto() -> bool:
+	return ligado
+
+
+func parou() -> bool:
+	return prova and ligado and de_verdade in nao_abrem
+
+
 func ligar() -> Error:
-	ligado = deixa_ligar and not de_verdade in nao_abrem
+	if ligado and prova:
+		return OK
+	# Ao abrir, o Godot joga fora o que ninguem leu. Ao trocar com ele aberto, nao.
+	_trava.lock()
+	fila.clear()
+	_trava.unlock()
+	ligado = deixa_ligar and not de_verdade in nao_abrem and not de_verdade in nao_reabrem
 	vezes_que_ligou += 1
 	var deu := OK if ligado else ERR_CANT_OPEN
 	_passar_para_o_escolhido()
@@ -74,6 +94,10 @@ func como_foi_a_prova() -> Prova:
 
 
 func parar_a_prova() -> void:
+	pass
+
+
+func esperar_a_troca(_nome: String) -> void:
 	pass
 
 

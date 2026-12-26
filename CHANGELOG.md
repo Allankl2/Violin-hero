@@ -78,3 +78,5 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Nota repetida com arcada curta, logo depois de uma nota inteira, não sai mais "Errou". E um microfone que falha por um instante não conta como arcada.
 - O aviso de música alta também percebe uma caixinha de celular, quase sem graves. Com ele na tela, segurar uma nota forte por uns 2 s basta para o jogo aprender a força do violino, e notas curtas repetidas não contam.
 - Um microfone que falha por um instante bem na troca de arco não faz mais a segunda de duas notas iguais sair "Errou". E, com outra música alta na sala, o aviso de música alta sai da tela mais cedo.
+- O aviso de microfone que parou espera até 1,5 s para já aparecer com o motivo certo, em vez de trocar de texto na frente da pessoa.
+- No Windows, o microfone escolhido que para de abrir no menu não prende mais o jogo: escolher outro na lista funciona. Para isso, o microfone fica aberto de uma tela para a outra até o jogo fechar.

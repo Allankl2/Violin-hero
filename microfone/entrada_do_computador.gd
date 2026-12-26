@@ -28,6 +28,12 @@ const PADRAO := "Default"
 ## Passar para o padrao leva o tempo de abrir ele. Mais que isto, nao vai passar.
 const SOLTA_NO_MAXIMO_MS := 300
 
+## O Windows manda som a cada 10 ms. Sem nada por este tempo, o microfone parou.
+const SOM_CHEGA_MS := 300
+
+## Um so para o jogo todo, como o microfone do Godot.
+static var _aberto := false
+
 var canais := Canais.new()
 
 ## Falso nos testes: la a pagina do Windows nao abre na tela de quem roda.
@@ -93,14 +99,42 @@ func parar_a_prova() -> void:
 	_prova = -1
 
 
+## No Windows, o Godot so sai de um microfone com ele aberto. Se o jogo fechasse a cada tela, um que
+## parasse de abrir no menu prenderia o jogo: fica aberto de uma tela para a outra. Ninguem le o som.
+func fica_aberto() -> bool:
+	return OS.get_name() == "Windows"
+
+
+func aberto() -> bool:
+	return _aberto
+
+
+## O que ficou aberto nao manda mais som. Sem ler: o que chegou enquanto ninguem ouvia nao serve.
+func parou() -> bool:
+	if not _aberto:
+		return false
+	var antes := disponiveis()
+	var ate := Time.get_ticks_msec() + SOM_CHEGA_MS
+	while disponiveis() == antes:
+		if Time.get_ticks_msec() >= ate:
+			return true
+		OS.delay_msec(2)
+	return false
+
+
 ## O microfone em uso parou. No Windows, o Godot so troca com um aberto: fechar este agora prenderia
 ## o jogo nele, se ele nao abrir mais. Passa para o padrao antes de fechar.
 func soltar() -> void:
 	if OS.get_name() != "Windows":
 		return
 	escolher(PADRAO)
+	esperar_a_troca(PADRAO)
+
+
+## O Godot troca de microfone em outra linha de execucao, um instante depois de escolher.
+func esperar_a_troca(nome: String) -> void:
 	var ate := Time.get_ticks_msec() + SOLTA_NO_MAXIMO_MS
-	while escolhido() != PADRAO and Time.get_ticks_msec() < ate:
+	while escolhido() != nome and Time.get_ticks_msec() < ate:
 		OS.delay_msec(2)
 
 
@@ -112,6 +146,7 @@ func ligar() -> Error:
 	var deu := AudioServer.set_input_device_active(true)
 	OS.remove_logger(ouvido)
 	_erro = ouvido.texto
+	_aberto = deu == OK
 	return deu
 
 
@@ -146,6 +181,7 @@ static func negado(resposta: Array) -> bool:
 
 
 func desligar() -> void:
+	_aberto = false
 	AudioServer.set_input_device_active(false)
 
 

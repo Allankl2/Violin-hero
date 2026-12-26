@@ -99,6 +99,8 @@ var _abre_em := 0.0
 var _provando := false
 ## A prova disse que este nao abre, e que o padrao abre.
 var _so_este_falha := false
+## O que o jogo ouvia saiu do computador.
+var _sumiu := false
 var _linha: Thread
 var _trava := Mutex.new()
 var _parar := false
@@ -195,13 +197,17 @@ func ligar() -> void:
 
 
 func desligar() -> void:
-	_fechar()
+	# O mudo reabre do zero. Veja _notification.
+	_fechar(estado != Estado.MUDO)
 	_mudar(Estado.DESLIGADO)
 
 
 func _abrir() -> void:
 	_abre_em = 0.0
 	_desde_a_tentativa = 0.0
+	if entrada.parou():
+		entrada.soltar()
+		entrada.desligar()
 	var qual := _qual_ligar(_lista)
 	_so_este_falha = _so_este_falha and qual == _em_uso
 	_em_uso = qual
@@ -214,8 +220,18 @@ func _abrir() -> void:
 
 func _abrir_ja() -> void:
 	_so_este_falha = false
+	var o_mesmo: bool = entrada.escolhido() == _em_uso
 	entrada.escolher(_em_uso)
-	if entrada.ligar() != OK:
+	if entrada.aberto() and o_mesmo:
+		# Ja esta aberto e ouvindo. Fechar para abrir de novo prenderia o jogo, se outro programa pegou
+		# ele, ou se tiraram a permissao. So joga fora o que chegou enquanto ninguem ouvia.
+		entrada.ler(entrada.disponiveis())
+	elif entrada.aberto():
+		# O Godot guarda o que ninguem leu, e com ele aberto o resto do anterior passaria por som
+		# deste: um mudo pareceria bom. Fechar e abrir joga fora.
+		entrada.esperar_a_troca(_em_uso)
+		entrada.desligar()
+	if not entrada.aberto() and entrada.ligar() != OK:
 		_nao_abriu()
 		return
 	if estado == Estado.NEGADO:
@@ -238,7 +254,8 @@ func _nao_abriu() -> void:
 	_mudar(Estado.NEGADO)
 
 
-func _fechar() -> void:
+## fica: se o microfone esta bom, para de ouvir sem fechar ele. Veja fica_aberto().
+func _fechar(fica := false) -> void:
 	_abre_em = 0.0
 	if _provando:
 		_provando = false
@@ -249,9 +266,10 @@ func _fechar() -> void:
 		_trava.unlock()
 		_linha.wait_to_finish()
 		_linha = null
-		if estado == Estado.DESCONECTADO and _em_uso != PADRAO:
-			entrada.soltar()
-		entrada.desligar()
+		if not (fica and estado != Estado.DESCONECTADO and entrada.fica_aberto()):
+			if estado in [Estado.DESCONECTADO, Estado.MUDO] and _em_uso != PADRAO:
+				entrada.soltar()
+			entrada.desligar()
 	_primeiro_som_us = 0
 
 
@@ -296,7 +314,7 @@ func _trocar_ja_ja() -> void:
 		return
 	if _qual_ligar(_lista) == _em_uso and _linha:
 		return
-	_fechar()
+	_fechar(true)
 	_esquecer_o_que_ouviu()
 	_em_uso = _qual_ligar(_lista)
 	_abre_em = ESPERA_PARA_ABRIR_S
@@ -338,6 +356,13 @@ func motivo() -> Motivo:
 	if estado == Estado.NEGADO and not preso() and causa == Entrada.Causa.OCUPADO:
 		return Motivo.ESTE_OCUPADO
 	return Motivo.OUTRO
+
+
+## Logo que o som para, o jogo ainda nao sabe por que: a prova leva um tempo para responder.
+func sabe_o_motivo() -> bool:
+	if estado in [Estado.LIGANDO, Estado.DESCONECTADO]:
+		return _sumiu or motivo() != Motivo.OUTRO
+	return true
 
 
 ## Abre a pagina do Windows com os aparelhos e o volume de entrada.
@@ -393,8 +418,8 @@ func _ver_a_prova() -> void:
 		_so_este_falha = true
 		causa = NAO_ABRE_POR[foi]
 		_mudar(Estado.DESCONECTADO)
-	elif foi == Entrada.Prova.ABRE or entrada.escolhido() != PADRAO:
-		# O padrao nao abre, mas o jogo ja passou dele: so resta tentar.
+	elif foi == Entrada.Prova.ABRE or entrada.aberto() or entrada.escolhido() != PADRAO:
+		# O padrao nao abre, mas o jogo ja passou dele, ou esta com ele aberto: so resta tentar.
 		_abrir_ja()
 	elif entrada.ligar() == OK:
 		# Voltou a abrir enquanto a prova corria. Prova de novo na proxima tentativa.
@@ -415,6 +440,9 @@ func conferir_lista() -> void:
 	var nomes := _nomes()
 	if nomes == _lista:
 		return
+	var tirados := Array(_lista).filter(func(n: String) -> bool: return not n in nomes)
+	# Pelo padrao, o jogo nao sabe o nome do que ouve.
+	_sumiu = _sumiu or (not tirados.is_empty() if _em_uso == PADRAO and estado == Estado.DESCONECTADO else _em_uso in tirados)
 	_lista = nomes
 	lista_mudou.emit(nomes)
 	if estado == Estado.DESLIGADO:
@@ -438,6 +466,7 @@ func _vigiar() -> void:
 		# Parou de repente: tenta abrir ja, que e quando o Windows diz por que.
 		if chegou > _ligou_us and estado != Estado.DESCONECTADO:
 			_desde_a_tentativa = TENTA_DE_NOVO_S - TENTA_LOGO_S
+			_desde_a_lista = CONFERIR_LISTA_S
 		_mudar(Estado.DESCONECTADO)
 	elif primeiro > 0 and agora - maxi(vivo, primeiro) > MUDO_S * 1e6:
 		if estado != Estado.MUDO:
@@ -450,6 +479,8 @@ func _vigiar() -> void:
 func _mudar(novo: Estado) -> void:
 	if novo == estado:
 		return
+	if novo in [Estado.OUVINDO, Estado.MUDO]:
+		_sumiu = false
 	estado = novo
 	estado_mudou.emit(novo)
 
