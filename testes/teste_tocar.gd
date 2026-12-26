@@ -11,6 +11,8 @@ const Notas := preload("res://microfone/notas.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Violino := preload("res://testes/violino_simulado.gd")
 const Reconhecedor := preload("res://microfone/reconhecedor.gd")
+const Opcoes := preload("res://microfone/opcoes_do_som.gd")
+const Falsa := preload("res://testes/entrada_falsa.gd")
 const Estado := Juiz.Estado
 
 const TAXA := 44100.0
@@ -215,22 +217,91 @@ func teste_microfone_que_corta_o_ruido_depressa(c: Conferidor) -> void:
 		c.igual(j.estados, [Estado.ACERTOU, Estado.ACERTOU] as Array[Estado], "tocou as duas, corta o ruido: %s" % corta)
 	# Ouviu a sala antes: por mais que a falha dure, nao e corte de ruido.
 	var j := _tocar([[69, 0.0, 0.0, 0.96], [71, 0.0, 3.0, 3.96], [72, 0.0, 4.0, 4.96]], [69, 69, 69, 71, 72], 0.0, INF, 1.0, [0.5, 2.5], false, -2.0, -60.0)
-	c.certo(not j._corta_o_ruido, "falha comprida")
+	c.certo(not j.corte.cortou(-20.0), "falha comprida")
 
 
-## O juiz conhece o microfone pela introducao: a tela tem que entregar as leituras dela tambem.
+## Quem corta o ruido so deixa passar o que e quase tao forte quanto o violino. Um som fraco que dura e a
+## sala, ou a corda morrendo. O instante antes de cortar nao conta.
+func teste_conhece_quem_corta_o_ruido(c: Conferidor) -> void:
+	# (volume, ate que segundo)
+	for caso in [
+		["mudo ate a primeira nota", [[-120.0, 2.0], [-20.0, 3.0]], true],
+		["falou na introducao", [[-120.0, 1.2], [-25.0, 2.0], [-120.0, 2.3], [-20.0, 3.0]], true],
+		["o som acaba antes do corte", [[-120.0, 2.0], [-20.0, 3.0], [-45.0, 3.05]], true],
+		["a sala, um instante antes da nota", [[-120.0, 2.0], [-60.0, 2.15], [-20.0, 3.0]], false],
+		["a corda morrendo", [[-120.0, 2.0], [-20.0, 3.0], [-45.0, 3.15]], false],
+		["silencio curto", [[-120.0, 0.8], [-20.0, 3.0]], false],
+	]:
+		var corte := Juiz.CorteDeRuido.new()
+		var s := 0.0
+		for trecho in caso[1]:
+			while s < trecho[1]:
+				corte.ouvir(s, trecho[0])
+				s += LEITURA_S
+		c.igual(corte.cortou(-20.0), caso[2], caso[0])
+
+
+## Na tela inteira, com o som chegando ao microfone. Com silencio na introducao, o que corta o ruido parece
+## mudo ate a primeira nota.
+func na_arvore_entrou_tarde_com_o_ruido_cortado(c: Conferidor, raiz: Window) -> void:
+	for sala in [0.0, 0.002]:
+		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
+		var entrada := Falsa.new()
+		tela.microfone = Microfone.new()
+		tela.microfone.entrada = entrada
+		tela.microfone.opcoes = Opcoes.new("user://teste_ruido_cortado.cfg")
+		raiz.add_child(tela.microfone)
+		raiz.add_child(tela)
+		tela.set_process(false)
+		tela.microfone.set_process(false)
+		tela.microfone.ligar()
+		var notas := tela.musica.notas
+		var b := tela.musica.batida_s()
+		const INTRODUCAO_S := 2.5
+		var v := Violino.new(TAXA, INTRODUCAO_S + 3.2 * b)
+		for i in v.som.size():
+			v.som[i] = sala * sin(i * 0.31)
+		for i in 3:
+			var tarde := 0.5 if i == 2 else 0.0
+			v.nota(INTRODUCAO_S + notas[i].tempo * b + tarde, notas[i].dura * b * 0.96 - tarde, Notas.nota_para_hz(notas[i].midi), {"fim": 0.01})
+		# Entre a segunda e a terceira, so zeros: o ruido cortado, ou o microfone que falhou.
+		for i in range(int((INTRODUCAO_S + 1.97 * b) * TAXA), int((INTRODUCAO_S + 2.0 * b + 0.5) * TAXA)):
+			v.som[i] = 0.0
+		tela._comecou = true
+		tela._relogio.comecar(entrada.agora_us() / 1e6 + tela._atraso(), tela.musica.comeco_s - INTRODUCAO_S)
+		var pedaco := int(TAXA / 10.0)
+		var viu := {}
+		for i in range(0, v.som.size(), pedaco):
+			entrada.passar(0.1, v.som.slice(i, i + pedaco))
+			tela.microfone._process(0.1)
+			if i < INTRODUCAO_S * TAXA:
+				viu[tela.microfone.estado] = true
+		var corta: bool = sala == 0.0
+		c.igual(viu.has(Microfone.Estado.OUVINDO), not corta, "na introducao, estados %s" % [viu.keys()])
+		c.igual(tela.juiz.estados.slice(0, 3), [Estado.ACERTOU, Estado.ACERTOU, Estado.ERROU if corta else Estado.ACERTOU], "a terceira 0,5 s tarde, corta o ruido: %s" % corta)
+		tela.microfone.desligar()
+		tela.microfone.free()
+		tela.free()
+
+
+## O juiz conhece o microfone pela introducao: a tela tem que entregar as leituras dela tambem. Trocou o
+## microfone, comeca de novo.
 func na_arvore_a_introducao_mostra_o_microfone(c: Conferidor, raiz: Window) -> void:
-	for volume_db in [-120.0, -60.0]:
+	for caso in [[-120.0, Microfone.Estado.LIGANDO], [-120.0, Microfone.Estado.MUDO], [-120.0, Microfone.Estado.OUVINDO], [-60.0, Microfone.Estado.OUVINDO]]:
+		var volume_db: float = caso[0]
 		var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
 		tela.microfone = Microfone.new()
-		tela.microfone.estado = Microfone.Estado.OUVINDO
+		tela.microfone.estado = caso[1]
 		raiz.add_child(tela)
 		tela.set_process(false)
 		tela._relogio.comecar(0.0)
 		tela._comecou = true
 		for i in 120:
-			tela._leu({"nota": -1, "hz": 0.0, "volume_db": volume_db, "tocando": false, "hora": tela._atraso() + 0.2 + i * LEITURA_S})
-		c.igual(tela.juiz._corta_o_ruido, volume_db < -95.0, "so ouviu %d dB na introducao" % volume_db)
+			tela.microfone.leu.emit({"nota": -1, "hz": 0.0, "volume_db": volume_db, "tocando": false, "hora": tela._atraso() + 0.2 + i * LEITURA_S})
+		c.igual(tela.juiz.corte.cortou(-20.0), volume_db < -95.0, "so ouviu %d dB na introducao, estado %d" % caso)
+		tela.microfone._em_uso = "outro"
+		tela.microfone.leu.emit({"nota": -1, "hz": 0.0, "volume_db": -120.0, "tocando": false, "hora": tela._atraso() + 3.0})
+		c.certo(not tela.juiz.corte.cortou(-20.0), "trocou o microfone")
 		tela.microfone.free()
 		tela.free()
 
@@ -582,8 +653,10 @@ func _tocar(trechos: Array, notas: Array = [69], queda := 0.0, falso := INF, dur
 			falso = INF
 		if t >= corte[0] and t < corte[1]:
 			if not some:
+				j.corte.ouvir(t * m.batida_s(), -120.0)
 				j.ler(t * m.batida_s(), 0.0, -120.0, true)
 		else:
+			j.corte.ouvir(t * m.batida_s(), volume)
 			j.ler(t * m.batida_s(), hz, volume, volume > -34.0)
 		t += LEITURA_S / m.batida_s()
 	return j
