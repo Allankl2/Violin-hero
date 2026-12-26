@@ -10,8 +10,10 @@ const SAIU_PADRAO_NAO_ABRE := 12
 const SAIU_SEM_SABER := 13
 const SAIU_OCUPADO := 14
 const SAIU_SEM_PERMISSAO := 15
+const SAIU_PADRAO_OCUPADO := 16
+const SAIU_PADRAO_SEM_PERMISSAO := 17
 
-enum Prova { ESPERANDO, ABRE, NAO_ABRE, OCUPADO, SEM_PERMISSAO, PADRAO_NAO_ABRE }
+enum Prova { ESPERANDO, ABRE, NAO_ABRE, OCUPADO, SEM_PERMISSAO, PADRAO_NAO_ABRE, PADRAO_OCUPADO, PADRAO_SEM_PERMISSAO }
 enum Causa { NAO_SEI, SEM_PERMISSAO, OCUPADO }
 
 ## Onde o Windows guarda as chaves de Privacidade e seguranca, Microfone. Basta uma negada.
@@ -89,7 +91,8 @@ func como_foi_a_prova() -> Prova:
 static func resposta(saida: int) -> Prova:
 	return {
 		SAIU_NAO_ABRE: Prova.NAO_ABRE, SAIU_OCUPADO: Prova.OCUPADO, SAIU_SEM_PERMISSAO: Prova.SEM_PERMISSAO,
-		SAIU_PADRAO_NAO_ABRE: Prova.PADRAO_NAO_ABRE,
+		SAIU_PADRAO_NAO_ABRE: Prova.PADRAO_NAO_ABRE, SAIU_PADRAO_OCUPADO: Prova.PADRAO_OCUPADO,
+		SAIU_PADRAO_SEM_PERMISSAO: Prova.PADRAO_SEM_PERMISSAO,
 	}.get(saida, Prova.ABRE)
 
 
