@@ -23,7 +23,8 @@ func _escurecer(quanto: float) -> void:
 	r.position = -QUADRO
 	r.size = QUADRO * 3.0
 	r.color = Color(Color("070707"), quanto)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Segura o clique: senao ele acertaria, sem a pessoa ver, um botao da tela de tras.
+	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(r)
 
 
