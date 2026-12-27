@@ -219,6 +219,7 @@ func teste_cravelha_trocada(c: Conferidor) -> void:
 		var a: Afinador = feito[0]
 		var t: float = feito[1]
 		var nota: float = feito[2]
+		t = tocar(a, t, Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
 		for vez in 3:
 			c.igual(a.estado, Estado.TOQUE_VIZINHA, "%d iguais ainda nao bastam" % vez)
 			t = uma_beliscada(a, t, nota + [0.0, 0.25, -0.1][vez])
@@ -246,6 +247,7 @@ func teste_quem_insiste_com_a_cravelha_trocada(c: Conferidor) -> void:
 	var a: Afinador = feito[0]
 	var t: float = feito[1]
 	var nota: float = feito[2]
+	t = tocar(a, t, Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
 	for vez in 3:
 		t = uma_beliscada(a, t, nota)
 	c.igual(a.estado, Estado.CRAVELHA_TROCADA, "trocada")
@@ -253,6 +255,7 @@ func teste_quem_insiste_com_a_cravelha_trocada(c: Conferidor) -> void:
 	nota = 63.3
 	t = uma_beliscada(a, t, nota)
 	c.igual([a.estado, a.girar], [Estado.TOQUE_VIZINHA, Girar.NADA], "subiu de novo: confere, sem tiquinho")
+	t = tocar(a, t, Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
 	for vez in 3:
 		t = uma_beliscada(a, t, nota)
 	c.igual(a.estado, Estado.CRAVELHA_TROCADA, "a mesma")
@@ -285,6 +288,37 @@ func teste_so_beliscadas_seguidas_contam(c: Conferidor) -> void:
 	t = uma_beliscada(a, t, nota)
 	t = tocar(a, t, 10.0, nota)
 	c.igual(a.estado, Estado.TOQUE_VIZINHA, "um som comprido e uma vez so")
+
+
+## Quem demora a ler segue beliscando a dela. Por 4 s isso nao acusa ninguem, e a Re ainda responde. Quem
+## insiste depois disso ouve que a cravelha e a outra.
+func teste_demora_a_ler_e_segue_na_dela(c: Conferidor) -> void:
+	for le in [true, false]:
+		var feito := ate_beliscar_a_de_baixo()
+		var a: Afinador = feito[0]
+		var t: float = feito[1]
+		var pediu := t
+		while t < pediu + Afinador.IGUAL_CONTA_DEPOIS_S + 0.5:
+			t = uma_beliscada(a, t, feito[2])
+			c.igual(a.estado, Estado.TOQUE_VIZINHA, "%.1f s depois" % (t - pediu))
+		for vez in 3:
+			if le:
+				c.igual(a.estado, Estado.TOQUE_VIZINHA, "%d da Ré ainda nao bastam" % vez)
+			t = uma_beliscada(a, t, 62.0 if le else feito[2])
+		c.igual(a.estado, Estado.VIZINHA_OK if le else Estado.CRAVELHA_TROCADA, "leu: %s" % le)
+
+
+## Beliscar com a corda ainda soando conta, a da Re e a igual. Uma beliscada comprida segue sendo uma so. O
+## arco que fica na Re vale a cada 3 s, e o que fica na escolhida, nunca.
+func teste_confere_com_a_corda_ainda_soando(c: Conferidor) -> void:
+	for caso in [["duas na Ré", 62.0, 2, 1.0, -24.0, Estado.VIZINHA_OK], ["duas iguais", 0.0, 2, 1.0, -24.0, Estado.TOQUE_VIZINHA], ["três iguais", 0.0, 3, 1.0, -24.0, Estado.CRAVELHA_TROCADA],
+			["uma comprida na Ré", 62.0, 1, 5.0, -8.0, Estado.TOQUE_VIZINHA], ["o arco na Ré por 2,9 s", 62.0, 1, 2.9, 0.0, Estado.TOQUE_VIZINHA], ["por 4 s", 62.0, 1, 4.0, 0.0, Estado.VIZINHA_OK],
+			["o arco na escolhida", 0.0, 1, 12.0, 0.0, Estado.TOQUE_VIZINHA]]:
+		var feito := ate_beliscar_a_de_baixo()
+		var a: Afinador = feito[0]
+		var t: float = tocar(a, feito[1], 1.1 if caso[1] > 0.0 else Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
+		por_cima(a, t, caso[2], caso[3], caso[4], 0.08, caso[1] if caso[1] > 0.0 else feito[2])
+		c.igual([a.estado, a.girar], [caso[5], Girar.NADA], caso[0])
 
 
 ## A La quase afinada escorregou ate a Re: pergunta, e o Enter abre a prova. Com uma corda de cima, nao.
@@ -686,6 +720,17 @@ func teste_oitava_abaixo_nao_aceita_enter(c: Conferidor) -> void:
 				c.igual([a.estado, a.girar, a.soando], [Estado.MUITO_GRAVE, Girar.NADA, true], texto + ", antes " + antes)
 
 
+## Toques sem silencio de verdade no meio: a corda perde queda_db por segundo, e cala so por calado.
+static func por_cima(a: Afinador, t: float, vezes: int, cada: float, queda_db: float, calado: float, nota: float) -> float:
+	var passo := 512.0 / 44100.0
+	for vez in vezes:
+		for i in roundi(cada / passo):
+			t += passo
+			var soa := i * passo < cada - calado
+			a.ler(t, Notas.nota_para_hz(nota) if soa and i > 1 else 0.0, false, -20.0 + queda_db * i * passo if soa else -70.0)
+	return t
+
+
 ## Belisca a corda: soa, e silencio. Devolve o tempo em que parou.
 static func beliscar(a: Afinador, de: float, nota: float) -> float:
 	return tocar(a, tocar(a, de, 1.2, nota), 0.8, 0.0)
@@ -725,6 +770,23 @@ func teste_corda_quase_solta(c: Conferidor) -> void:
 				t = beliscar(a, t, solta + falta)
 				c.igual(a.estado, passo, "respondeu")
 			c.igual(a.girar, Girar.SUBIR, "%s a %.1f: agora manda" % [a.nome_da_corda(), falta])
+
+
+## Quem belisca de novo com a corda ainda soando: o dedo cala ela por 0,08 s, e ela volta mais forte. O
+## arco que troca de lado volta com a mesma forca, e nao conta. Um toque so tambem nao.
+func teste_beliscar_por_cima_da_corda_soando(c: Conferidor) -> void:
+	for caso in [["a cada 0,7 s", 0.7, -24.0, 0.08, Estado.SINTA], ["a cada 1 s", 1.0, -15.0, 0.08, Estado.SINTA], ["a cada 2 s", 2.0, -15.0, 0.08, Estado.SINTA],
+			["dedo que cala 0,25 s", 1.0, 0.0, 0.25, Estado.SINTA], ["arcadas de 1 s", 1.0, 0.0, 0.08, Estado.MUITO_GRAVE], ["arco com forca que passeia", 1.0, -4.0, 0.08, Estado.MUITO_GRAVE]]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var t := por_cima(a, 0.0, 2, caso[1], caso[2], caso[3], 57.5)
+		c.igual(a.estado, Estado.MUITO_GRAVE, "%s: duas ainda nao bastam" % caso[0])
+		por_cima(a, t, 2, caso[1], caso[2], caso[3], 57.5)
+		c.igual(a.estado, caso[4], caso[0])
+	var so_uma := Afinador.new()
+	so_uma.escolher_corda(2)
+	por_cima(so_uma, 0.0, 1, 8.0, -6.0, 0.08, 57.5)
+	c.igual(so_uma.estado, Estado.MUITO_GRAVE, "uma beliscada comprida e uma so")
 
 
 ## A corda mole sobe. Cada 10 cents recomecam o tempo, e ao sair da faixa vem o tiquinho.
@@ -1035,6 +1097,31 @@ func teste_girando_a_cravelha_tocando(c: Conferidor) -> void:
 			t = tocar(a, t, 0.0116, nota)
 			c.certo(a.estado in [Estado.LONGE, Estado.PERTO], "%.1f meios-tons por s: %s em %.1f" % [por_segundo, Estado.keys()[a.estado], nota])
 			c.certo(absf(a.hz - Notas.nota_para_hz(nota)) < 10.0 + 8.0 * por_segundo, "o numero acompanha")
+
+
+## Aberto para voltar: "Afinada" fica no silencio, tambem com uma beliscada curta, que nao ganha o visto.
+## Esbarrar em outra corda nao tira. A La errada, ou outra corda escolhida, tira.
+func teste_a_certa_fica_no_silencio(c: Conferidor) -> void:
+	for caso in [["arco", 2.0, 0.0, 0.0, Estado.CERTO], ["beliscada", 0.35, 0.0, 0.0, Estado.CERTO], ["esbarrou na Ré", 2.0, 62.0, 0.8, Estado.CERTO], ["um pouco fora", 0.35, 69.08, 0.8, Estado.CERTO],
+			["a Lá errada", 2.0, 68.6, 0.8, Estado.SILENCIO], ["a Lá errada, curta", 2.0, 68.6, 0.35, Estado.SILENCIO], ["longe", 2.0, 66.0, 1.0, Estado.SILENCIO]]:
+		var a := Afinador.new()
+		a.segura_a_certa = true
+		a.escolher_corda(2)
+		var t := tocar(a, tocar(a, 0.0, caso[1], 69.0), 30.0, 0.0)
+		c.igual([a.estado, a.numero_aceso(), a.prontas[2]], [Estado.CERTO, true, caso[1] >= 1.0], "%s: 30 s calada" % caso[0])
+		if caso[2] > 0.0:
+			t = tocar(a, t, caso[3], caso[2])
+			c.certo(a.estado != Estado.CERTO or caso[4] == Estado.CERTO, "%s: soando" % caso[0])
+			t = tocar(a, t, 5.0, 0.0)
+		c.igual(a.estado, caso[4], "%s: no fim" % caso[0])
+		c.certo(a.estado != Estado.CERTO or absf(a.cents) < 10.0, "%s: o numero e o da La" % caso[0])
+		a.escolher_corda(1)
+		tocar(a, t, 2.0, 0.0)
+		c.igual(a.estado, Estado.SILENCIO, "outra corda")
+	var do_menu := Afinador.new()
+	do_menu.escolher_corda(2)
+	tocar(do_menu, tocar(do_menu, 0.0, 2.0, 69.0), 1.0, 0.0)
+	c.igual(do_menu.estado, Estado.SILENCIO, "aberto pelo menu, nada muda")
 
 
 func teste_as_quatro_prontas(c: Conferidor) -> void:

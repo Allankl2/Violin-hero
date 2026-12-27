@@ -90,3 +90,8 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Medir o atraso, aberto por Opções, fala de Opções: Esc volta para lá, e não há mais Pular nem frase sobre a primeira música. Em Opções, com o anel no som, a linha de baixo lembra de medir de novo quando troca o fone ou a caixa.
 - Antes da música, a corda Lá desafinada não deixa mais a pessoa sem saída: a tela diz o que ouviu, com o número, e leva ao Afinador e de volta. Só conta a Lá tocada depois da volta, e o atraso não é medido outra vez.
 - Se o microfone cai no meio dos bipes, a tela para, diz o motivo e volta para Medir quando ele voltar. Os bipes não recomeçam mais sozinhos. Se o jogo passa a ouvir por outro microfone, ele diz qual e pede para medir de novo. Quando o Windows troca o microfone padrão com os dois ligados, o jogo ainda não percebe.
+- Afinador: se o microfone para, fica mudo ou é tomado por outro programa no meio da afinação, a tela diz, e para de mandar girar até ele voltar. Antes, "Aumente" seguia por até 5 s.
+- Afinador: em "Muito grave", beliscar de novo com a corda ainda soando conta. Antes, só contava depois de meio segundo de silêncio, e a tela ficava parada.
+- Afinador: em "Toque a Ré", beliscar de novo com a corda ainda soando conta, e o arco na Ré também vale, a cada 3 s. Antes, a tela ficava parada para quem estava certo.
+- Afinador aberto pela Lá desafinada: "Enter volta" continua valendo depois que o som para, até a corda soar errada. Antes, valia só por meio segundo.
+- Afinador: em "Toque a Ré", quem demora a ler e segue beliscando a corda escolhida não é mais acusado de girar a cravelha errada. As iguais só contam depois de 4 s de tela, e quem já beliscou uma igual precisa de três seguidas na corda de baixo, e não de duas.

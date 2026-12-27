@@ -70,7 +70,23 @@ const CENAS := {
 	"errada|no tom da de baixo, trocou o nome das duas, Enter sem sentir": 240,
 	"errada|quase afinada, depois so a de baixo, gira a de baixo, Enter sem sentir": 240,
 	"errada|quase afinada, depois so a de baixo, gira a escolhida, Enter sem sentir": 240,
+	"certa|quase solta, belisca com ela soando": 150,
+	"errada|quase solta, cravelha da do lado, Enter em tudo, belisca com ela soando": 240,
+	"errada|quase solta, trocou o nome das duas, Enter em tudo, belisca com ela soando": 240,
+	"errada|firme lida uma oitava abaixo, belisca com ela soando, Enter sem sentir": 240,
+	"certa|no tom da de baixo, belisca com ela soando": 150,
+	"certa|no tom da de baixo, demora 2 a 6 s e segue beliscando a dela": 240,
+	"certa|no tom da de baixo, demora 2 a 6 s e segue beliscando a dela, com ela soando": 240,
+	"certa|no tom da de baixo, arco comprido quando a tela pede a de baixo": 150,
+	"errada|no tom da de baixo, cravelha da do lado, belisca com ela soando": 240,
+	"errada|no tom da de baixo, cravelha da do lado, arco comprido quando a tela pede a de baixo": 240,
+	"errada|no tom da de baixo, cravelha da do lado, belisca a errada 1 vez em 5 com ela soando": 240,
+	"errada|no tom da de baixo, cravelha da do lado, passa o arco na errada 1 vez em 5, arco comprido": 240,
+	"errada|no tom da de baixo, trocou o nome das duas, belisca com ela soando": 240,
 }
+## Quem belisca com a corda soando: uma por segundo, o dedo cala ela por isto, e ela perde estes dB por segundo.
+const CALA_S := 0.08
+const PERDE_DB := [50.0, 24.0, 15.0]
 const NAO_HA := -9
 ## Os passos em que a tela espera uma resposta, na corda quase solta.
 const RESPONDE := ["SINTA", "PEGUE", "NAO_SUBIU"]
@@ -223,6 +239,8 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 			c.merge({"escorrega_ate": acaso.randf_range(-760.0, -640.0), "abaixo": [60.0, 100.0]}, true)
 		c.engana = 0.2 if nome.contains("1 vez em 5") else 0.0
 		c.demora_a_trocar = [2.0, 4.0, 6.0][caso.vez / 3 % 3] if nome.contains("demora") else 0.7
+		if nome.contains("segue beliscando"):
+			c.merge({"som": [0.7, 0.7], "silencio": [0.3, 0.3], "tem_silencio": 1.0}, true)
 	elif nome.begins_with("corda nova"):
 		c.merge({"abaixo": [650.0, 750.0], "encosta": [1.0, 1.0], "dura": 40.0, "enters": 5}, true)
 	elif nome.begins_with("encosta"):
@@ -231,6 +249,9 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 		c.merge({"som": [2.0, 4.0], "escorrega": acaso.randf_range(300.0, 900.0)}, true)
 	if caso.certa:
 		c.merge({"enters": 99, "v": [10.0, 25.0, 50.0][caso.vez % 3], "dura": 400.0 if quase_solta else 200.0}, true)
+	if nome.contains("com ela soando"):
+		c.merge({"perde_db": PERDE_DB[caso.vez / 9 % 3], "som": [1.0, 1.0], "tem_silencio": 0.0}, true)
+	c.arco_na_de_baixo = nome.contains("arco comprido")
 	return c
 
 
@@ -273,6 +294,11 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 	var toque: Array = [1.0, 0.0] if cena else JEITOS[caso.jeito]
 	var enters: int = cena.enters if cena else 99 if caso.certa or caso.vez % 2 == 0 else 0
 	var dura: float = cena.dura if cena else minf(300.0, 60.0 - 3.0 * alturas[corda] / v) if caso.certa else ERRADA_DURA_S
+	var perde_db: float = cena.get("perde_db", 0.0)
+	var arco_na_de_baixo: bool = cena.get("arco_na_de_baixo", false)
+	var pega_volume: bool = Afinador.new().get_method_list().any(func(m): return m.name == "ler" and m.args.size() > 3)
+	var toque_ha := 0.0
+	var soava := -1
 	var arco_ate := 0.0
 	var calado_ate := 0.0
 	var presa_ha := 0.0
@@ -323,18 +349,28 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 		var pede := vendo in [_estado("TOQUE_VIZINHA"), _estado("VIZINHA_FROUXA")]
 		pediu_ha = pediu_ha + PASSO_S if pede else 0.0
 		var pede_a_de_baixo := pede and (pediu_ha if belisca else vendo_ha) > demora_a_trocar
-		var na_beliscada := fmod(pediu_ha - demora_a_trocar, 1.2)
+		var na_beliscada := fmod(pediu_ha - demora_a_trocar, 1.0 if perde_db > 0.0 else 1.2)
 		if na_beliscada < PASSO_S:
 			engana = acaso.randf() < cena.get("engana", 0.0)
 		var soa: int = qual_toca[de_baixo if pede_a_de_baixo and not engana else arco]
 		var com_som: bool = t < arco_ate if cena else no_toque < toque[0]
-		if pede_a_de_baixo and belisca:
+		if pede_a_de_baixo and (perde_db > 0.0 or arco_na_de_baixo):
+			com_som = true
+		elif pede_a_de_baixo and belisca:
 			com_som = na_beliscada > 0.6
 		elif pede_a_de_baixo and vendo_ha < 1.2:
 			com_som = false
+		var forca := [-20.0 if com_som else -70.0] if arco_na_de_baixo else []
+		if perde_db > 0.0:
+			toque_ha = na_beliscada if pede_a_de_baixo else fmod(toque_ha + PASSO_S, 1.0) if soa == soava else 0.0
+			soava = soa
+			com_som = toque_ha < 1.0 - CALA_S and perde_db * toque_ha < 40.0
+			forca = [-20.0 - perde_db * toque_ha if com_som else -70.0]
+			com_som = com_som and toque_ha > 0.03
 		com_som = com_som and acaso.randf() > 0.03
 		var balanco := 3.0 * sin(TAU * 0.4 * t + semente) + 1.5 * sin(TAU * 1.3 * t) + acaso.randfn(0.0, 1.0)
-		a.ler(t, Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco) / 100.0 - (12.0 if uma_oitava_abaixo and soa == corda else 0.0)) if com_som else 0.0)
+		var ouvido: float = Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco) / 100.0 - (12.0 if uma_oitava_abaixo and soa == corda else 0.0)) if com_som else 0.0
+		a.callv("ler", [t, ouvido, false] + (forca if pega_volume else []))
 		if conta and a.estado != dizia:
 			dizia = a.estado
 			print("  %5.1f s %-14s corda %d a %+5d, girada %+5d" % [t, Estado.keys()[dizia], soa, alturas[corda], alturas[girada]])

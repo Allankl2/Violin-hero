@@ -411,6 +411,55 @@ func na_arvore_sem_microfone(c: Conferidor, raiz: Window) -> void:
 	tela.free()
 
 
+## O microfone para no meio: a tela diz, nenhuma seta fica acesa, Enter e clique nao valem. Quando ele
+## volta, a tela segue de onde estava, com o mesmo tempo no passo que manda girar.
+func na_arvore_o_microfone_para_nos_passos(c: Conferidor, raiz: Window) -> void:
+	var parou := Microfone.Estado.DESCONECTADO
+	for passo in [Estado.MUITO_GRAVE, Estado.SINTA, Estado.PEGUE, Estado.SUBA, Estado.NAO_SUBIU, Estado.PARE_AQUI, Estado.PARECE_ESPERA]:
+		for caso in [[parou, "O microfone parou de responder"], [Microfone.Estado.MUDO, "O microfone está mudo"], [Microfone.Estado.NEGADO, "Microfone ocupado"]]:
+			var tela := _no_passo(raiz, passo)
+			var t := tela._afinar
+			var antes := [tela.regras.estado, t._palavra.texto, t._ordem.texto, t._dica.texto, _visiveis(t._setas)]
+			c.igual(antes[0], passo, "chegou")
+			var subindo: float = tela.regras._quase_solta._subindo_ha
+			tela.microfone.estado = caso[0]
+			tela.microfone.causa = Microfone.Entrada.Causa.OCUPADO if caso[0] == Microfone.Estado.NEGADO else Microfone.Entrada.Causa.NAO_SEI
+			_sem_ouvir(tela, 0.4)
+			c.igual(t._palavra.texto, antes[1], "uma falha curta nao aparece")
+			_sem_ouvir(tela, 0.3)
+			var calada: bool = caso[0] == Microfone.Estado.MUDO and passo in Tela.CALADA
+			if calada:
+				c.igual(t._ordem.texto, antes[2], "quem sente com o dedo esta calado mesmo")
+			else:
+				c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto], ["Toque", caso[1], "Confira o microfone e tente de novo"], Estado.keys()[passo])
+				c.igual([_visiveis(t._setas), t._falta.texto, t._tua.texto, t._area_da_faixa.visible], [[], "", "Último som", false], "nada manda girar")
+				c.certo(tela.regras._quase_solta._subindo_ha - subindo < 0.6, "o tempo de girar para com o aviso")
+				_sem_ouvir(tela, 12.0)
+				_tecla(raiz, KEY_ENTER)
+				Teclado.clique(raiz, Vector2(960, 970))
+				tela._escolher(LA)
+			c.igual(tela.regras.estado, passo, "Enter e clique nao respondem ao que nao esta na tela")
+			tela.microfone.estado = Microfone.Estado.OUVINDO
+			_tocar(tela, 0.0, 0.1)
+			c.igual([tela.regras.estado, t._palavra.texto, t._ordem.texto, t._dica.texto, _visiveis(t._setas)], antes, "volta para onde estava")
+			tela.free()
+
+
+## Tentando voltar, o microfone passa por "ligando": o aviso fica. "Tudo certo" nao precisa mais dele.
+func na_arvore_o_aviso_do_microfone_nao_pisca(c: Conferidor, raiz: Window) -> void:
+	var tela := _no_passo(raiz, Estado.SUBA)
+	tela.microfone.estado = Microfone.Estado.DESCONECTADO
+	_sem_ouvir(tela, 0.6)
+	for estado in [Microfone.Estado.LIGANDO, Microfone.Estado.DESCONECTADO, Microfone.Estado.LIGANDO]:
+		tela.microfone.estado = estado
+		_sem_ouvir(tela, 0.1)
+		c.igual(tela._afinar._ordem.texto, "O microfone parou de responder", "segue")
+	tela.regras.estado = Estado.TUDO
+	_sem_ouvir(tela, 0.1)
+	c.igual(tela._afinar._palavra.texto, "Tudo certo", "acabou")
+	tela.free()
+
+
 ## Nem sempre a culpa e da permissao.
 func na_arvore_diz_por_que_nao_abriu(c: Conferidor, raiz: Window) -> void:
 	var causas := Microfone.Entrada.Causa
@@ -487,6 +536,34 @@ func na_arvore_som_em_blocos_grandes(c: Conferidor, raiz: Window) -> void:
 	c.perto(tela.regras.hz, _hz(2, -50.0), 0.5, "mostra os Hz")
 	c.igual(tela.regras.girar, Tela.Afinador.Girar.SUBIR, "e manda girar")
 	tela.free()
+
+
+## A tela no passo pedido, com a La tocada de verdade ate la.
+func _no_passo(raiz: Window, passo: int) -> Tela:
+	var tela := _abrir(raiz)
+	_soltar_a_trava(tela)
+	tela._escolher(LA)
+	tela._agora = func() -> float: return _hora
+	if passo == Estado.PARECE_ESPERA:
+		_tocar(tela, _hz(LA, -700.0), 6.0)
+		_tocar(tela, 0.0, 1.0)
+	else:
+		for vez in 1 if passo == Estado.MUITO_GRAVE else 3:
+			_tocar(tela, _hz(LA, -1150.0), 1.0)
+			_tocar(tela, 0.0, 1.0)
+		for vez in 40:
+			if tela.regras.estado == passo or passo == Estado.MUITO_GRAVE:
+				break
+			if tela.regras.estado != Estado.SUBA:
+				tela._responder()
+			_tocar(tela, 0.0, 1.1)
+	return tela
+
+
+func _sem_ouvir(tela: Tela, segundos: float) -> void:
+	for i in roundi(segundos * 60.0):
+		_hora += 1.0 / 60.0
+		tela._process(1.0 / 60.0)
 
 
 func _soltar_a_trava(tela: Tela) -> void:

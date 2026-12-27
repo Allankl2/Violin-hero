@@ -39,6 +39,8 @@ enum Estado {
 }
 ## Nestes a tela manda girar.
 const MANDAM := [Estado.TIQUINHO, Estado.PERTO, Estado.LONGE]
+## Nestes a pessoa belisca a corda de baixo.
+const PEDEM_A_DE_BAIXO := [Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA]
 ## O que a pessoa faz. SUBIR estica a corda e DESCER afrouxa.
 enum Girar { NADA, SUBIR, DESCER }
 
@@ -96,6 +98,20 @@ const PERTO_FIRME_S := 0.3
 const PERGUNTA_DEPOIS_S := 4.0
 ## O toque que vem depois de um silencio destes e outra beliscada.
 const CALOU_S := 0.2
+## Com a corda ainda soando, a beliscada e o som que sobe isto de repente: mais forte que tudo o que
+## soou de FORTE_DE_S a FORTE_ATE_S atras. O arco que troca de lado volta com a mesma forca.
+const BELISCOU_DB := 6.0
+const FORTE_DE_S := 0.3
+const FORTE_ATE_S := 0.08
+## Quem toca a de baixo com o arco, sem parar: cada tanto disto vale uma beliscada. O arco segura a forca, e
+## a corda beliscada perde SEGURA_DB antes disto. Por isso uma beliscada comprida segue sendo uma so.
+const ARCO_CONTA_S := 3.0
+const SEGURA_DB := 8.0
+## Antes disto a pessoa ainda nao leu que e para beliscar a de baixo. A que vem em cima da corda soando so
+## conta depois, e nao faz par com uma de antes.
+const LEU_S := 1.0
+## Quem demora a ler segue beliscando a dela, que e igual a guardada. So depois disto ela acusa a cravelha.
+const IGUAL_CONTA_DEPOIS_S := 4.0
 ## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
 const OITAVA_FOLGA_CENTS := 40.0
 const OITAVA_S := 1.0
@@ -119,6 +135,8 @@ const OITAVA_ABAIXO_DE := CordaQuaseSolta.FAIXA_DE - ERRO_CENTS
 const OITAVA_ABAIXO_ATE := CordaQuaseSolta.FAIXA_ATE + ERRO_CENTS
 ## Os passos da corda quase solta, na ordem de CordaQuaseSolta.Passo.
 const NA_FAIXA := [Estado.MUITO_GRAVE, Estado.SINTA, Estado.PEGUE, Estado.SUBA, Estado.NAO_SUBIU, Estado.PARE_AQUI]
+## Um microfone que para leva este tempo para ser notado, sem leitura nenhuma. A pessoa seguiu girando.
+const SEM_LEITURA_NO_MAXIMO_S := 1.5
 ## Nela, o numero segue aceso por isto entre uma beliscada e outra.
 const NUMERO_ACESO_S := 3.0
 
@@ -165,6 +183,11 @@ var parece_a_corda := -1
 ## A corda mais grave que esta em duvida com a escolhida, nos avisos que falam dela.
 var de_baixo := -1
 var prontas: Array[bool] = [false, false, false, false]
+## A tela mostra o aviso do microfone, e nao o que as regras dizem: ninguem mandou girar.
+var surdo := false
+## Aberto para acertar uma corda e voltar: "Afinada" fica no silencio, porque quem afina larga o arco antes
+## de ir ao teclado. Sai se a corda soa errada, ou com outra escolhida.
+var segura_a_certa := false
 
 var _leituras: Array[Vector3] = []  # (tempo, nota, quanto tempo ela vale)
 var _antes := -1.0
@@ -175,6 +198,7 @@ var _certo_desde := -1.0
 var _mudou_em := -10.0
 var _oitava_desde := -1.0
 var _nota := -1.0  # do som mostrado, em meios-tons
+var _certa := -1.0  # a nota da escolhida quando ela soou certa. -1: ainda nao, ou ja soou errada
 ## Passou na prova: a cravelha que a pessoa gira muda este som.
 var _confirmada := false
 ## Este som ja andou PROVA_CENTS para o lado mandado. E de onde ele vem, em _meio.
@@ -208,7 +232,13 @@ var _mais_perto := -INF  # o som firme da escolhida mais perto do tom
 ## Na conferencia: o comeco da ultima beliscada que ja contou, e quantas seguidas da de baixo e iguais
 ## a guardada.
 var _contada := 0.0
+var _pediu_em := 0.0
+var _outro_som_em := 0.0  # quando o arco passou para esta altura, com ou sem silencio
+var _arco_desde := INF  # sem perder a forca
+var _arco_forte := -INF
 var _da_de_baixo := 0
+## Quem ja beliscou uma igual nesta pergunta pode estar trocando as cordas: pede uma a mais da de baixo.
+var _teve_igual := false
 var _iguais := 0
 ## Era a cravelha desta corda, e ela ainda nao respondeu diferente. Ou -1. Ate la, som acima do tom dela
 ## volta para a conferencia. Sem isto, quem insiste com a cravelha errada sobe mais a cada vez.
@@ -246,6 +276,9 @@ var _quase_soltas: Array[CordaQuaseSolta] = []
 var _quase_solta: CordaQuaseSolta
 var _comecou_em := -1.0
 var _som_novo := false
+var _novo_desde := -1.0  # o comeco do ultimo som novo que ja contou nos passos da corda quase solta
+var _forcas: Array[Vector2] = []  # (tempo, volume_db) dos ultimos FORTE_DE_S
+var _beliscou_em := -10.0
 ## A conta do "Parou" dos sons que o arco deixou, por onde estavam. Voltando a um deles, ela segue:
 ## senao, encostar na do lado apagaria o "Parou" e a tela mandaria apertar outra vez.
 var _deixados: Array[Dictionary] = []
@@ -278,7 +311,7 @@ func nome_da_que_sente() -> String:
 
 ## O numero da corda quase solta fica aceso entre as beliscadas.
 func numero_aceso() -> bool:
-	return soando or estado == Estado.TUDO or estado in NA_FAIXA and _antes - _ouviu_em < NUMERO_ACESO_S
+	return soando or estado == Estado.TUDO or estado == Estado.CERTO and segura_a_certa or estado in NA_FAIXA and _antes - _ouviu_em < NUMERO_ACESO_S
 
 
 ## Ate onde a corda quase solta sobe pelo dedo, em Hz. Zero sem numero: o Sol e grave demais para
@@ -320,6 +353,7 @@ func escolher_corda(qual: int) -> void:
 	_mais_baixo = INF
 	_perto_ha = 0.0
 	_mais_perto = -INF
+	_certa = -1.0
 	_na_de_baixo_ha = 0.0
 	_deixados.clear()
 	_pulos = 0
@@ -355,8 +389,10 @@ func recomecar() -> void:
 
 
 ## Uma leitura do microfone. hz_ouvido = 0 quando nao ha nota. tempo em segundos.
-func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
+## Sem volume_db, a beliscada em cima da corda soando nao se separa.
+func ler(tempo: float, hz_ouvido: float, duas := false, volume_db := NAN) -> void:
 	var vale := clampf(tempo - _antes, 0.0, 0.06) if _antes >= 0.0 else 0.0
+	var antes := _antes if _antes >= 0.0 else tempo
 	_vale = vale
 	_antes = tempo
 	if soando and estado in MANDAM:
@@ -367,8 +403,8 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		_suspeita_ha += vale
 	elif soando and estado in MANDAM:
 		_mandando_ha += vale
-	if estado == Estado.SUBA and not duas:
-		_quase_solta.mandou(vale)
+	if estado == Estado.SUBA and not duas and not surdo:
+		_quase_solta.mandou(clampf(tempo - antes, 0.0, SEM_LEITURA_NO_MAXIMO_S))
 	if duas:
 		_leituras.clear()
 		_ouviu_em = tempo
@@ -377,7 +413,11 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		if corda >= 0:
 			_ir(Estado.DUAS, tempo)
 		return
-	if hz_ouvido > 0.0 and _calou_ha >= CALOU_S:
+	if _beliscou(tempo, volume_db, estado in NA_FAIXA or _conferindo in PEDEM_A_DE_BAIXO and tempo - _pediu_em >= LEU_S):
+		_comecou_em = tempo
+		if _contada < _pediu_em + LEU_S:
+			_da_de_baixo = 0
+	elif hz_ouvido > 0.0 and _calou_ha >= CALOU_S and tempo - _beliscou_em > FORTE_DE_S:
 		_comecou_em = tempo
 	_calou_ha = _calou_ha + vale if hz_ouvido <= 0.0 else 0.0
 	if hz_ouvido > 0.0 and not (estado in NA_FAIXA and tempo - _comecou_em < CordaQuaseSolta.COMECO_S):
@@ -398,12 +438,47 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 			_ir(_no_silencio(), tempo)
 
 
+## Ha quanto tempo o mesmo som segue com a mesma forca, desde a ultima vez que contou. Sem volume, nao se sabe.
+func _arco_ha() -> float:
+	return _antes - maxf(_arco_desde, maxf(_contada, maxf(_comecou_em, _outro_som_em)))
+
+
+## O dedo cala a corda por menos de CALOU_S, e o som dela volta forte.
+func _beliscou(tempo: float, volume_db: float, conta: bool) -> bool:
+	if is_nan(volume_db):
+		return false
+	while _forcas and _forcas[0].x < tempo - FORTE_DE_S:
+		_forcas.pop_front()
+	var antes := -INF
+	for f in _forcas:
+		if f.x <= tempo - FORTE_ATE_S:
+			antes = maxf(antes, f.y)
+	_forcas.append(Vector2(tempo, volume_db))
+	var agora := -INF
+	for f in _forcas:
+		agora = maxf(agora, f.y)
+	if _arco_desde == INF or agora < _arco_forte - SEGURA_DB:
+		_arco_desde = tempo
+		_arco_forte = agora
+	_arco_forte = maxf(_arco_forte, agora)
+	if not conta or antes == -INF or volume_db < antes + BELISCOU_DB or tempo - _beliscou_em <= FORTE_DE_S:
+		return false
+	_beliscou_em = tempo
+	return true
+
+
 ## Uma pergunta aberta continua na tela, com o numero apagado.
 func _no_silencio() -> Estado:
 	if _conferindo != Estado.SILENCIO:
 		return _conferindo
 	if _quase_solta.passo != CordaQuaseSolta.Passo.FORA:
 		return _na_faixa()
+	if segura_a_certa and _certa >= 0.0:
+		# O ultimo som pode ser de outra, que alguem esbarrou ao largar o violino.
+		_nota = _certa
+		hz = Notas.nota_para_hz(_nota)
+		cents = _cents(_nota)
+		return Estado.CERTO
 	return Estado.PARECE_ESPERA if _perguntou else Estado.SILENCIO
 
 
@@ -423,6 +498,8 @@ func _com_som(tempo: float, nota: float) -> void:
 	_oitava_desde = -1.0
 	var soava := soando
 	var girando := soando and _deslizou()
+	if not girando and absf(nota - _nota) * 100.0 > DIFERENTE_CENTS:
+		_outro_som_em = tempo
 	_nota = nota
 	hz = Notas.nota_para_hz(nota)
 	soando = true
@@ -466,7 +543,8 @@ func _com_som(tempo: float, nota: float) -> void:
 		_esquecer_o_caminho()
 		_caminho.append(Vector2(ESCORREGOU_PROVA_S - PAROU_S, -absf(cents)))
 	_medir_o_meio(tempo)
-	_som_novo = not soava
+	_som_novo = not soava or _comecou_em > _novo_desde
+	_novo_desde = _comecou_em
 	_perto_ha = _perto_ha + _vale if corda > 0 and cents < OUTRA_CENTS and _acima_da(corda - 1) > LONGE_DA_DE_BAIXO_CENTS else 0.0
 	if _perto_ha >= PERTO_FIRME_S:
 		_na_de_baixo_ha = 0.0
@@ -487,7 +565,13 @@ func _com_som(tempo: float, nota: float) -> void:
 			novo = Estado.PAROU
 	else:
 		_apertando.outro_aviso(tempo, novo in [Estado.CERTO, Estado.TUDO])
+	if absf(cents) <= Margens.DEIXA_DE_ESTAR_AFINADO_CENTS:
+		_certa = nota if novo in [Estado.CERTO, Estado.TUDO] else _certa
+	elif not novo in [Estado.OUTRA, Estado.DUAS]:
+		_certa = -1.0
 	_ir(novo, tempo)
+	if estado == Estado.CERTO and _certo_desde < 0.0:
+		_certo_desde = tempo
 	if estado == Estado.CERTO and not prontas[corda] and tempo - _certo_desde >= Margens.AFINADO_SEGURA_S:
 		prontas[corda] = true
 		if not false in prontas:
@@ -608,7 +692,8 @@ func _qual(tempo: float) -> Estado:
 		parece_a_corda = corda - 1
 		return Estado.OUTRA
 	if tempo - _som_desde < GIRA_DEPOIS_S and a > Margens.AFINADO_CENTS:
-		return Estado.SILENCIO if estado in [Estado.DUAS, Estado.PARECE_ESPERA] else estado
+		var segurada := estado == Estado.CERTO and _certo_desde < 0.0 and a > Margens.DEIXA_DE_ESTAR_AFINADO_CENTS
+		return Estado.SILENCIO if segurada or estado in [Estado.DUAS, Estado.PARECE_ESPERA] else estado
 	if a > TIQUINHO_CENTS and not _confirmada:
 		_comecar_a_prova()
 		return Estado.TIQUINHO
@@ -647,7 +732,9 @@ func _pedir_a_de_baixo(qual: int) -> Estado:
 	de_baixo = qual
 	_conferindo = Estado.TOQUE_VIZINHA
 	_contada = _comecou_em
+	_pediu_em = _antes
 	_da_de_baixo = 0
+	_teve_igual = false
 	_iguais = 0
 	_guardado = cents
 	return _conferindo
@@ -708,13 +795,22 @@ func _conferir() -> void:
 		return
 	match _conferindo:
 		Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA:
-			if _comecou_em <= _contada or _antes - _comecou_em < Margens.AFINADOR_BELISCADA_S:
-				return
-			_contada = _comecou_em
 			var igual := da_guardada < Margens.AFINADOR_MUDOU_CENTS
-			_iguais = _iguais + 1 if igual else 0
+			if bateu and not igual and _arco_ha() >= ARCO_CONTA_S:
+				# O arco comprido na de baixo conta outra vez. No som igual ao guardado, nao: pode ser a pessoa
+				# ainda lendo a tela, com o arco na escolhida.
+				_contada = _antes
+			elif _comecou_em > _contada and _antes - _comecou_em >= Margens.AFINADOR_BELISCADA_S:
+				_contada = _comecou_em
+			else:
+				return
+			_teve_igual = _teve_igual or igual
+			if not igual:
+				_iguais = 0
+			elif _contada >= _pediu_em + IGUAL_CONTA_DEPOIS_S:
+				_iguais += 1
 			_da_de_baixo = _da_de_baixo + 1 if bateu and not igual else 0
-			if _da_de_baixo >= Margens.AFINADOR_BELISCA_DUAS:
+			if _da_de_baixo >= Margens.AFINADOR_BELISCA_DUAS + int(_teve_igual):
 				_conferindo = Estado.VIZINHA_OK
 				_da_vizinha = cents
 			elif _iguais >= Margens.AFINADOR_BELISCA_IGUAL:
