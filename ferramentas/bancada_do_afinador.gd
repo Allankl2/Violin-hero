@@ -75,6 +75,8 @@ const CENAS := {
 	"errada|quase solta, trocou o nome das duas, Enter em tudo, belisca com ela soando": 240,
 	"errada|firme lida uma oitava abaixo, belisca com ela soando, Enter sem sentir": 240,
 	"certa|no tom da de baixo, belisca com ela soando": 150,
+	"certa|no tom da de baixo, demora 2 a 6 s e segue beliscando a dela": 240,
+	"certa|no tom da de baixo, demora 2 a 6 s e segue beliscando a dela, com ela soando": 240,
 	"certa|no tom da de baixo, arco comprido quando a tela pede a de baixo": 150,
 	"errada|no tom da de baixo, cravelha da do lado, belisca com ela soando": 240,
 	"errada|no tom da de baixo, cravelha da do lado, arco comprido quando a tela pede a de baixo": 240,
@@ -237,6 +239,8 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 			c.merge({"escorrega_ate": acaso.randf_range(-760.0, -640.0), "abaixo": [60.0, 100.0]}, true)
 		c.engana = 0.2 if nome.contains("1 vez em 5") else 0.0
 		c.demora_a_trocar = [2.0, 4.0, 6.0][caso.vez / 3 % 3] if nome.contains("demora") else 0.7
+		if nome.contains("segue beliscando"):
+			c.merge({"som": [0.7, 0.7], "silencio": [0.3, 0.3], "tem_silencio": 1.0}, true)
 	elif nome.begins_with("corda nova"):
 		c.merge({"abaixo": [650.0, 750.0], "encosta": [1.0, 1.0], "dura": 40.0, "enters": 5}, true)
 	elif nome.begins_with("encosta"):

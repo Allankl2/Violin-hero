@@ -110,6 +110,8 @@ const SEGURA_DB := 8.0
 ## Antes disto a pessoa ainda nao leu que e para beliscar a de baixo. A que vem em cima da corda soando so
 ## conta depois, e nao faz par com uma de antes.
 const LEU_S := 1.0
+## Quem demora a ler segue beliscando a dela, que e igual a guardada. So depois disto ela acusa a cravelha.
+const IGUAL_CONTA_DEPOIS_S := 4.0
 ## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
 const OITAVA_FOLGA_CENTS := 40.0
 const OITAVA_S := 1.0
@@ -799,7 +801,10 @@ func _conferir() -> void:
 				_contada = _comecou_em
 			else:
 				return
-			_iguais = _iguais + 1 if igual else 0
+			if not igual:
+				_iguais = 0
+			elif _contada >= _pediu_em + IGUAL_CONTA_DEPOIS_S:
+				_iguais += 1
 			_da_de_baixo = _da_de_baixo + 1 if bateu and not igual else 0
 			if _da_de_baixo >= Margens.AFINADOR_BELISCA_DUAS:
 				_conferindo = Estado.VIZINHA_OK

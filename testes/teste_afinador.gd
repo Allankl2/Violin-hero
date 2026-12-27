@@ -219,6 +219,7 @@ func teste_cravelha_trocada(c: Conferidor) -> void:
 		var a: Afinador = feito[0]
 		var t: float = feito[1]
 		var nota: float = feito[2]
+		t = tocar(a, t, Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
 		for vez in 3:
 			c.igual(a.estado, Estado.TOQUE_VIZINHA, "%d iguais ainda nao bastam" % vez)
 			t = uma_beliscada(a, t, nota + [0.0, 0.25, -0.1][vez])
@@ -246,6 +247,7 @@ func teste_quem_insiste_com_a_cravelha_trocada(c: Conferidor) -> void:
 	var a: Afinador = feito[0]
 	var t: float = feito[1]
 	var nota: float = feito[2]
+	t = tocar(a, t, Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
 	for vez in 3:
 		t = uma_beliscada(a, t, nota)
 	c.igual(a.estado, Estado.CRAVELHA_TROCADA, "trocada")
@@ -253,6 +255,7 @@ func teste_quem_insiste_com_a_cravelha_trocada(c: Conferidor) -> void:
 	nota = 63.3
 	t = uma_beliscada(a, t, nota)
 	c.igual([a.estado, a.girar], [Estado.TOQUE_VIZINHA, Girar.NADA], "subiu de novo: confere, sem tiquinho")
+	t = tocar(a, t, Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
 	for vez in 3:
 		t = uma_beliscada(a, t, nota)
 	c.igual(a.estado, Estado.CRAVELHA_TROCADA, "a mesma")
@@ -287,6 +290,22 @@ func teste_so_beliscadas_seguidas_contam(c: Conferidor) -> void:
 	c.igual(a.estado, Estado.TOQUE_VIZINHA, "um som comprido e uma vez so")
 
 
+## Quem demora a ler segue beliscando a dela. Por 4 s isso nao acusa ninguem, e a Re ainda responde. Quem
+## insiste depois disso ouve que a cravelha e a outra.
+func teste_demora_a_ler_e_segue_na_dela(c: Conferidor) -> void:
+	for le in [true, false]:
+		var feito := ate_beliscar_a_de_baixo()
+		var a: Afinador = feito[0]
+		var t: float = feito[1]
+		var pediu := t
+		while t < pediu + Afinador.IGUAL_CONTA_DEPOIS_S + 0.5:
+			t = uma_beliscada(a, t, feito[2])
+			c.igual(a.estado, Estado.TOQUE_VIZINHA, "%.1f s depois" % (t - pediu))
+		for vez in 2 if le else 3:
+			t = uma_beliscada(a, t, 62.0 if le else feito[2])
+		c.igual(a.estado, Estado.VIZINHA_OK if le else Estado.CRAVELHA_TROCADA, "leu: %s" % le)
+
+
 ## Beliscar com a corda ainda soando conta, a da Re e a igual. Uma beliscada comprida segue sendo uma so. O
 ## arco que fica na Re vale a cada 3 s, e o que fica na escolhida, nunca.
 func teste_confere_com_a_corda_ainda_soando(c: Conferidor) -> void:
@@ -295,7 +314,7 @@ func teste_confere_com_a_corda_ainda_soando(c: Conferidor) -> void:
 			["o arco na escolhida", 0.0, 1, 12.0, 0.0, Estado.TOQUE_VIZINHA]]:
 		var feito := ate_beliscar_a_de_baixo()
 		var a: Afinador = feito[0]
-		var t: float = tocar(a, feito[1], 1.1, 0.0)
+		var t: float = tocar(a, feito[1], 1.1 if caso[1] > 0.0 else Afinador.IGUAL_CONTA_DEPOIS_S, 0.0)
 		por_cima(a, t, caso[2], caso[3], caso[4], 0.08, caso[1] if caso[1] > 0.0 else feito[2])
 		c.igual([a.estado, a.girar], [caso[5], Girar.NADA], caso[0])
 
