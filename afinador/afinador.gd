@@ -237,6 +237,8 @@ var _outro_som_em := 0.0  # quando o arco passou para esta altura, com ou sem si
 var _arco_desde := INF  # sem perder a forca
 var _arco_forte := -INF
 var _da_de_baixo := 0
+## Quem ja beliscou uma igual nesta pergunta pode estar trocando as cordas: pede uma a mais da de baixo.
+var _teve_igual := false
 var _iguais := 0
 ## Era a cravelha desta corda, e ela ainda nao respondeu diferente. Ou -1. Ate la, som acima do tom dela
 ## volta para a conferencia. Sem isto, quem insiste com a cravelha errada sobe mais a cada vez.
@@ -732,6 +734,7 @@ func _pedir_a_de_baixo(qual: int) -> Estado:
 	_contada = _comecou_em
 	_pediu_em = _antes
 	_da_de_baixo = 0
+	_teve_igual = false
 	_iguais = 0
 	_guardado = cents
 	return _conferindo
@@ -801,12 +804,13 @@ func _conferir() -> void:
 				_contada = _comecou_em
 			else:
 				return
+			_teve_igual = _teve_igual or igual
 			if not igual:
 				_iguais = 0
 			elif _contada >= _pediu_em + IGUAL_CONTA_DEPOIS_S:
 				_iguais += 1
 			_da_de_baixo = _da_de_baixo + 1 if bateu and not igual else 0
-			if _da_de_baixo >= Margens.AFINADOR_BELISCA_DUAS:
+			if _da_de_baixo >= Margens.AFINADOR_BELISCA_DUAS + int(_teve_igual):
 				_conferindo = Estado.VIZINHA_OK
 				_da_vizinha = cents
 			elif _iguais >= Margens.AFINADOR_BELISCA_IGUAL:

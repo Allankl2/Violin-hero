@@ -301,7 +301,9 @@ func teste_demora_a_ler_e_segue_na_dela(c: Conferidor) -> void:
 		while t < pediu + Afinador.IGUAL_CONTA_DEPOIS_S + 0.5:
 			t = uma_beliscada(a, t, feito[2])
 			c.igual(a.estado, Estado.TOQUE_VIZINHA, "%.1f s depois" % (t - pediu))
-		for vez in 2 if le else 3:
+		for vez in 3:
+			if le:
+				c.igual(a.estado, Estado.TOQUE_VIZINHA, "%d da Ré ainda nao bastam" % vez)
 			t = uma_beliscada(a, t, 62.0 if le else feito[2])
 		c.igual(a.estado, Estado.VIZINHA_OK if le else Estado.CRAVELHA_TROCADA, "leu: %s" % le)
 
