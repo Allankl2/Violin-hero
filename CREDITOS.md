@@ -10,6 +10,8 @@
 
 As melodias estão em domínio público no Brasil. O jogo não usa as letras. Os acompanhamentos são originais, feitos para este jogo.
 
+O tema do jogo, "Baile elétrico", é uma composição original, feita para este jogo com o banco de sons abaixo.
+
 ## Sons dos instrumentos
 
 Sons: MuseScore_General, de S. Christian Collins, e Fluid R3, de Frank Wen (licença MIT, com partes em domínio público ou CC0). Texto completo em [licencas/MuseScore_General-MIT.txt](licencas/MuseScore_General-MIT.txt).

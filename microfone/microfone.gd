@@ -84,6 +84,13 @@ const FALTANDO_NO_MAXIMO_S := 1.0
 const FALTA_S := 0.08
 const ESPERA_O_ATRASADO_US := 80_000
 const OLHA_O_ATRASADO_US := 5_000
+## A musica do menu ainda soa na sala depois de sair da caixa. Medido com caixa alta e sala com eco,
+## simuladas: com 0,3 s o microfone ainda ouvia notas dela.
+const SALA_S := 0.5
+## O atraso do aparelho, enquanto ninguem mediu: cabe o do Bluetooth comum.
+const CALA_SEM_MEDIR_S := 0.2
+## Depois disto, a musica do menu ja acabou em qualquer aparelho.
+const CALOU_HA_POUCO_US := 2_000_000
 ## Um bloco grande e lido em pedacos deste tamanho, com uma leitura por pedaco.
 const ENTRE_LEITURAS_S := 0.0116
 
@@ -99,6 +106,9 @@ var leitura := {"nota": -1, "hz": 0.0, "cents": 0.0, "volume_db": -120.0, "certe
 
 ## Ouve cordas bem mais frouxas e percebe duas juntas. So o afinador, antes de ligar.
 var para_afinar := false
+
+## Quando a musica do menu parou, no relogio do Godot, ou -1. Veja _ate_o_silencio().
+static var _calou_us := -1
 
 var _lista := PackedStringArray()
 var _em_uso := PADRAO
@@ -118,6 +128,8 @@ var _ultimo_som_us := 0
 var _ultimo_som_vivo_us := 0
 var _primeiro_som_us := 0
 var _ligou_us := 0
+## Ate aqui, no relogio do Godot, chega o resto da musica do menu.
+var _surdo_ate_us := 0
 var _desde_a_lista := 0.0
 var _desde_a_tentativa := 0.0
 var _entrada_db := -120.0
@@ -134,6 +146,15 @@ var _buracos_antes := 0
 var _hora_do_guardado := -1.0
 ## O que veio antes de cada buraco, com a hora certa: amostras e hora.
 var _guardado_antes: Array[Dictionary] = []
+
+
+## A musica do menu parou agora. O microfone que ligar em seguida nao ouve o resto dela.
+static func o_jogo_calou() -> void:
+	_calou_us = Time.get_ticks_usec()
+
+
+static func esquecer_que_calou() -> void:
+	_calou_us = -1
 
 
 func _ready() -> void:
@@ -255,10 +276,20 @@ func _abrir_ja() -> void:
 	_ultimo_som_vivo_us = agora
 	_primeiro_som_us = 0
 	_ligou_us = agora
+	_surdo_ate_us = _ate_o_silencio()
 	_parar = false
 	_comecar_a_ouvir(entrada.taxa())
 	_linha = Thread.new()
 	_linha.start(_ouvir_sem_parar, Thread.PRIORITY_HIGH)
+
+
+## O fim da musica do menu demora a sair pelo aparelho e a chegar no microfone, tanto quanto o atraso
+## medido, e ainda soa um pouco na sala. Zero se ela nao parou agora ha pouco.
+func _ate_o_silencio() -> int:
+	if _calou_us < 0 or Time.get_ticks_usec() - _calou_us > CALOU_HA_POUCO_US:
+		return 0
+	var medido := opcoes.atraso(chave_do_atraso())
+	return _calou_us + int(((medido if medido >= 0.0 else CALA_SEM_MEDIR_S) + SALA_S) * 1e6)
 
 
 func _nao_abriu() -> void:
@@ -597,6 +628,9 @@ func _ouvir_sem_parar() -> void:
 		faltando = 0.0 if acabou_de_abrir or sobra or _primeiro_som_us == 0 else clampf(faltando + passou - n / taxa, 0.0, FALTANDO_NO_MAXIMO_S)
 		antes = agora
 		if acabou_de_abrir and entrada.escolhido() != _em_uso:
+			continue
+		if Time.get_ticks_usec() < _surdo_ate_us:
+			# O resto da musica do menu. Para as telas, o microfone ainda esta abrindo.
 			continue
 		if sobra:
 			_som_cortado()
