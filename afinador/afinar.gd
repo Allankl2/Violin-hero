@@ -166,6 +166,11 @@ func mostrar(delta: float) -> void:
 	_mostrar_a_faixa()
 
 
+## Sem ouvir, a tela e a de esperar o toque, com o que ha no microfone.
+func _estado() -> Estado:
+	return Estado.SILENCIO if regras.surdo else regras.estado
+
+
 func _mostrar_as_fichas() -> void:
 	for i in 4:
 		var f := _fichas[i]
@@ -183,7 +188,8 @@ func _mostrar_as_fichas() -> void:
 
 func _mostrar_os_numeros() -> void:
 	var r := regras
-	var vale := r.numero_aceso()
+	var estado := _estado()
+	var vale := r.numero_aceso() and estado == r.estado
 	_tua.texto = "Tua corda" if vale else "Último som"
 	_tua.cor = CLARA if vale else APAGADA
 	_numero.cor = FORTE if vale else NUMERO_APAGADO
@@ -204,7 +210,7 @@ func _mostrar_os_numeros() -> void:
 	_alvo.texto = r.nome_da_corda() + " é"
 	_alvo_hz.texto = numero(certo)
 	_alvo_hz.tamanho = 150.1 if "," in _alvo_hz.texto else 195.6
-	match r.estado:
+	match estado:
 		Estado.SILENCIO, Estado.DUAS, Estado.PARECE_ESPERA:
 			_falta.texto = ""
 		Estado.OUTRA, Estado.PARECE_VIZINHA, Estado.VIZINHA_OK:
@@ -234,9 +240,10 @@ func _mostrar_os_numeros() -> void:
 
 func _mostrar_o_violino() -> void:
 	var r := regras
+	var estado := _estado()
 	var c := NOMES[r.corda]
-	var gira := r.estado in Afinador.MANDAM or r.estado == Estado.SUBA
-	var no_corpo: bool = r.estado == Estado.PERTO or (r.estado == Estado.PAROU and absf(r.cents) <= Afinador.PERTO_CENTS)
+	var gira := estado in Afinador.MANDAM or estado == Estado.SUBA
+	var no_corpo: bool = estado == Estado.PERTO or (estado == Estado.PAROU and absf(r.cents) <= Afinador.PERTO_CENTS)
 	var violino := ("parafuso_" if no_corpo else "cravelha_") + c
 	for peca in _violinos:
 		_violinos[peca].visible = peca == violino
@@ -253,8 +260,9 @@ func _mostrar_o_violino() -> void:
 
 func _mostrar_a_pista(delta: float) -> void:
 	var r := regras
+	var estado := _estado()
 	var cara := "ouve"
-	match r.estado:
+	match estado:
 		Estado.SILENCIO:
 			cara = "dorme"
 		Estado.CERTO, Estado.TUDO, Estado.VIZINHA_OK:
@@ -266,7 +274,7 @@ func _mostrar_a_pista(delta: float) -> void:
 				cara = "aflito"
 	for qual in _fantasminhas:
 		_fantasminhas[qual].visible = qual == cara
-	var apagada := r.estado in [Estado.SILENCIO, Estado.DUAS, Estado.PARECE_ESPERA] or r.estado in Afinador.NA_FAIXA and not r.numero_aceso()
+	var apagada := estado in [Estado.SILENCIO, Estado.DUAS, Estado.PARECE_ESPERA] or estado in Afinador.NA_FAIXA and not r.numero_aceso()
 	_pista.modulate.a = 0.5 if apagada else 1.0
 	var vai := _lugar_na_pista(r.cents if r.hz > 0.0 else 0.0)
 	_pista.position.x = lerpf(_pista.position.x, vai, 1.0 - exp(-delta * 3.0 / DESLIZA_S))
@@ -289,10 +297,11 @@ static func _lugar_na_pista(cents: float) -> float:
 
 func _mostrar_a_faixa() -> void:
 	var r := regras
-	_area_da_faixa.visible = r.estado in PEDE_ENTER or para_voltar and r.estado == Estado.CERTO
+	var estado := _estado()
+	_area_da_faixa.visible = estado in PEDE_ENTER or para_voltar and estado == Estado.CERTO
 	var nome := r.nome_da_corda()
 	var de_baixo := r.nome_da_de_baixo()
-	match r.estado:
+	match estado:
 		Estado.SILENCIO:
 			_falar("toque", "Toque", "Só a corda %s, solta, sem dedo" % nome, "O número fica aqui até tu tocar de novo")
 			if not problema.is_empty():

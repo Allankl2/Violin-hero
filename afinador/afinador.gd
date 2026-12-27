@@ -119,6 +119,8 @@ const OITAVA_ABAIXO_DE := CordaQuaseSolta.FAIXA_DE - ERRO_CENTS
 const OITAVA_ABAIXO_ATE := CordaQuaseSolta.FAIXA_ATE + ERRO_CENTS
 ## Os passos da corda quase solta, na ordem de CordaQuaseSolta.Passo.
 const NA_FAIXA := [Estado.MUITO_GRAVE, Estado.SINTA, Estado.PEGUE, Estado.SUBA, Estado.NAO_SUBIU, Estado.PARE_AQUI]
+## Um microfone que para leva este tempo para ser notado, sem leitura nenhuma. A pessoa seguiu girando.
+const SEM_LEITURA_NO_MAXIMO_S := 1.5
 ## Nela, o numero segue aceso por isto entre uma beliscada e outra.
 const NUMERO_ACESO_S := 3.0
 
@@ -165,6 +167,8 @@ var parece_a_corda := -1
 ## A corda mais grave que esta em duvida com a escolhida, nos avisos que falam dela.
 var de_baixo := -1
 var prontas: Array[bool] = [false, false, false, false]
+## A tela mostra o aviso do microfone, e nao o que as regras dizem: ninguem mandou girar.
+var surdo := false
 
 var _leituras: Array[Vector3] = []  # (tempo, nota, quanto tempo ela vale)
 var _antes := -1.0
@@ -357,6 +361,7 @@ func recomecar() -> void:
 ## Uma leitura do microfone. hz_ouvido = 0 quando nao ha nota. tempo em segundos.
 func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 	var vale := clampf(tempo - _antes, 0.0, 0.06) if _antes >= 0.0 else 0.0
+	var antes := _antes if _antes >= 0.0 else tempo
 	_vale = vale
 	_antes = tempo
 	if soando and estado in MANDAM:
@@ -367,8 +372,8 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		_suspeita_ha += vale
 	elif soando and estado in MANDAM:
 		_mandando_ha += vale
-	if estado == Estado.SUBA and not duas:
-		_quase_solta.mandou(vale)
+	if estado == Estado.SUBA and not duas and not surdo:
+		_quase_solta.mandou(clampf(tempo - antes, 0.0, SEM_LEITURA_NO_MAXIMO_S))
 	if duas:
 		_leituras.clear()
 		_ouviu_em = tempo
