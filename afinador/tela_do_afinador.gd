@@ -37,6 +37,8 @@ const POR_MOTIVO := {
 ## Nos passos da corda quase solta, para um toque so nao pular dois.
 const PASSO_NOVO_S := 1.0
 
+## Aberta no meio da espera pela La: ja nesta corda, e Esc e Enter voltam para la, sem comemorar.
+var volta_da_corda := -1
 ## Se vier de fora, ja esta ligado. Senao a tela liga um.
 var microfone: Microfone
 var regras := Afinador.new()
@@ -67,6 +69,9 @@ func _ready() -> void:
 		microfone.ligar()
 	microfone.leu.connect(_leu)
 	add_child(TravaDeClique.new())
+	if volta_da_corda >= 0:
+		_afinar.para_voltar = true
+		_escolher(volta_da_corda)
 	_mostrar(0.0)
 
 
@@ -145,7 +150,9 @@ func _aviso_ja_apareceu() -> bool:
 func _responder() -> void:
 	if not _aviso_ja_apareceu():
 		return
-	if regras.estado == Estado.TUDO:
+	if _afinar.para_voltar and regras.estado in [Estado.CERTO, Estado.TUDO]:
+		saiu.emit()
+	elif regras.estado == Estado.TUDO:
 		_comemorar()
 	else:
 		regras.confirmar()

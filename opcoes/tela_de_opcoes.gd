@@ -39,6 +39,13 @@ const SUSTOS := [
 const SUSTOS_X: PackedFloat32Array = [621.0, 1135.2, 1649.3]
 const MICROFONE := Rect2(386.7, 828.1, 846.3, 154.7)
 const ATRASO := Rect2(1264.8, 828.1, 618.8, 154.7)
+## As teclas de baixo, com o lugar de cada uma, e o que elas dizem.
+const TECLAS := [["cima", 324.4], ["baixo", 383.5], ["esquerda", 792.6], ["direita", 851.7], ["enter", 1142.0]]
+const DICAS := [["mudar de linha", 456.3], ["escolher", 924.5], ["marcar ou abrir", 1299.0]]
+## Com o anel no som, e o atraso ja medido, uma frase no lugar de parte delas.
+const TROCOU := "Trocou de fone ou caixa? Meça de novo"
+const TECLAS_DO_TROCOU := [["esquerda", 1278.9], ["direita", 1338.1], ["enter", 1628.4]]
+const DICAS_DO_TROCOU := [["escolher", 1410.9], ["abrir", 1785.3]]
 const BOTAO_MENU := Rect2(31, 54, 334, 120)
 ## Do comeco do nome ate um pouco antes da barrinha.
 const NOME_DO_MICROFONE := 440.0
@@ -56,6 +63,8 @@ var _com_fone: Node2D
 var _com_caixa: Node2D
 ## De cada botao de marcar: o cartao normal, o marcado e as letras.
 var _cartoes: Array[Dictionary] = []
+var _embaixo := Node2D.new()
+var _embaixo_do_trocou := Node2D.new()
 var _trava := TravaDeClique.new()
 
 
@@ -92,10 +101,13 @@ func _ready() -> void:
 	_escrever("Medir o atraso", 1405.9, 896.3, 61.4)
 	_atraso = _escrever("", 1405.9, 955.5, 45.5, APAGADA)
 	_escolhas.por("Medir o atraso", ATRASO, _peca("anel_medir"))
-	for tecla in [["cima", 324.4], ["baixo", 383.5], ["esquerda", 792.6], ["direita", 851.7], ["enter", 1142.0]]:
-		add_child(_peca("tecla_" + tecla[0], tecla[1], 1012.3))
-	for dica in [["mudar de linha", 456.3], ["escolher", 924.5], ["marcar ou abrir", 1299.0]]:
-		_escrever(dica[0], dica[1], 1051.0, 43.2, CLARA, ESQUERDA, 9.1)
+	for l in [[_embaixo, TECLAS, DICAS], [_embaixo_do_trocou, TECLAS_DO_TROCOU, DICAS_DO_TROCOU]]:
+		add_child(l[0])
+		for tecla in l[1]:
+			l[0].add_child(_peca("tecla_" + tecla[0], tecla[1], 1012.3))
+		for dica in l[2]:
+			_escrever(dica[0], dica[1], 1051.0, 43.2, CLARA, ESQUERDA, 9.1).reparent(l[0], false)
+	_escrever(TROCOU, 386.7, 1055.5, 54.6, MAIS_CLARA, ESQUERDA, 9.1).reparent(_embaixo_do_trocou, false)
 	var menu := Escolhas.botao("Menu", BOTAO_MENU)
 	menu.focus_mode = FOCUS_NONE
 	menu.pressed.connect(saiu.emit)
@@ -126,6 +138,9 @@ func _escrever_o_som() -> void:
 	_com_fone.visible = not pela_caixa
 	_com_caixa.visible = pela_caixa
 	_atraso.texto = "ainda não medido" if atraso < 0.0 else "%s, %d ms" % ["caixa" if pela_caixa else "fone", roundi(atraso * 1000.0)]
+	var trocou := atraso >= 0.0 and _escolhas.escolhido() >= Botao.MICROFONE
+	_embaixo.visible = not trocou
+	_embaixo_do_trocou.visible = trocou
 
 
 func _apertou(qual: Botao) -> void:

@@ -150,6 +150,21 @@ func na_arvore_opcoes_diz_o_microfone_e_o_atraso(c: Conferidor, raiz: Window) ->
 	_fechar(tela)
 
 
+## Com o anel no som e o atraso medido, a linha de baixo pergunta se trocou de fone ou caixa.
+func na_arvore_trocou_de_fone_ou_caixa(c: Conferidor, raiz: Window) -> void:
+	var m := _microfone([REALTEK])
+	var tela := _abrir_opcoes(raiz, m)
+	for medido in [false, true]:
+		if medido:
+			m.opcoes.guardar_atraso(m.chave_do_atraso(), 0.08)
+		for botao in [Botao.NUMERO, Botao.LEVE, Botao.MICROFONE, Botao.ATRASO]:
+			tela._escolhas.escolher(botao)
+			tela._process(0.016)
+			var sim: bool = medido and botao >= Botao.MICROFONE
+			c.igual([tela._embaixo_do_trocou.visible, tela._embaixo.visible], [sim, not sim], "medido: %s, botao %d" % [medido, botao])
+	_fechar(tela)
+
+
 func na_arvore_setas_testam_e_enter_usa(c: Conferidor, raiz: Window) -> void:
 	var m := _microfone([REALTEK, USB, WEBCAM])
 	var tela := _abrir_microfone(raiz, m)

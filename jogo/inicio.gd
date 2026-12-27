@@ -91,7 +91,7 @@ func _medir_o_atraso() -> void:
 	var tela := PreparoDoSom.instantiate()
 	tela.so_medir = true
 	_trocar(tela)
-	tela.saiu.connect(abrir_menu.bind("opcoes"))
+	tela.saiu.connect(_abrir_opcoes.bind(de_onde))
 	tela.pronto.connect(_abrir_opcoes.bind(de_onde))
 
 

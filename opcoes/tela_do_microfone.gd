@@ -57,6 +57,8 @@ const SEM_USAR := [["cima", 628.3], ["baixo", 687.5, "testar outro"], ["esc", 10
 ## As mesmas, com a musica parada embaixo.
 const DICAS_NA_MUSICA := [["cima", 352.2], ["baixo", 411.3, "testar outro"], ["enter", 780.5, "usar este e tocar"], ["esc", 1333.1, "voltar"]]
 const SEM_USAR_NA_MUSICA := [["cima", 539.4], ["baixo", 598.5, "testar outro"], ["esc", 967.7, "voltar à música"]]
+## Aberta pela medida do atraso: depois dela vem os bipes.
+const DICAS_NA_MEDIDA := [["cima", 352.2], ["baixo", 411.3, "testar outro"], ["enter", 780.5, "usar este e medir"], ["esc", 1333.1, "voltar"]]
 ## Da tecla ate a palavra ao lado dela.
 const TECLA_ATE_A_PALAVRA := {"cima": 72.8, "baixo": 72.8, "direita": 72.8, "enter": 156.9, "esc": 116.0}
 
@@ -81,6 +83,8 @@ const TRAVA_S := 0.3
 var microfone: Microfone
 ## Aberta por cima da musica parada: usar um microfone faz ela voltar.
 var na_musica := false
+## Por cima da medida do atraso, com a mesma regra.
+var na_medida := false
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
 var abre_o_windows := Microfone.tem_paginas_do_sistema()
 
@@ -117,7 +121,7 @@ func _ready() -> void:
 	add_child(fundo)
 	for peca in ["nevoa_microfone", "topo"]:
 		add_child(Pecas.criar(PASTA, peca))
-	_escrever(self, "Voltar" if na_musica else "Opções", Vector2(179.7, 136.5), 61.4)
+	_escrever(self, "Voltar" if na_musica or na_medida else "Opções", Vector2(179.7, 136.5), 61.4)
 	_escrever(self, "Qual microfone?", Vector2(1135.2, 143.3), 81.9, CLARA, MEIO)
 	_conta = _escrever(self, "", Vector2(1847.2, 138.8), 52.3, APAGADA, Letra.Lado.DIREITA)
 	add_child(_lista)
@@ -230,9 +234,9 @@ func _andar(quanto: int) -> void:
 	_testar(_itens[clampi(_itens.find(_testando) + quanto, 0, _itens.size() - 1)])
 
 
-## No meio da musica, so um que ja abriu: ela volta na hora.
+## No meio da musica ou da medida, so um que ja abriu: ela volta na hora.
 func _pode_usar() -> bool:
-	if na_musica:
+	if na_musica or na_medida:
 		return microfone.estado in [Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]
 	return not _painel in ESTE_NAO_ABRE and not (_saiu(_testando) and _testando != microfone.escolhido())
 
@@ -441,7 +445,7 @@ static func _em_linhas(frase: String, tamanho: float, ate: float) -> PackedStrin
 
 func _mostrar_as_teclas() -> void:
 	_podia_usar = _pode_usar()
-	var usa := _podia_usar or not na_musica and not _painel in ESTE_NAO_ABRE
+	var usa := _podia_usar or not na_musica and not na_medida and not _painel in ESTE_NAO_ABRE
 	var dicas: Array = DICAS if usa else SEM_USAR
 	if _tem_botao():
 		dicas = DICAS_COM_BOTAO[_painel]
@@ -451,6 +455,8 @@ func _mostrar_as_teclas() -> void:
 		dicas = SO_VOLTAR_COM_A_LISTA
 	elif na_musica:
 		dicas = DICAS_NA_MUSICA if usa else SEM_USAR_NA_MUSICA
+	elif na_medida and usa:
+		dicas = DICAS_NA_MEDIDA
 	for d in dicas:
 		var no := Pecas.criar(PASTA, "tecla_" + d[0])
 		no.position = Vector2(d[1], 1012.3)

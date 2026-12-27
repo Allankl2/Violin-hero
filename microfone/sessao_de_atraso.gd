@@ -37,7 +37,7 @@ func _exit_tree() -> void:
 
 
 func medir() -> void:
-	if medindo or not _ouve():
+	if medindo or not ouve():
 		return
 	medindo = true
 	_espera = 0.0
@@ -65,7 +65,8 @@ func andamento() -> float:
 	return clampf(_espera / (Medidor.duracao() + FOLGA_S), 0.0, 1.0) if medindo else 0.0
 
 
-func _ouve() -> bool:
+## O microfone serve para medir agora.
+func ouve() -> bool:
 	return (microfone != null and microfone.estado in [Microfone.Estado.LIGANDO, Microfone.Estado.OUVINDO, Microfone.Estado.MUDO]
 			and microfone.abriu() and microfone.motivo() != Microfone.Motivo.SEM_PERMISSAO)
 
@@ -86,7 +87,7 @@ func _process(delta: float) -> void:
 			_conta = null
 			procurou.emit(_ouvidos())
 		return
-	if not _ouve():
+	if not ouve():
 		_acabou({"ok": false, "atraso_s": 0.0, "ouvidos": 0, "motivo": "microfone"})
 	elif _chegadas.size() == Medidor.QUANTOS:
 		if not _calou_agora():
