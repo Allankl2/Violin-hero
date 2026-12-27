@@ -39,6 +39,8 @@ enum Estado {
 }
 ## Nestes a tela manda girar.
 const MANDAM := [Estado.TIQUINHO, Estado.PERTO, Estado.LONGE]
+## Nestes a pessoa belisca a corda de baixo.
+const PEDEM_A_DE_BAIXO := [Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA]
 ## O que a pessoa faz. SUBIR estica a corda e DESCER afrouxa.
 enum Girar { NADA, SUBIR, DESCER }
 
@@ -101,6 +103,13 @@ const CALOU_S := 0.2
 const BELISCOU_DB := 6.0
 const FORTE_DE_S := 0.3
 const FORTE_ATE_S := 0.08
+## Quem toca a de baixo com o arco, sem parar: cada tanto disto vale uma beliscada. O arco segura a forca, e
+## a corda beliscada perde SEGURA_DB antes disto. Por isso uma beliscada comprida segue sendo uma so.
+const ARCO_CONTA_S := 3.0
+const SEGURA_DB := 8.0
+## Antes disto a pessoa ainda nao leu que e para beliscar a de baixo. A que vem em cima da corda soando so
+## conta depois, e nao faz par com uma de antes.
+const LEU_S := 1.0
 ## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
 const OITAVA_FOLGA_CENTS := 40.0
 const OITAVA_S := 1.0
@@ -217,6 +226,10 @@ var _mais_perto := -INF  # o som firme da escolhida mais perto do tom
 ## Na conferencia: o comeco da ultima beliscada que ja contou, e quantas seguidas da de baixo e iguais
 ## a guardada.
 var _contada := 0.0
+var _pediu_em := 0.0
+var _outro_som_em := 0.0  # quando o arco passou para esta altura, com ou sem silencio
+var _arco_desde := INF  # sem perder a forca
+var _arco_forte := -INF
 var _da_de_baixo := 0
 var _iguais := 0
 ## Era a cravelha desta corda, e ela ainda nao respondeu diferente. Ou -1. Ate la, som acima do tom dela
@@ -391,8 +404,10 @@ func ler(tempo: float, hz_ouvido: float, duas := false, volume_db := NAN) -> voi
 		if corda >= 0:
 			_ir(Estado.DUAS, tempo)
 		return
-	if _beliscou(tempo, volume_db, estado in NA_FAIXA):
+	if _beliscou(tempo, volume_db, estado in NA_FAIXA or _conferindo in PEDEM_A_DE_BAIXO and tempo - _pediu_em >= LEU_S):
 		_comecou_em = tempo
+		if _contada < _pediu_em + LEU_S:
+			_da_de_baixo = 0
 	elif hz_ouvido > 0.0 and _calou_ha >= CALOU_S and tempo - _beliscou_em > FORTE_DE_S:
 		_comecou_em = tempo
 	_calou_ha = _calou_ha + vale if hz_ouvido <= 0.0 else 0.0
@@ -414,6 +429,11 @@ func ler(tempo: float, hz_ouvido: float, duas := false, volume_db := NAN) -> voi
 			_ir(_no_silencio(), tempo)
 
 
+## Ha quanto tempo o mesmo som segue com a mesma forca, desde a ultima vez que contou. Sem volume, nao se sabe.
+func _arco_ha() -> float:
+	return _antes - maxf(_arco_desde, maxf(_contada, maxf(_comecou_em, _outro_som_em)))
+
+
 ## O dedo cala a corda por menos de CALOU_S, e o som dela volta forte.
 func _beliscou(tempo: float, volume_db: float, conta: bool) -> bool:
 	if is_nan(volume_db):
@@ -425,6 +445,13 @@ func _beliscou(tempo: float, volume_db: float, conta: bool) -> bool:
 		if f.x <= tempo - FORTE_ATE_S:
 			antes = maxf(antes, f.y)
 	_forcas.append(Vector2(tempo, volume_db))
+	var agora := -INF
+	for f in _forcas:
+		agora = maxf(agora, f.y)
+	if _arco_desde == INF or agora < _arco_forte - SEGURA_DB:
+		_arco_desde = tempo
+		_arco_forte = agora
+	_arco_forte = maxf(_arco_forte, agora)
 	if not conta or antes == -INF or volume_db < antes + BELISCOU_DB or tempo - _beliscou_em <= FORTE_DE_S:
 		return false
 	_beliscou_em = tempo
@@ -456,6 +483,8 @@ func _com_som(tempo: float, nota: float) -> void:
 	_oitava_desde = -1.0
 	var soava := soando
 	var girando := soando and _deslizou()
+	if not girando and absf(nota - _nota) * 100.0 > DIFERENTE_CENTS:
+		_outro_som_em = tempo
 	_nota = nota
 	hz = Notas.nota_para_hz(nota)
 	soando = true
@@ -681,6 +710,7 @@ func _pedir_a_de_baixo(qual: int) -> Estado:
 	de_baixo = qual
 	_conferindo = Estado.TOQUE_VIZINHA
 	_contada = _comecou_em
+	_pediu_em = _antes
 	_da_de_baixo = 0
 	_iguais = 0
 	_guardado = cents
@@ -742,10 +772,15 @@ func _conferir() -> void:
 		return
 	match _conferindo:
 		Estado.TOQUE_VIZINHA, Estado.VIZINHA_FROUXA:
-			if _comecou_em <= _contada or _antes - _comecou_em < Margens.AFINADOR_BELISCADA_S:
-				return
-			_contada = _comecou_em
 			var igual := da_guardada < Margens.AFINADOR_MUDOU_CENTS
+			if bateu and not igual and _arco_ha() >= ARCO_CONTA_S:
+				# O arco comprido na de baixo conta outra vez. No som igual ao guardado, nao: pode ser a pessoa
+				# ainda lendo a tela, com o arco na escolhida.
+				_contada = _antes
+			elif _comecou_em > _contada and _antes - _comecou_em >= Margens.AFINADOR_BELISCADA_S:
+				_contada = _comecou_em
+			else:
+				return
 			_iguais = _iguais + 1 if igual else 0
 			_da_de_baixo = _da_de_baixo + 1 if bateu and not igual else 0
 			if _da_de_baixo >= Margens.AFINADOR_BELISCA_DUAS:

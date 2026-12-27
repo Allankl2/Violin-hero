@@ -92,3 +92,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Se o microfone cai no meio dos bipes, a tela para, diz o motivo e volta para Medir quando ele voltar. Os bipes não recomeçam mais sozinhos. Se o jogo passa a ouvir por outro microfone, ele diz qual e pede para medir de novo. Quando o Windows troca o microfone padrão com os dois ligados, o jogo ainda não percebe.
 - Afinador: se o microfone para, fica mudo ou é tomado por outro programa no meio da afinação, a tela diz, e para de mandar girar até ele voltar. Antes, "Aumente" seguia por até 5 s.
 - Afinador: em "Muito grave", beliscar de novo com a corda ainda soando conta. Antes, só contava depois de meio segundo de silêncio, e a tela ficava parada.
+- Afinador: em "Toque a Ré", beliscar de novo com a corda ainda soando conta, e o arco na Ré também vale, a cada 3 s. Antes, a tela ficava parada para quem estava certo.

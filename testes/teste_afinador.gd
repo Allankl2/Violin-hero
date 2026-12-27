@@ -287,6 +287,19 @@ func teste_so_beliscadas_seguidas_contam(c: Conferidor) -> void:
 	c.igual(a.estado, Estado.TOQUE_VIZINHA, "um som comprido e uma vez so")
 
 
+## Beliscar com a corda ainda soando conta, a da Re e a igual. Uma beliscada comprida segue sendo uma so. O
+## arco que fica na Re vale a cada 3 s, e o que fica na escolhida, nunca.
+func teste_confere_com_a_corda_ainda_soando(c: Conferidor) -> void:
+	for caso in [["duas na Ré", 62.0, 2, 1.0, -24.0, Estado.VIZINHA_OK], ["duas iguais", 0.0, 2, 1.0, -24.0, Estado.TOQUE_VIZINHA], ["três iguais", 0.0, 3, 1.0, -24.0, Estado.CRAVELHA_TROCADA],
+			["uma comprida na Ré", 62.0, 1, 5.0, -8.0, Estado.TOQUE_VIZINHA], ["o arco na Ré por 2,9 s", 62.0, 1, 2.9, 0.0, Estado.TOQUE_VIZINHA], ["por 4 s", 62.0, 1, 4.0, 0.0, Estado.VIZINHA_OK],
+			["o arco na escolhida", 0.0, 1, 12.0, 0.0, Estado.TOQUE_VIZINHA]]:
+		var feito := ate_beliscar_a_de_baixo()
+		var a: Afinador = feito[0]
+		var t: float = tocar(a, feito[1], 1.1, 0.0)
+		por_cima(a, t, caso[2], caso[3], caso[4], 0.08, caso[1] if caso[1] > 0.0 else feito[2])
+		c.igual([a.estado, a.girar], [caso[5], Girar.NADA], caso[0])
+
+
 ## A La quase afinada escorregou ate a Re: pergunta, e o Enter abre a prova. Com uma corda de cima, nao.
 func teste_pergunta_tambem_se_a_escolhida_ja_soou(c: Conferidor) -> void:
 	for caso in [[62.0, Estado.PARECE_VIZINHA, Estado.TIQUINHO], [76.0, Estado.OUTRA, Estado.OUTRA]]:
