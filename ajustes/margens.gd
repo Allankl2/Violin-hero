@@ -82,6 +82,17 @@ const AFINADOR_APERTA_NO_MAXIMO_S := 8.0
 ## a comecar a girar nao consegue.
 const AFINADOR_SUBA_S: Array[float] = [5.0, 3.0]
 
+## O teste com a corda de baixo: quem disse que a escolhida e a mais mole faz ele a isto do tom da de
+## baixo, e nao a AFINADOR_OUTRA_CENTS.
+const AFINADOR_CONFERE_CEDO_CENTS := 75.0
+## Tantas beliscadas seguidas provam que a de baixo e outra corda, ou que e nela que a pessoa mexe.
+const AFINADOR_BELISCA_DUAS := 2
+const AFINADOR_BELISCA_IGUAL := 3
+const AFINADOR_BELISCADA_S := 0.3
+## A de baixo soa diferente da escolhida a partir disto. A cravelha trocada voltou quando o som cai:
+const AFINADOR_MUDOU_CENTS := 30.0
+const AFINADOR_VOLTOU_CENTS := 40.0
+
 # --- Tocar a musica ---
 ## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.
 const NOTA_CERTA_CENTS := 35.0
