@@ -79,6 +79,7 @@ func _ready() -> void:
 	add_child(TravaDeClique.new())
 	if volta_da_corda >= 0:
 		_afinar.para_voltar = true
+		regras.segura_a_certa = true
 		_escolher(volta_da_corda)
 	_mostrar(0.0)
 
@@ -133,7 +134,7 @@ func _mostrar(delta: float) -> void:
 
 
 func _surdo(problema: String) -> bool:
-	if problema.is_empty() or _surdo_ha < SURDO_S or regras.estado == Estado.TUDO:
+	if problema.is_empty() or _surdo_ha < SURDO_S or regras.estado == Estado.TUDO or regras.segura_a_certa and regras.estado == Estado.CERTO:
 		return false
 	return not (microfone.estado == Microfone.Estado.MUDO and regras.estado in CALADA)
 

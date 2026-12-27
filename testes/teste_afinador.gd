@@ -1078,6 +1078,31 @@ func teste_girando_a_cravelha_tocando(c: Conferidor) -> void:
 			c.certo(absf(a.hz - Notas.nota_para_hz(nota)) < 10.0 + 8.0 * por_segundo, "o numero acompanha")
 
 
+## Aberto para voltar: "Afinada" fica no silencio, tambem com uma beliscada curta, que nao ganha o visto.
+## Esbarrar em outra corda nao tira. A La errada, ou outra corda escolhida, tira.
+func teste_a_certa_fica_no_silencio(c: Conferidor) -> void:
+	for caso in [["arco", 2.0, 0.0, 0.0, Estado.CERTO], ["beliscada", 0.35, 0.0, 0.0, Estado.CERTO], ["esbarrou na Ré", 2.0, 62.0, 0.8, Estado.CERTO], ["um pouco fora", 0.35, 69.08, 0.8, Estado.CERTO],
+			["a Lá errada", 2.0, 68.6, 0.8, Estado.SILENCIO], ["a Lá errada, curta", 2.0, 68.6, 0.35, Estado.SILENCIO], ["longe", 2.0, 66.0, 1.0, Estado.SILENCIO]]:
+		var a := Afinador.new()
+		a.segura_a_certa = true
+		a.escolher_corda(2)
+		var t := tocar(a, tocar(a, 0.0, caso[1], 69.0), 30.0, 0.0)
+		c.igual([a.estado, a.numero_aceso(), a.prontas[2]], [Estado.CERTO, true, caso[1] >= 1.0], "%s: 30 s calada" % caso[0])
+		if caso[2] > 0.0:
+			t = tocar(a, t, caso[3], caso[2])
+			c.certo(a.estado != Estado.CERTO or caso[4] == Estado.CERTO, "%s: soando" % caso[0])
+			t = tocar(a, t, 5.0, 0.0)
+		c.igual(a.estado, caso[4], "%s: no fim" % caso[0])
+		c.certo(a.estado != Estado.CERTO or absf(a.cents) < 10.0, "%s: o numero e o da La" % caso[0])
+		a.escolher_corda(1)
+		tocar(a, t, 2.0, 0.0)
+		c.igual(a.estado, Estado.SILENCIO, "outra corda")
+	var do_menu := Afinador.new()
+	do_menu.escolher_corda(2)
+	tocar(do_menu, tocar(do_menu, 0.0, 2.0, 69.0), 1.0, 0.0)
+	c.igual(do_menu.estado, Estado.SILENCIO, "aberto pelo menu, nada muda")
+
+
 func teste_as_quatro_prontas(c: Conferidor) -> void:
 	var a := Afinador.new()
 	var t := 0.0

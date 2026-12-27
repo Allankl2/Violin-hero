@@ -183,6 +183,9 @@ var de_baixo := -1
 var prontas: Array[bool] = [false, false, false, false]
 ## A tela mostra o aviso do microfone, e nao o que as regras dizem: ninguem mandou girar.
 var surdo := false
+## Aberto para acertar uma corda e voltar: "Afinada" fica no silencio, porque quem afina larga o arco antes
+## de ir ao teclado. Sai se a corda soa errada, ou com outra escolhida.
+var segura_a_certa := false
 
 var _leituras: Array[Vector3] = []  # (tempo, nota, quanto tempo ela vale)
 var _antes := -1.0
@@ -193,6 +196,7 @@ var _certo_desde := -1.0
 var _mudou_em := -10.0
 var _oitava_desde := -1.0
 var _nota := -1.0  # do som mostrado, em meios-tons
+var _certa := -1.0  # a nota da escolhida quando ela soou certa. -1: ainda nao, ou ja soou errada
 ## Passou na prova: a cravelha que a pessoa gira muda este som.
 var _confirmada := false
 ## Este som ja andou PROVA_CENTS para o lado mandado. E de onde ele vem, em _meio.
@@ -303,7 +307,7 @@ func nome_da_que_sente() -> String:
 
 ## O numero da corda quase solta fica aceso entre as beliscadas.
 func numero_aceso() -> bool:
-	return soando or estado == Estado.TUDO or estado in NA_FAIXA and _antes - _ouviu_em < NUMERO_ACESO_S
+	return soando or estado == Estado.TUDO or estado == Estado.CERTO and segura_a_certa or estado in NA_FAIXA and _antes - _ouviu_em < NUMERO_ACESO_S
 
 
 ## Ate onde a corda quase solta sobe pelo dedo, em Hz. Zero sem numero: o Sol e grave demais para
@@ -345,6 +349,7 @@ func escolher_corda(qual: int) -> void:
 	_mais_baixo = INF
 	_perto_ha = 0.0
 	_mais_perto = -INF
+	_certa = -1.0
 	_na_de_baixo_ha = 0.0
 	_deixados.clear()
 	_pulos = 0
@@ -464,6 +469,12 @@ func _no_silencio() -> Estado:
 		return _conferindo
 	if _quase_solta.passo != CordaQuaseSolta.Passo.FORA:
 		return _na_faixa()
+	if segura_a_certa and _certa >= 0.0:
+		# O ultimo som pode ser de outra, que alguem esbarrou ao largar o violino.
+		_nota = _certa
+		hz = Notas.nota_para_hz(_nota)
+		cents = _cents(_nota)
+		return Estado.CERTO
 	return Estado.PARECE_ESPERA if _perguntou else Estado.SILENCIO
 
 
@@ -550,7 +561,13 @@ func _com_som(tempo: float, nota: float) -> void:
 			novo = Estado.PAROU
 	else:
 		_apertando.outro_aviso(tempo, novo in [Estado.CERTO, Estado.TUDO])
+	if absf(cents) <= Margens.DEIXA_DE_ESTAR_AFINADO_CENTS:
+		_certa = nota if novo in [Estado.CERTO, Estado.TUDO] else _certa
+	elif not novo in [Estado.OUTRA, Estado.DUAS]:
+		_certa = -1.0
 	_ir(novo, tempo)
+	if estado == Estado.CERTO and _certo_desde < 0.0:
+		_certo_desde = tempo
 	if estado == Estado.CERTO and not prontas[corda] and tempo - _certo_desde >= Margens.AFINADO_SEGURA_S:
 		prontas[corda] = true
 		if not false in prontas:
@@ -671,7 +688,8 @@ func _qual(tempo: float) -> Estado:
 		parece_a_corda = corda - 1
 		return Estado.OUTRA
 	if tempo - _som_desde < GIRA_DEPOIS_S and a > Margens.AFINADO_CENTS:
-		return Estado.SILENCIO if estado in [Estado.DUAS, Estado.PARECE_ESPERA] else estado
+		var segurada := estado == Estado.CERTO and _certo_desde < 0.0 and a > Margens.DEIXA_DE_ESTAR_AFINADO_CENTS
+		return Estado.SILENCIO if segurada or estado in [Estado.DUAS, Estado.PARECE_ESPERA] else estado
 	if a > TIQUINHO_CENTS and not _confirmada:
 		_comecar_a_prova()
 		return Estado.TIQUINHO

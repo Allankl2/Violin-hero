@@ -563,6 +563,34 @@ func na_arvore_enter_volta_do_afinador(c: Conferidor, raiz: Window) -> void:
 			_fechar(tela)
 
 
+## Quem afina larga o arco e so depois vai ao teclado: a frase fica, e Enter e clique ainda voltam.
+func na_arvore_enter_volta_depois_do_som(c: Conferidor, raiz: Window) -> void:
+	for som in [0.35, 2.0]:
+		for com_clique in [false, true]:
+			var m := _microfone()
+			var tela := _pronta(raiz, m)
+			tela._abrir_o_afinador()
+			var afinador: Control = tela._afinador
+			afinador.set_process(false)
+			var hora := 100.0
+			for i in 1200:
+				hora += 1.0 / 60.0
+				m.leitura = m.leitura.merged({"hz": 440.0 if i < som * 60.0 else 0.0, "duas": false, "hora": hora}, true)
+				m.estado = Microfone.Estado.OUVINDO
+				afinador._process(1.0 / 60.0)
+			for no in afinador.get_children():
+				if "aberta_ha" in no:
+					no.aberta_ha = 1.0
+			c.certo("Confira as outras com as setas. Enter volta" in _textos(afinador), "18 s depois, a frase esta la")
+			_soltar(tela)
+			if com_clique:
+				Teclado.clique(raiz, afinador._afinar.FAIXA.get_center())
+			else:
+				Teclado.tecla(raiz, KEY_ENTER)
+			c.igual(tela._afinador, null, "som de %.2f s, clique %s: volta" % [som, com_clique])
+			_fechar(tela)
+
+
 ## O que a pessoa escolhe na lista do aviso ainda esta abrindo: nada de dizer que ele nao abriu.
 func na_arvore_escolheu_outro_no_aviso(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz)

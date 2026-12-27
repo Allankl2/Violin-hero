@@ -93,3 +93,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Afinador: se o microfone para, fica mudo ou é tomado por outro programa no meio da afinação, a tela diz, e para de mandar girar até ele voltar. Antes, "Aumente" seguia por até 5 s.
 - Afinador: em "Muito grave", beliscar de novo com a corda ainda soando conta. Antes, só contava depois de meio segundo de silêncio, e a tela ficava parada.
 - Afinador: em "Toque a Ré", beliscar de novo com a corda ainda soando conta, e o arco na Ré também vale, a cada 3 s. Antes, a tela ficava parada para quem estava certo.
+- Afinador aberto pela Lá desafinada: "Enter volta" continua valendo depois que o som para, até a corda soar errada. Antes, valia só por meio segundo.
