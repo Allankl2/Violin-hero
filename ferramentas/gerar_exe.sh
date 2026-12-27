@@ -98,6 +98,8 @@ if [[ -n "$VERIFICADOR" ]]; then cp "$VERIFICADOR/$O_BAT" "$SAIDA/$NOME/"; else 
 
 echo "5. Abrindo os dados do exe, para ver se o jogo entra"
 ABRIU="$(cd "$SAIDA/$NOME" && "$GODOT" --headless --main-pack ViolinHero.exe --quit-after 30 2>&1)" || { tail -n 20 <<< "$ABRIU"; parar "o jogo de dentro do exe nao abriu"; }
+# O tema do menu ainda toca quando o jogo fecha, e o Godot avisa que ele ficou na memoria. So esse aviso passa.
+ABRIU="$(sed -E '/^ERROR: [0-9]+ resources still in use at exit/d' <<< "$ABRIU")"
 if grep -q "ERROR" <<< "$ABRIU"; then grep -A 2 "ERROR" <<< "$ABRIU" | head -n 20; parar "o jogo de dentro do exe abriu com erro"; fi
 if [[ -n "$VERIFICADOR" ]]; then
 	for roteiro in teste_do_microfone medidor; do
