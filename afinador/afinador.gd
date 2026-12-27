@@ -96,6 +96,11 @@ const PERTO_FIRME_S := 0.3
 const PERGUNTA_DEPOIS_S := 4.0
 ## O toque que vem depois de um silencio destes e outra beliscada.
 const CALOU_S := 0.2
+## Com a corda ainda soando, a beliscada e o som que sobe isto de repente: mais forte que tudo o que
+## soou de FORTE_DE_S a FORTE_ATE_S atras. O arco que troca de lado volta com a mesma forca.
+const BELISCOU_DB := 6.0
+const FORTE_DE_S := 0.3
+const FORTE_ATE_S := 0.08
 ## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
 const OITAVA_FOLGA_CENTS := 40.0
 const OITAVA_S := 1.0
@@ -250,6 +255,9 @@ var _quase_soltas: Array[CordaQuaseSolta] = []
 var _quase_solta: CordaQuaseSolta
 var _comecou_em := -1.0
 var _som_novo := false
+var _novo_desde := -1.0  # o comeco do ultimo som novo que ja contou nos passos da corda quase solta
+var _forcas: Array[Vector2] = []  # (tempo, volume_db) dos ultimos FORTE_DE_S
+var _beliscou_em := -10.0
 ## A conta do "Parou" dos sons que o arco deixou, por onde estavam. Voltando a um deles, ela segue:
 ## senao, encostar na do lado apagaria o "Parou" e a tela mandaria apertar outra vez.
 var _deixados: Array[Dictionary] = []
@@ -359,7 +367,8 @@ func recomecar() -> void:
 
 
 ## Uma leitura do microfone. hz_ouvido = 0 quando nao ha nota. tempo em segundos.
-func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
+## Sem volume_db, a beliscada em cima da corda soando nao se separa.
+func ler(tempo: float, hz_ouvido: float, duas := false, volume_db := NAN) -> void:
 	var vale := clampf(tempo - _antes, 0.0, 0.06) if _antes >= 0.0 else 0.0
 	var antes := _antes if _antes >= 0.0 else tempo
 	_vale = vale
@@ -382,7 +391,9 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		if corda >= 0:
 			_ir(Estado.DUAS, tempo)
 		return
-	if hz_ouvido > 0.0 and _calou_ha >= CALOU_S:
+	if _beliscou(tempo, volume_db, estado in NA_FAIXA):
+		_comecou_em = tempo
+	elif hz_ouvido > 0.0 and _calou_ha >= CALOU_S and tempo - _beliscou_em > FORTE_DE_S:
 		_comecou_em = tempo
 	_calou_ha = _calou_ha + vale if hz_ouvido <= 0.0 else 0.0
 	if hz_ouvido > 0.0 and not (estado in NA_FAIXA and tempo - _comecou_em < CordaQuaseSolta.COMECO_S):
@@ -401,6 +412,23 @@ func ler(tempo: float, hz_ouvido: float, duas := false) -> void:
 		_certo_desde = -1.0
 		if corda >= 0 and estado != Estado.TUDO:
 			_ir(_no_silencio(), tempo)
+
+
+## O dedo cala a corda por menos de CALOU_S, e o som dela volta forte.
+func _beliscou(tempo: float, volume_db: float, conta: bool) -> bool:
+	if is_nan(volume_db):
+		return false
+	while _forcas and _forcas[0].x < tempo - FORTE_DE_S:
+		_forcas.pop_front()
+	var antes := -INF
+	for f in _forcas:
+		if f.x <= tempo - FORTE_ATE_S:
+			antes = maxf(antes, f.y)
+	_forcas.append(Vector2(tempo, volume_db))
+	if not conta or antes == -INF or volume_db < antes + BELISCOU_DB or tempo - _beliscou_em <= FORTE_DE_S:
+		return false
+	_beliscou_em = tempo
+	return true
 
 
 ## Uma pergunta aberta continua na tela, com o numero apagado.
@@ -471,7 +499,8 @@ func _com_som(tempo: float, nota: float) -> void:
 		_esquecer_o_caminho()
 		_caminho.append(Vector2(ESCORREGOU_PROVA_S - PAROU_S, -absf(cents)))
 	_medir_o_meio(tempo)
-	_som_novo = not soava
+	_som_novo = not soava or _comecou_em > _novo_desde
+	_novo_desde = _comecou_em
 	_perto_ha = _perto_ha + _vale if corda > 0 and cents < OUTRA_CENTS and _acima_da(corda - 1) > LONGE_DA_DE_BAIXO_CENTS else 0.0
 	if _perto_ha >= PERTO_FIRME_S:
 		_na_de_baixo_ha = 0.0

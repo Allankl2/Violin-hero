@@ -116,7 +116,7 @@ func _leu(leitura: Dictionary) -> void:
 	if _pronto == null and microfone.estado == Microfone.Estado.OUVINDO and leitura.hora != _ultima_hora:
 		_ultima_hora = leitura.hora
 		_surdo_ha = 0.0
-		regras.ler(_ultima_hora, leitura.hz, leitura.duas)
+		regras.ler(_ultima_hora, leitura.hz, leitura.duas, leitura.get("volume_db", NAN))
 
 
 func _mostrar(delta: float) -> void:

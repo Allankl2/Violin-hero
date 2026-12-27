@@ -686,6 +686,17 @@ func teste_oitava_abaixo_nao_aceita_enter(c: Conferidor) -> void:
 				c.igual([a.estado, a.girar, a.soando], [Estado.MUITO_GRAVE, Girar.NADA, true], texto + ", antes " + antes)
 
 
+## Toques sem silencio de verdade no meio: a corda perde queda_db por segundo, e cala so por calado.
+static func por_cima(a: Afinador, t: float, vezes: int, cada: float, queda_db: float, calado: float, nota: float) -> float:
+	var passo := 512.0 / 44100.0
+	for vez in vezes:
+		for i in roundi(cada / passo):
+			t += passo
+			var soa := i * passo < cada - calado
+			a.ler(t, Notas.nota_para_hz(nota) if soa and i > 1 else 0.0, false, -20.0 + queda_db * i * passo if soa else -70.0)
+	return t
+
+
 ## Belisca a corda: soa, e silencio. Devolve o tempo em que parou.
 static func beliscar(a: Afinador, de: float, nota: float) -> float:
 	return tocar(a, tocar(a, de, 1.2, nota), 0.8, 0.0)
@@ -725,6 +736,23 @@ func teste_corda_quase_solta(c: Conferidor) -> void:
 				t = beliscar(a, t, solta + falta)
 				c.igual(a.estado, passo, "respondeu")
 			c.igual(a.girar, Girar.SUBIR, "%s a %.1f: agora manda" % [a.nome_da_corda(), falta])
+
+
+## Quem belisca de novo com a corda ainda soando: o dedo cala ela por 0,08 s, e ela volta mais forte. O
+## arco que troca de lado volta com a mesma forca, e nao conta. Um toque so tambem nao.
+func teste_beliscar_por_cima_da_corda_soando(c: Conferidor) -> void:
+	for caso in [["a cada 0,7 s", 0.7, -24.0, 0.08, Estado.SINTA], ["a cada 1 s", 1.0, -15.0, 0.08, Estado.SINTA], ["a cada 2 s", 2.0, -15.0, 0.08, Estado.SINTA],
+			["dedo que cala 0,25 s", 1.0, 0.0, 0.25, Estado.SINTA], ["arcadas de 1 s", 1.0, 0.0, 0.08, Estado.MUITO_GRAVE], ["arco com forca que passeia", 1.0, -4.0, 0.08, Estado.MUITO_GRAVE]]:
+		var a := Afinador.new()
+		a.escolher_corda(2)
+		var t := por_cima(a, 0.0, 2, caso[1], caso[2], caso[3], 57.5)
+		c.igual(a.estado, Estado.MUITO_GRAVE, "%s: duas ainda nao bastam" % caso[0])
+		por_cima(a, t, 2, caso[1], caso[2], caso[3], 57.5)
+		c.igual(a.estado, caso[4], caso[0])
+	var so_uma := Afinador.new()
+	so_uma.escolher_corda(2)
+	por_cima(so_uma, 0.0, 1, 8.0, -6.0, 0.08, 57.5)
+	c.igual(so_uma.estado, Estado.MUITO_GRAVE, "uma beliscada comprida e uma so")
 
 
 ## A corda mole sobe. Cada 10 cents recomecam o tempo, e ao sair da faixa vem o tiquinho.
