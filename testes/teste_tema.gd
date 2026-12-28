@@ -5,6 +5,7 @@ extends RefCounted
 const Conferidor := preload("res://testes/conferidor.gd")
 const Falsa := preload("res://testes/entrada_falsa.gd")
 const Inicio := preload("res://jogo/inicio.gd")
+const Margens := preload("res://ajustes/margens.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const Opcoes := preload("res://microfone/opcoes_do_som.gd")
 const OpcoesDoJogo := preload("res://jogo/opcoes.gd")
@@ -40,6 +41,7 @@ func na_arvore_nao_recomeca(c: Conferidor, raiz: Window) -> void:
 	var jogo: Inicio = load("res://jogo/inicio.tscn").instantiate()
 	raiz.add_child(jogo)
 	c.certo(jogo._tema.stream.loop, "repete")
+	c.igual(jogo._tema.volume_db, Margens.MUSICA_DB, "volume das musicas de tocar")
 	jogo._tema.seek(20.0)
 	OS.delay_msec(60)
 	for vai in [jogo._abrir.bind("jogar"), jogo._voltar_ao_menu, jogo._abrir.bind("afinador"), jogo.abrir_menu.bind("afinador")]:
