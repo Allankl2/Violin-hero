@@ -35,7 +35,9 @@ enum Estado {
 	PEGUE,  ## poe a mao na cravelha, sem girar
 	SUBA,  ## gira, mesmo sem som
 	NAO_SUBIU,  ## o numero nao subiu: confere a cravelha
-	PARE_AQUI,  ## nem na segunda vez
+	TESTE_DA_CRAVELHA,  ## afrouxa um tiquinho: o numero tem que cair
+	CRAVELHA_CERTA,  ## caiu: gira de novo
+	PARE_AQUI,  ## nao caiu, ou nao subiu nem assim
 }
 ## Nestes a tela manda girar.
 const MANDAM := [Estado.TIQUINHO, Estado.PERTO, Estado.LONGE]
@@ -134,7 +136,9 @@ const VOLTOU_A_ANDAR_CENTS := 50.0
 const OITAVA_ABAIXO_DE := CordaQuaseSolta.FAIXA_DE - ERRO_CENTS
 const OITAVA_ABAIXO_ATE := CordaQuaseSolta.FAIXA_ATE + ERRO_CENTS
 ## Os passos da corda quase solta, na ordem de CordaQuaseSolta.Passo.
-const NA_FAIXA := [Estado.MUITO_GRAVE, Estado.SINTA, Estado.PEGUE, Estado.SUBA, Estado.NAO_SUBIU, Estado.PARE_AQUI]
+const NA_FAIXA := [Estado.MUITO_GRAVE, Estado.SINTA, Estado.PEGUE, Estado.SUBA, Estado.NAO_SUBIU, Estado.TESTE_DA_CRAVELHA, Estado.CRAVELHA_CERTA, Estado.PARE_AQUI]
+## Nestes a tela manda girar mesmo sem som, por um tempo contado.
+const GIRAM_SEM_SOM := [Estado.SUBA, Estado.TESTE_DA_CRAVELHA, Estado.CRAVELHA_CERTA]
 ## Um microfone que para leva este tempo para ser notado, sem leitura nenhuma. A pessoa seguiu girando.
 const SEM_LEITURA_NO_MAXIMO_S := 1.5
 ## Nela, o numero segue aceso por isto entre uma beliscada e outra.
@@ -320,6 +324,11 @@ func primeira_parada_hz() -> float:
 	return 0.0 if corda == 0 else Notas.nota_para_hz(CORDAS[corda].nota + CordaQuaseSolta.FAIXA_ATE / 100.0)
 
 
+## No teste da cravelha, ate onde baixar, em Hz.
+func baixe_ate_hz() -> float:
+	return Notas.nota_para_hz(CORDAS[corda].nota + _quase_solta.baixe_ate() / 100.0)
+
+
 func hz_certo() -> float:
 	return Notas.nota_para_hz(CORDAS[corda].nota)
 
@@ -366,7 +375,7 @@ func escolher_corda(qual: int) -> void:
 ## falta a prova.
 func confirmar() -> void:
 	if estado in NA_FAIXA and estado == _na_faixa():
-		_quase_solta.responder()
+		_quase_solta.responder(numero_aceso())
 	if estado in [Estado.PARECE_VIZINHA, Estado.PARECE_ESPERA] and not _provando:
 		_comecar_a_prova()
 		_espera_o_som = not soando
@@ -403,7 +412,7 @@ func ler(tempo: float, hz_ouvido: float, duas := false, volume_db := NAN) -> voi
 		_suspeita_ha += vale
 	elif soando and estado in MANDAM:
 		_mandando_ha += vale
-	if estado == Estado.SUBA and not duas and not surdo:
+	if estado in GIRAM_SEM_SOM and not duas and not surdo:
 		_quase_solta.mandou(clampf(tempo - antes, 0.0, SEM_LEITURA_NO_MAXIMO_S))
 	if duas:
 		_leituras.clear()
@@ -552,7 +561,7 @@ func _com_som(tempo: float, nota: float) -> void:
 	var novo := _qual(tempo)
 	if novo not in NA_FAIXA:
 		_quase_solta.sair(novo == Estado.DUAS or _bate_com_outra())
-	if novo in MANDAM + NA_FAIXA and (_de_outra_cravelha or _pulos >= PULOS_DE_DUAS):
+	if novo in MANDAM + NA_FAIXA and novo != Estado.TESTE_DA_CRAVELHA and (_de_outra_cravelha or _pulos >= PULOS_DE_DUAS):
 		novo = Estado.DUAS
 	elif novo in MANDAM and _pulos > 0 and absf(cents) > PERTO_CENTS:
 		novo = Estado.SILENCIO
@@ -643,6 +652,11 @@ func _qual(tempo: float) -> Estado:
 	var a := absf(cents)
 	parece_a_corda = -1
 	_perguntou = false
+	if _quase_solta.passo == CordaQuaseSolta.Passo.TESTE:
+		_nao_e_mais_ela()
+		_mais_baixo = INF
+		_quase_solta.testar(cents, _som_novo, _vale)
+		return _na_faixa()
 	if _conferindo != Estado.SILENCIO:
 		_conferir()
 		if _conferindo != Estado.SILENCIO:
@@ -650,7 +664,8 @@ func _qual(tempo: float) -> Estado:
 	if _suspeita >= 0 and cents < 0.0 and _acima_da(_suspeita) > Margens.AFINADOR_CONFERE_CEDO_CENTS:
 		return _pedir_a_de_baixo(_suspeita)
 	_mais_baixo = minf(_mais_baixo, cents) if _mais_baixo != INF else INF
-	if cents >= OITAVA_ABAIXO_DE and cents <= OITAVA_ABAIXO_ATE + (FOLGA_CENTS if estado in NA_FAIXA else 0.0) and not _bate_com_outra():
+	var na_faixa := cents >= OITAVA_ABAIXO_DE and not _bate_com_outra() or _quase_solta.segue_a_certa(cents)
+	if na_faixa and cents <= OITAVA_ABAIXO_ATE + (FOLGA_CENTS if estado in NA_FAIXA else 0.0):
 		if _confirmada and _falta_conferir():
 			return _conferindo
 		_nao_e_mais_ela()
@@ -965,8 +980,8 @@ func _ir(novo: Estado, tempo: float) -> void:
 	var manda := Girar.NADA
 	if novo in MANDAM and soando:
 		manda = Girar.SUBIR if cents < 0.0 else Girar.DESCER
-	elif novo == Estado.SUBA:
-		manda = Girar.SUBIR
+	elif novo in GIRAM_SEM_SOM:
+		manda = Girar.DESCER if novo == Estado.TESTE_DA_CRAVELHA else Girar.SUBIR
 	if tempo - _mudou_em < TROCA_S and (novo != estado or (manda != mandou and mandou != Girar.NADA)):
 		# So manda girar pelo som de agora: enquanto a tela espera para trocar, nao manda.
 		girar = Girar.NADA

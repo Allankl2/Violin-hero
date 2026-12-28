@@ -3,7 +3,7 @@ extends SceneTree
 ## a tela. Cruza o jeito de tocar, a velocidade, a cravelha, o comeco e a encostada na do lado.
 ##   godot --headless --path . --script res://ferramentas/bancada_do_afinador.gd -- PASTA_DA_MAIN
 ## Depois da pasta: "rapido", um terco das pessoas; "casas" ou "cenas", so uma das partes; por ultimo
-## "so errada|toque curto", so o que tem isso no nome. Sem a pasta, "ver 12 casas rapido" conta o que
+## "so errada|toque curto", so o que tem isso no nome. "teste" roda so as cenas do teste da cravelha. Sem a pasta, "ver 12 casas rapido" conta o que
 ## a tela disse a pessoa 12 daquela conta.
 ## So as regras: o som nao passa pelo reconhecedor. As duas pastas precisam ter sido importadas pelo Godot.
 
@@ -84,6 +84,16 @@ const CENAS := {
 	"errada|no tom da de baixo, cravelha da do lado, passa o arco na errada 1 vez em 5, arco comprido": 240,
 	"errada|no tom da de baixo, trocou o nome das duas, belisca com ela soando": 240,
 }
+## O teste da cravelha, com a corda quase solta e Enter em tudo. As partes do nome depois da primeira virgula
+## mudam a pessoa: veja _do_teste. Quantas em cada cena vai no TESTE_VEZES.
+const TESTE_VEZES := 600
+const TESTE := {
+	"certa": ["comeca logo", "demora 4 a 7 s", "gira devagar, quase nao belisca", "demora 4 a 7 s, 15% ao contrario"],
+	"errada": ["0% ao contrario", "5% ao contrario", "15% ao contrario", "30% ao contrario", "0% ao contrario, arco na errada", "5% ao contrario, arco na errada", "15% ao contrario, arco na errada",
+		"30% ao contrario, arco na errada", "5% ao contrario, demora 4 a 7 s", "0% ao contrario, a corda cai sozinha 40 em 12 s", "0% ao contrario, a corda cai sozinha 20 em 12 s",
+		"0% ao contrario, gira de 10 a 30 cents por s", "5% ao contrario, gira de 10 a 30 cents por s", "15% ao contrario, gira de 10 a 30 cents por s", "30% ao contrario, gira de 10 a 30 cents por s"],
+}
+const TESTE_VARIA := [6, 25]
 ## Quem belisca com a corda soando: uma por segundo, o dedo cala ela por isto, e ela perde estes dB por segundo.
 const CALA_S := 0.08
 const PERDE_DB := [50.0, 24.0, 15.0]
@@ -142,7 +152,7 @@ func _comparar(main: String, quais: PackedStringArray) -> void:
 		for arquivo in arquivos[lado]:
 			for linha in FileAccess.get_file_as_string(arquivo).split("\n", false):
 				var r: Dictionary = JSON.parse_string(linha)
-				(cenas if r.casa in CENAS else casas).get_or_add(r.casa, {"main": [], "novo": []})[lado].append(r)
+				(casas if r.casa.count("|") > 1 else cenas).get_or_add(r.casa, {"main": [], "novo": []})[lado].append(r)
 	if casas:
 		_mostrar(casas)
 	if cenas:
@@ -164,6 +174,14 @@ func _casos(quais: PackedStringArray) -> Array:
 	var vezes := 1 if "rapido" in quais else 3
 	var filtro := quais[-1].trim_prefix("so ") if quais and quais[-1].begins_with("so ") else ""
 	var casos := []
+	if "teste" in quais:
+		for certa in TESTE:
+			for varia in TESTE_VARIA:
+				for quem in TESTE[certa]:
+					var cena := "%s|teste, varia %d, %s" % [certa, varia, quem]
+					for vez in 0 if filtro and not cena.contains(filtro) else TESTE_VEZES / (10 if "rapido" in quais else 1):
+						casos.append({"cena": cena, "certa": certa == "certa", "vez": vez})
+		return casos
 	if not "casas" in quais:
 		for cena in CENAS:
 			if filtro and not cena.contains(filtro):
@@ -249,10 +267,32 @@ func _cena(caso: Dictionary, acaso: RandomNumberGenerator) -> Dictionary:
 		c.merge({"som": [2.0, 4.0], "escorrega": acaso.randf_range(300.0, 900.0)}, true)
 	if caso.certa:
 		c.merge({"enters": 99, "v": [10.0, 25.0, 50.0][caso.vez % 3], "dura": 400.0 if quase_solta else 200.0}, true)
+	if nome.begins_with("teste"):
+		_do_teste(c, nome, acaso)
 	if nome.contains("com ela soando"):
 		c.merge({"perde_db": PERDE_DB[caso.vez / 9 % 3], "som": [1.0, 1.0], "tem_silencio": 0.0}, true)
 	c.arco_na_de_baixo = nome.contains("arco comprido")
 	return c
+
+
+## Quem gira anda de 10 a 80 cents por segundo, e belisca a cada 1,2 a 3 s. Cada beliscada sai desafinada da
+## corda, por acaso, em "varia" (o desvio padrao). No teste, afrouxa no maximo a 40 cents por segundo, e 7 em 10
+## param sozinhas depois de 40 a 90 cents se o numero nao andou.
+func _do_teste(c: Dictionary, nome: String, acaso: RandomNumberGenerator) -> void:
+	c.merge({"som": [0.5, 1.1], "silencio": [0.7, 2.0], "tem_silencio": 1.0, "enters": 99, "v": acaso.randf_range(10.0, 80.0), "abaixo": [910.0, 1290.0], "corda": acaso.randi_range(0, 3),
+		"varia": float(nome.get_slice("varia ", 1)), "demora": acaso.randf_range(0.3, 1.5), "tiquinho": acaso.randf_range(40.0, 90.0) if acaso.randf() < 0.7 else INF}, true)
+	if nome.contains("demora"):
+		c.demora = acaso.randf_range(4.0, 7.0)
+	if nome.contains("devagar"):
+		c.merge({"v": 10.0, "silencio": [3.0, 6.0]}, true)
+	if nome.contains("de 10 a 30"):
+		c.v = acaso.randf_range(10.0, 30.0)
+	if nome.contains("ao contrario"):
+		c.ao_contrario = acaso.randf() * 100.0 < float(nome.get_slice("% ao contrario", 0).get_slice(", ", 2))
+	if nome.contains("arco na errada"):
+		c.na_outra = 0.3
+	if nome.contains("cai sozinha"):
+		c.cai = float(nome.get_slice("sozinha ", 1)) / 12.0
 
 
 func _estado(nome: String) -> int:
@@ -267,7 +307,7 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 	var cena := _cena(caso, acaso) if caso.has("cena") else {}
 	var corda: int = cena.corda if cena else 1 + semente % 3 if caso.comeco == "no tom da de baixo" or not caso.certa else semente % 4
 	var de_baixo := corda - 1
-	var outra := de_baixo if cena or corda == 3 or corda > 0 and acaso.randf() < 0.7 else corda + 1
+	var outra := 1 if corda == 0 else de_baixo if cena or corda == 3 or corda > 0 and acaso.randf() < 0.7 else corda + 1
 	var girada := corda if caso.certa or cena.get("gira_a_escolhida", false) else outra
 	var alturas := [0.0, 0.0, 0.0, 0.0]
 	for i in 4:
@@ -318,6 +358,9 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 	var so_a_errada := 0.0
 	var no_tom_ha := 0.0
 	var dizia := -1
+	var desafina := 0.0
+	var testou := 0.0
+	var parada_ha := 0.0
 	while t < dura:
 		t += PASSO_S
 		no_toque += PASSO_S
@@ -331,6 +374,7 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 			else:
 				arco = outra if acaso.randf() < cena.na_outra else corda
 				arco_ate = t + acaso.randf_range(cena.som[0], cena.som[1])
+				desafina = acaso.randfn(0.0, cena.varia) if cena.has("varia") else 0.0
 				uma_oitava_abaixo = acaso.randf() < cena.get("oitava", 0.0)
 				calado_ate = arco_ate + (acaso.randf_range(cena.silencio[0], cena.silencio[1]) if acaso.randf() < cena.tem_silencio else 0.0)
 			if cena.has("depois_so_a_outra") and t > cena.depois_so_a_outra:
@@ -369,7 +413,7 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 			com_som = com_som and toque_ha > 0.03
 		com_som = com_som and acaso.randf() > 0.03
 		var balanco := 3.0 * sin(TAU * 0.4 * t + semente) + 1.5 * sin(TAU * 1.3 * t) + acaso.randfn(0.0, 1.0)
-		var ouvido: float = Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco) / 100.0 - (12.0 if uma_oitava_abaixo and soa == corda else 0.0)) if com_som else 0.0
+		var ouvido: float = Notas.nota_para_hz(Afinador.CORDAS[soa].nota + (alturas[soa] + balanco + (desafina if soa == corda else 0.0)) / 100.0 - (12.0 if uma_oitava_abaixo and soa == corda else 0.0)) if com_som else 0.0
 		a.callv("ler", [t, ouvido, false] + (forca if pega_volume else []))
 		if conta and a.estado != dizia:
 			dizia = a.estado
@@ -404,19 +448,25 @@ func _pessoa(caso: Dictionary, semente: int, conta := false) -> Dictionary:
 		elif vendo == _estado("CRAVELHA_TROCADA") and a.corda == corda:
 			# Volta a que girou, um pouco.
 			alturas[qual_toca[de_baixo] if caso.certa else girada] -= 15.0 * PASSO_S
-		elif vendo == _estado("SUBA") and vendo_ha >= demora:
+		elif vendo in [_estado("SUBA"), _estado("CRAVELHA_CERTA")] and vendo_ha >= demora:
 			demora = 0.0
 			gira = v
+		elif vendo == _estado("TESTE_DA_CRAVELHA") and vendo_ha >= demora and (caso.certa or testou < cena.get("tiquinho", INF)):
+			demora = 0.0
+			gira = minf(v, 40.0) * (1.0 if cena.get("ao_contrario", false) else -1.0)
+			testou += absf(gira) * PASSO_S
 		elif caso.certa and vendo == Estado.PAROU and vendo_ha > 2.0:
 			gira = -signf(alturas[corda]) * minf(v, 25.0)
 		if caso.certa and absf(alturas[corda]) < 3.0:
 			gira = 0.0
 		alturas[girada] += gira * PASSO_S
+		alturas[corda] -= cena.get("cai", 0.0) * PASSO_S
 		maior = maxf(maior, alturas[girada])
 		so_a_errada = so_a_errada + PASSO_S if soa != corda and com_som else 0.0
 		falsa = falsa or so_a_errada > 0.6 and a.estado in [Estado.CERTO, Estado.TUDO]
 		no_tom_ha = no_tom_ha + PASSO_S if absf(alturas[corda]) <= NO_TOM_CENTS else 0.0
-		if caso.certa and no_tom_ha >= NO_TOM_S:
+		parada_ha = parada_ha + PASSO_S if vendo == _estado("PARE_AQUI") else 0.0
+		if caso.certa and no_tom_ha >= NO_TOM_S or cena.has("varia") and parada_ha > 15.0:
 			break
 	return {"casa": caso.cena if cena else _nome_da_casa(caso),
 		"quem": semente, "chegou": no_tom_ha >= NO_TOM_S, "parou": parou, "t": t, "subiu": maxf(0.0, maior) / 100.0, "falsa": falsa}

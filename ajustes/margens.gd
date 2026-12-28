@@ -77,10 +77,17 @@ const AFINADOR_CONFIRMA_CENTS := 600.0
 ## Tempo, em segundos, que a tela pode mandar apertar sem a corda andar, somando os saltos para
 ## outro som. Suposicao do design, para medir com 8, 10 e 12.
 const AFINADOR_APERTA_NO_MAXIMO_S := 8.0
-## Com a corda quase solta, a tela manda girar so por isto sem o numero subir, na primeira vez e na
-## segunda. Depois para de vez. Com 8 e 5, a cravelha errada sobe quase o dobro; com 4 e 2, quem demora
-## a comecar a girar nao consegue.
-const AFINADOR_SUBA_S: Array[float] = [5.0, 3.0]
+## Com a corda quase solta, a tela manda girar so por isto sem o numero subir. Com 8, a cravelha errada
+## sobe quase o dobro; com 4, quem demora a comecar a girar nao consegue.
+const AFINADOR_SUBA_S := 5.0
+## O teste da cravelha, quando o numero nao subiu: a pessoa afrouxa um pouco, e tantas beliscadas seguidas
+## a esta distancia de onde estava provam que a mao esta na cravelha certa. Acaba neste tempo.
+## PARTIDA do design, para medir com violino. O "baixe ate" da tela acompanha.
+const AFINADOR_TESTE_CENTS := 40.0
+const AFINADOR_TESTE_BELISCADAS := 2
+const AFINADOR_TESTE_S := 12.0
+## Provada a cravelha, a tela manda girar por isto sem o numero subir.
+const AFINADOR_CERTA_S := 8.0
 
 ## O teste com a corda de baixo: quem disse que a escolhida e a mais mole faz ele a isto do tom da de
 ## baixo, e nao a AFINADOR_OUTRA_CENTS.

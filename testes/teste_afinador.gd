@@ -818,26 +818,26 @@ func teste_o_numero_da_corda_quase_solta(c: Conferidor) -> void:
 	c.igual([a.estado, a.numero_aceso()], [Estado.SINTA, false], "3 s: apaga")
 
 
-## Manda subir por um tempo, com ou sem som. Se o numero nao sobe, para. Na segunda vez e menos, e para de
-## vez: nem Enter, nem outra corda, nem o balanco do som trazem o convite de volta. O numero subir, traz.
+## Manda subir por um tempo, com ou sem som. Se o numero nao sobe, para, e so o teste da cravelha segue.
+## Sem o numero andar, o teste tambem acaba, e para de vez: nem Enter, nem outra corda, nem o balanco do som
+## trazem o convite de volta. O numero subir, traz.
 func teste_o_convite_para_subir_acaba(c: Conferidor) -> void:
 	for com_som in [true, false]:
 		var nota := 57.5
 		var feito := ate_subir(2, nota)
 		var a: Afinador = feito[0]
 		var t: float = feito[1]
-		for vez in [[Margens.AFINADOR_SUBA_S[0] - 0.9, Estado.NAO_SUBIU], [Margens.AFINADOR_SUBA_S[1] - 0.9, Estado.PARE_AQUI]]:
+		for vez in [[Estado.SUBA, Margens.AFINADOR_SUBA_S - 0.9, Estado.NAO_SUBIU], [Estado.TESTE_DA_CRAVELHA, Margens.AFINADOR_TESTE_S - 0.6, Estado.PARE_AQUI]]:
 			var mandou_por := 0.0
-			while a.estado == Estado.SUBA and mandou_por < 20.0:
+			while a.estado == vez[0] and mandou_por < 20.0:
 				mandou_por += 0.0116
 				t = tocar(a, t, 0.0116, nota + 0.03 * sin(t * 9.0) if com_som and fmod(mandou_por, 2.0) > 0.8 else 0.0)
-			c.igual([a.estado, a.girar], [vez[1], Girar.NADA], "com som %s: parou" % com_som)
-			c.perto(mandou_por, vez[0], 0.2, "com som %s: por quanto tempo mandou" % com_som)
-			if vez[1] == Estado.NAO_SUBIU:
-				for passo in [Estado.SINTA, Estado.PEGUE, Estado.SUBA]:
-					a.confirmar()
-					t = tocar(a, t, 0.9, 0.0)
-					c.igual(a.estado, passo, "tenta de novo do comeco")
+			c.igual([a.estado, a.girar], [vez[2], Girar.NADA], "com som %s: parou" % com_som)
+			c.perto(mandou_por, vez[1], 0.4, "com som %s: por quanto tempo mandou" % com_som)
+			if vez[2] == Estado.NAO_SUBIU:
+				a.confirmar()
+				t = tocar(a, t, 0.9, 0.0)
+				c.igual([a.estado, a.girar], [Estado.TESTE_DA_CRAVELHA, Girar.DESCER], "testa a cravelha")
 		for som in [nota, nota + 0.03, 62.0, nota, nota, nota, nota + 0.6, nota, nota - 0.1, nota, nota]:
 			t = beliscar(a, t, som)
 			a.confirmar()
@@ -846,10 +846,113 @@ func teste_o_convite_para_subir_acaba(c: Conferidor) -> void:
 		a.escolher_corda(2)
 		t = beliscar(a, t, nota)
 		c.igual(a.estado, Estado.PARE_AQUI, "escolher outra corda nao zera")
-		t = beliscar(a, t, nota + 0.45)
+		t = beliscar(a, t, nota + 0.5)
 		c.igual(a.estado, Estado.PARE_AQUI, "uma beliscada so ainda nao prova")
-		t = beliscar(a, t, nota + 0.45)
-		c.igual(a.estado, Estado.SINTA, "subiu 45 cents: era a certa")
+		t = beliscar(a, t, nota + 0.5)
+		c.igual(a.estado, Estado.SINTA, "subiu 50 cents: era a certa")
+
+
+## Escolhe a corda e vai ate o teste da cravelha, com o numero aceso ou apagado. Devolve [afinador, tempo].
+static func ate_o_teste(corda: int, nota: float, aceso := true) -> Array:
+	var feito := ate_subir(corda, nota)
+	var a: Afinador = feito[0]
+	var t: float = feito[1]
+	while a.estado == Estado.SUBA:
+		t = tocar(a, t, 0.1, 0.0)
+	t = beliscar(a, t, nota) if aceso else tocar(a, t, 3.0, 0.0)
+	a.confirmar()
+	return [a, tocar(a, t, 0.4, 0.0)]
+
+
+## Duas beliscadas seguidas a 40 cents da partida, do mesmo lado, provam a cravelha na hora. So entao a tela
+## manda subir. Sem o numero aceso, a partida e a primeira do teste.
+func teste_a_cravelha_que_anda_e_a_certa(c: Conferidor) -> void:
+	var gasta := Margens.AFINADOR_TESTE_CENTS / 100.0
+	for corda in 4:
+		for lado in [-1.0, 1.0]:
+			for aceso in [true, false]:
+				var nota: float = Afinador.CORDAS[corda].nota - 11.0
+				var texto := "%s, para o lado %d, aceso %s" % [Afinador.CORDAS[corda].nome, lado, aceso]
+				var feito := ate_o_teste(corda, nota, aceso)
+				var a: Afinador = feito[0]
+				var t: float = feito[1]
+				c.igual([a.estado, a.girar], [Estado.TESTE_DA_CRAVELHA, Girar.DESCER], texto)
+				c.perto(a.baixe_ate_hz(), Notas.nota_para_hz(nota - gasta), 0.2, texto + ": baixe ate")
+				if not aceso:
+					t = beliscar(a, t, nota)
+				for som in [nota + lado * (gasta + 0.03), nota + lado * (gasta - 0.05), nota + lado * (gasta + 0.03)]:
+					t = beliscar(a, t, som)
+					c.igual(a.estado, Estado.TESTE_DA_CRAVELHA, texto + ": ainda nao provou")
+				t = tocar(a, t, 0.8, nota + lado * (gasta + 0.08))
+				c.igual([a.estado, a.girar], [Estado.CRAVELHA_CERTA, Girar.SUBIR], texto + ": provou")
+
+
+## O som de outra corda nao prova e nao para o tempo. A tela fica, mesmo com o som fora da faixa.
+func teste_outra_corda_nao_prova_a_cravelha(c: Conferidor) -> void:
+	var nota := 57.5
+	var feito := ate_o_teste(2, nota)
+	var a: Afinador = feito[0]
+	var t: float = feito[1]
+	var mandou_por := 0.4
+	for som in [62.0, 55.0, 69.0, 59.2]:
+		t = beliscar(a, t, som)
+		mandou_por += 2.0
+		c.igual([a.estado, a.girar], [Estado.TESTE_DA_CRAVELHA, Girar.DESCER], "%.1f: a tela fica" % som)
+	for k in 100:
+		a.ler(t, 0.0, true)
+		t += 0.0116
+	c.igual([a.estado, a.girar], [Estado.DUAS, Girar.NADA], "duas cordas: aviso por cima")
+	while a.estado != Estado.PARE_AQUI and mandou_por < 20.0:
+		mandou_por += 0.0116
+		t = tocar(a, t, 0.0116, 0.0)
+	c.perto(mandou_por, Margens.AFINADOR_TESTE_S, 0.6, "so as duas cordas param o tempo")
+
+
+## A corda desce pelo teste ate abaixo da faixa e ate o tom solto de outra, e continua sendo ela.
+func teste_a_certa_sobe_de_onde_o_teste_deixou(c: Conferidor) -> void:
+	for corda in 4:
+		var nota: float = Afinador.CORDAS[corda].nota - 12.7
+		var feito := ate_o_teste(corda, nota)
+		var a: Afinador = feito[0]
+		var t: float = feito[1]
+		for vez in 2:
+			nota -= 0.7
+			t = beliscar(a, t, nota)
+		while nota < Afinador.CORDAS[corda].nota - 9.3:
+			c.igual([a.estado, a.girar], [Estado.CRAVELHA_CERTA, Girar.SUBIR], "%s a %.1f" % [a.nome_da_corda(), nota - Afinador.CORDAS[corda].nota])
+			nota += 0.25
+			t = beliscar(a, t, nota)
+		tocar(a, t, 1.2, nota + 0.6)
+		c.igual([a.estado, a.girar], [Estado.TIQUINHO, Girar.SUBIR], "passou da primeira parada: ordem normal")
+
+
+## Provada a cravelha, o tempo sem subir e contado do mesmo jeito. Quem nao subiu para de vez, e quem subiu
+## 40 cents pode testar de novo. Trocar de corda no meio gasta o teste.
+func teste_a_certa_que_nao_sobe(c: Conferidor) -> void:
+	for caso in [[0.0, Estado.PARE_AQUI], [0.3, Estado.PARE_AQUI], [0.6, Estado.NAO_SUBIU]]:
+		var feito := ate_o_teste(2, 57.5)
+		var a: Afinador = feito[0]
+		var t: float = feito[1]
+		for vez in 2:
+			t = beliscar(a, t, 57.0)
+		for vez in 3:
+			t = beliscar(a, t, 57.0 + caso[0] * minf(1.0, (vez + 1) / 2.0))
+		c.igual(a.estado, Estado.CRAVELHA_CERTA, "subindo %.1f" % caso[0])
+		var ha := 0.0
+		while a.estado == Estado.CRAVELHA_CERTA and ha < 20.0:
+			ha += 0.0116
+			t = tocar(a, t, 0.0116, 0.0)
+		c.igual(a.estado, caso[1], "subiu %.1f" % caso[0])
+		c.certo(ha < Margens.AFINADOR_CERTA_S, "o tempo acaba")
+		if caso[1] == Estado.NAO_SUBIU:
+			t = beliscar(a, t, 57.6)
+			a.confirmar()
+			t = tocar(a, t, 0.4, 0.0)
+			c.igual(a.estado, Estado.TESTE_DA_CRAVELHA, "testa de novo")
+			a.escolher_corda(1)
+			a.escolher_corda(2)
+			beliscar(a, t, 57.6)
+			c.igual(a.estado, Estado.PARE_AQUI, "foi a outra corda no meio do teste")
 
 
 ## Ir a outra corda ou responder tudo de novo nao da mais tempo a quem gira a cravelha errada.
@@ -860,7 +963,7 @@ func teste_o_tempo_de_subir_soma(c: Conferidor) -> void:
 		var a: Afinador = feito[0]
 		var t: float = feito[1]
 		var mandou_por := 0.0
-		for vez in 12:
+		for vez in 14:
 			for k in 172:
 				mandou_por += 0.0116 if a.girar == Girar.SUBIR else 0.0
 				t = tocar(a, t, 0.0116, 0.0)
@@ -879,11 +982,11 @@ func teste_o_tempo_de_subir_soma(c: Conferidor) -> void:
 			for k in 3:
 				a.confirmar()
 				t = tocar(a, t, 0.4, 0.0)
-		c.igual(a.estado, Estado.PARE_AQUI, jeito)
-		c.certo(mandou_por < Margens.AFINADOR_SUBA_S[0] + Margens.AFINADOR_SUBA_S[1] + 1.0, "%s: mandou girar por %.1f s" % [jeito, mandou_por])
+		c.certo(a.estado in [Estado.PARE_AQUI, Estado.NAO_SUBIU] and a.girar == Girar.NADA, "%s: parou em %d" % [jeito, a.estado])
+		c.certo(mandou_por < Margens.AFINADOR_SUBA_S + 1.0, "%s: mandou girar por %.1f s" % [jeito, mandou_por])
 
 
-## Quem sobe 40 cents e para nao falhou: as duas tentativas recomecam.
+## Quem sobe 40 cents e para nao gastou o teste: depois dele, o que subiu abre outro.
 func teste_a_tentativa_que_subiu_nao_conta(c: Conferidor) -> void:
 	var nota := 57.0
 	var feito := ate_subir(2, nota)
@@ -891,14 +994,17 @@ func teste_a_tentativa_que_subiu_nao_conta(c: Conferidor) -> void:
 	var t: float = feito[1]
 	for vez in 4:
 		for vez_2 in 3:
-			nota += 0.2
+			nota += 0.3
 			t = beliscar(a, t, nota)
-		t = tocar(a, t, 13.0, 0.0)
+		while a.estado != Estado.NAO_SUBIU and t < 500.0:
+			t = tocar(a, t, 0.1, 0.0)
 		c.igual(a.estado, Estado.NAO_SUBIU, "parou de girar, vez %d" % vez)
-		for k in 3:
-			a.confirmar()
-			t = tocar(a, t, 0.9, 0.0)
-		c.igual(a.estado, Estado.SUBA, "tenta de novo")
+		t = beliscar(a, t, nota)
+		a.confirmar()
+		for vez_2 in 2:
+			t = beliscar(a, t, nota - 0.45)
+		nota -= 0.45
+		c.igual(a.estado, Estado.CRAVELHA_CERTA, "testou e e ela")
 
 
 ## Corda firme lida uma oitava abaixo: o som certo dela leva a ordem normal, e o caminho recomeca.
