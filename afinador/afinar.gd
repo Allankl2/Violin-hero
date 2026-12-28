@@ -16,6 +16,8 @@ const MENU := Rect2(36.4, 36.4, 309.4, 122.8)
 const FAIXA := Rect2(36.4, 882.7, 1847.2, 177.4)
 ## So nestes a faixa pede Enter. Nos outros, clicar nela nao faz nada.
 const PEDE_ENTER := [Estado.PARECE_VIZINHA, Estado.PARECE_ESPERA, Estado.SINTA, Estado.PEGUE, Estado.NAO_SUBIU, Estado.TUDO]
+## Afinadas, a Sol e a Re tem quase a mesma firmeza no dedo.
+const IGUAIS_AFINADAS := [0, 1]
 ## O violino so aparece dentro do quadrinho dele.
 const QUADRINHO := Rect2(1328.5, 191.1, 555.1, 400.4)
 const NOME_NA_CRAVELHA := [Vector2(1530.4, 424.9), Vector2(1530.4, 391.4), Vector2(1681.8, 436.0), Vector2(1681.8, 469.4)]
@@ -224,14 +226,21 @@ func _mostrar_os_numeros() -> void:
 		Estado.MUITO_GRAVE:
 			_falta.texto = "belisque a " + r.nome_da_corda()
 		Estado.SINTA:
-			_falta.texto = "firme? toque a " + r.nome_da_corda()
+			_falta.texto = ("iguais? toque a " if r.corda in IGUAIS_AFINADAS else "firme? toque a ") + r.nome_da_corda()
 		Estado.PEGUE:
 			_falta.texto = "cravelha da " + r.nome_da_corda()
 		Estado.SUBA:
 			var parada := r.primeira_parada_hz()
 			_falta.texto = "primeiro, " + numero(roundf(parada)) if parada > 0.0 else "rumo ao caracol"
-		Estado.NAO_SUBIU, Estado.PARE_AQUI:
+		Estado.NAO_SUBIU:
 			_falta.texto = "girou outra? volte"
+		Estado.TESTE_DA_CRAVELHA:
+			_falta.texto = "baixe até " + numero(floorf(r.baixe_ate_hz()))
+		Estado.CRAVELHA_CERTA:
+			var parada := r.primeira_parada_hz()
+			_falta.texto = "primeiro, " + numero(roundf(parada)) if parada > 0.0 else "até quase a " + r.nome_da_que_sente()
+		Estado.PARE_AQUI:
+			_falta.texto = "confira as outras"
 		Estado.CERTO, Estado.TUDO:
 			_falta.texto = "certo"
 		_:
@@ -242,7 +251,7 @@ func _mostrar_o_violino() -> void:
 	var r := regras
 	var estado := _estado()
 	var c := NOMES[r.corda]
-	var gira := estado in Afinador.MANDAM or estado == Estado.SUBA
+	var gira := estado in Afinador.MANDAM + Afinador.GIRAM_SEM_SOM
 	var no_corpo: bool = estado == Estado.PERTO or (estado == Estado.PAROU and absf(r.cents) <= Afinador.PERTO_CENTS)
 	var violino := ("parafuso_" if no_corpo else "cravelha_") + c
 	for peca in _violinos:
@@ -265,7 +274,7 @@ func _mostrar_a_pista(delta: float) -> void:
 	match estado:
 		Estado.SILENCIO:
 			cara = "dorme"
-		Estado.CERTO, Estado.TUDO, Estado.VIZINHA_OK:
+		Estado.CERTO, Estado.TUDO, Estado.VIZINHA_OK, Estado.CRAVELHA_CERTA:
 			cara = "feliz"
 		Estado.DUAS, Estado.OUTRA, Estado.PAROU, Estado.PARECE_VIZINHA, Estado.VIZINHA_FROUXA, Estado.CRAVELHA_TROCADA, Estado.MUITO_GRAVE, Estado.NAO_SUBIU, Estado.PARE_AQUI:
 			cara = "aflito"
@@ -314,7 +323,7 @@ func _mostrar_a_faixa() -> void:
 				_falar("pergunta", "Parece a " + outra, "Não gire. Toque só a corda " + nome,
 						"Esse som bate com o da corda %s: %s" % [outra, numero(hz_da_corda(r.parece_a_corda))])
 		Estado.PARECE_VIZINHA, Estado.PARECE_ESPERA:
-			_falar("pergunta", "Parece a " + de_baixo, "Não gire. Sinta com o dedo a %s e a %s" % [nome, de_baixo], "A %s é a mais mole? Aperte Enter ou clique aqui" % nome)
+			_falar("pergunta", "Parece a " + de_baixo, "Não gire. Sinta com o dedo a %s e a %s" % [nome, de_baixo], _mais_mole())
 		Estado.TIQUINHO:
 			if r.mandou == Afinador.Girar.SUBIR:
 				_falar("aumente", "É a %s?" % nome, "Gire só um tiquinho, rumo ao caracol", "Subiu o número? Siga. Não subiu? Pare e volte")
@@ -332,7 +341,7 @@ func _mostrar_a_faixa() -> void:
 		Estado.MUITO_GRAVE:
 			_falar("pergunta", "Muito grave", "Não gire. Belisque só a %s com o dedo" % nome, "Corda quase solta, ou o arco pegou duas")
 		Estado.SINTA:
-			_falar("pergunta", "Na dúvida", "Não gire. Sinta com o dedo a %s e a %s" % [nome, r.nome_da_que_sente()], "A %s é a mais mole? Aperte Enter ou clique aqui" % nome)
+			_falar("pergunta", "Na dúvida", "Não gire. Sinta com o dedo a %s e a %s" % [nome, r.nome_da_que_sente()], _mais_mole())
 		Estado.PEGUE:
 			_falar("pergunta", "Prepare", "Não gire. Pegue a cravelha acesa", "Pegou? Aperte Enter ou clique aqui")
 		Estado.SUBA:
@@ -340,7 +349,11 @@ func _mostrar_a_faixa() -> void:
 			_falar("aumente", "Aumente", "Gire devagar, rumo ao caracol, até " + numero(roundf(parada)) if parada > 0.0 else "Gire devagar até quase igualar a " + r.nome_da_que_sente(),
 					"Vá beliscando. O número não subiu? Pare")
 		Estado.NAO_SUBIU:
-			_falar("pergunta", "Parou", "Não gire. Confira: é a cravelha acesa?", "Clique aqui ou aperte Enter para tentar de novo")
+			_falar("pergunta", "Parou", "Não gire. Confira: é a cravelha acesa?", "Clique aqui ou aperte Enter para testar ela")
+		Estado.TESTE_DA_CRAVELHA:
+			_falar("diminua", "Diminua", "Gire só um tiquinho, rumo ao corpo", "Belisque a %s. O número tem que cair" % nome)
+		Estado.CRAVELHA_CERTA:
+			_falar("aumente", "É essa", "Não solte. Agora gire rumo ao caracol", "Devagar, beliscando. O número não subiu? Pare")
 		Estado.PARE_AQUI:
 			_falar("pergunta", "Pare aqui", "Não gire mais. Peça ajuda a quem toca", "Siga com outra corda, ali em cima, ou Esc para sair")
 		Estado.CERTO:
@@ -358,6 +371,12 @@ func _mostrar_a_faixa() -> void:
 			var sobe := r.mandou == Afinador.Girar.SUBIR
 			_falar("aumente" if sobe else "diminua", "Aumente" if sobe else "Diminua", "Cravelha, devagar, rumo ao " + ("caracol" if sobe else "corpo"),
 					"Empurre ela para dentro enquanto gira" if r.confirmada() else "É a %s? Toque a %s: o número tem que mudar" % [nome, r.nome_da_vizinha()])
+
+
+func _mais_mole() -> String:
+	if regras.corda in IGUAIS_AFINADAS:
+		return "A %s está bem mais mole? Enter ou clique aqui" % regras.nome_da_corda()
+	return "A %s é a mais mole? Aperte Enter ou clique aqui" % regras.nome_da_corda()
 
 
 func _falar(icone: String, palavra: String, ordem: String, dica: String) -> void:
