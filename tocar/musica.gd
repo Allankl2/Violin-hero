@@ -4,6 +4,8 @@ extends RefCounted
 
 const LETRAS := "CDEFGAB"
 const AQUECIMENTO := 4
+## So nesta versao de teste: com isto na linha de comando, a Estrelinha toca o acompanhamento novo.
+const PEDE_A_NOVA := "--estrelinha-nova"
 ## O Mi da 1a linha da pauta, contado em degraus.
 const PRIMEIRA_LINHA := 4 * 7 + 2
 ## Soltar o arco esta parte de batida antes da proxima nota. Vem da trava do design, que
@@ -37,12 +39,17 @@ static func abrir(pasta: String) -> RefCounted:
 	m.compasso = d.tempos_por_compasso
 	m.comeco_s = d.melodia_inicio_s
 	m.duracao_s = d.duracao_s
-	m.som = load("%s/%s" % [pasta, d.som])
+	m.som = load("%s/%s" % [pasta, _qual_som(pasta, d.som, OS.get_cmdline_user_args())])
 	for n in d.notas:
 		m.notas.append(nota(n.tempo, n.dura, n.nota, n.midi, ["Sol", "Ré", "Lá", "Mi"].find(n.corda), n.dedo))
 	if m.tem_meio_tempo():
 		m.solta_antes = SOLTA_ANTES_COM_MEIO_TEMPO
 	return m
+
+
+static func _qual_som(pasta: String, som: String, pedidos: PackedStringArray) -> String:
+	var nova := som.get_basename() + "_nova.ogg"
+	return nova if PEDE_A_NOVA in pedidos and ResourceLoader.exists("%s/%s" % [pasta, nova]) else som
 
 
 static func nota(tempo: float, dura: float, nome: String, midi: int, corda: int, dedo: int) -> Dictionary:

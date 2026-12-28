@@ -31,6 +31,16 @@ func teste_musicas_inteiras(c: Conferidor) -> void:
 			c.perto(m.notas[i].tempo + m.notas[i].dura, m.notas[i + 1].tempo, 1e-3, "%s: nota %d emenda na proxima" % [caso[0], i + 1])
 
 
+## Versao de teste: a nova so entra quando pedida, e so na Estrelinha. O resto da musica e o mesmo.
+func teste_estrelinha_nova_so_se_pedida(c: Conferidor) -> void:
+	var atual := "estrelinha_acompanhamento.ogg"
+	var nova := "estrelinha_acompanhamento_nova.ogg"
+	c.igual(Musica._qual_som("res://musicas/estrelinha", atual, []), atual, "sem pedir")
+	c.igual(Musica._qual_som("res://musicas/estrelinha", atual, [Musica.PEDE_A_NOVA]), nova, "pedida")
+	c.igual(Musica._qual_som("res://musicas/ode_a_alegria", "ode_a_alegria_acompanhamento.ogg", [Musica.PEDE_A_NOVA]), "ode_a_alegria_acompanhamento.ogg", "outra musica")
+	c.perto(load("res://musicas/estrelinha/" + nova).get_length(), load("res://musicas/estrelinha/" + atual).get_length(), 0.001, "duram o mesmo")
+
+
 ## Quem comeca um pouco tarde num trecho rapido ainda acerta, e quem pula a nota erra. Com
 ## som (violino simulado), porque ouvir a nota tambem leva tempo.
 func teste_nota_rapida_atrasada(c: Conferidor) -> void:
