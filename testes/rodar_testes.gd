@@ -49,9 +49,12 @@ func _initialize() -> void:
 		_ouvinte.comecar(do_arquivo)
 		var roteiro: GDScript = load("res://testes/" + arquivo)
 		_ouvinte.acabar()
-		if roteiro == null or not roteiro.can_instantiate():
+		var abre := roteiro != null and roteiro.can_instantiate()
+		if not abre:
 			do_arquivo.falhas.insert(0, "o arquivo nao abre, e nenhum teste dele rodou")
+		if not do_arquivo.falhas.is_empty():
 			_casos.append({"nome": arquivo, "metodo": "", "objeto": null, "c": do_arquivo})
+		if not abre:
 			continue
 		for metodo in roteiro.get_script_method_list():
 			var nome: String = metodo.name
