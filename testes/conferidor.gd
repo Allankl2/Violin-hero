@@ -27,6 +27,13 @@ func pular(motivo: String) -> void:
 	pulou = motivo
 
 
+## O codigo do teste, ou o do jogo que ele chama, parou no meio. Num laco, o mesmo erro conta uma vez.
+func quebrou(erro: String) -> void:
+	var falha := "o codigo quebrou em " + erro
+	if not falhas.has(falha):
+		falhas.append(falha)
+
+
 ## Numero que vale mostrar mesmo quando o teste passa.
 func anotar(texto: String) -> void:
 	notas.append(texto)
