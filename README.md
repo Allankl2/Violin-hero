@@ -17,7 +17,7 @@ Jogo de computador feito em Godot. Você toca um violino de verdade e acerta as 
 
 ## As pastas
 
-Cada parte do jogo tem a sua pasta, com o código, o desenho e o som dela. O jogo começa em `jogo/inicio.tscn`, e só `jogo/inicio.gd` troca de tela.
+Cada parte do jogo tem a sua pasta, com o código, o desenho e o som dela. O jogo começa em `jogo/inicio.tscn`, e `jogo/inicio.gd` troca de uma tela para a outra. Duas telas também abrem outra por cima e depois voltam: o preparo do som abre o Afinador e a lista de microfones, e a tela de tocar abre a lista de microfones.
 
 | Pasta | O que tem |
 | --- | --- |
@@ -40,7 +40,7 @@ Cada parte do jogo tem a sua pasta, com o código, o desenho e o som dela. O jog
 | `ferramentas/` | Gerar o exe e medir o som. Não vão no jogo |
 | `licencas/` | As licenças que vão junto com o jogo |
 
-Os arquivos têm nome em `snake_case`, em português e sem acento. Um teste confere isso em todas as pastas, menos `docs/` e `licencas/`.
+Os arquivos têm nome em `snake_case`, em português e sem acento. Um teste confere isso dentro de todas as pastas, menos `docs/` e `licencas/`. Ele não olha os arquivos soltos na raiz.
 
 ## Como rodar
 
@@ -67,7 +67,7 @@ O jogo é escrito em GDScript. O motivo está em [docs/decisoes_tecnicas.md](doc
 Um comando roda os testes, gera o `ViolinHero.exe` e põe os créditos e as licenças ao lado, num zip:
 
 ```
-GODOT=/caminho/do/godot ferramentas/gerar_exe.sh pasta-de-saida
+GODOT=/caminho/do/godot ferramentas/gerar_exe.sh ../pasta-de-saida
 ```
 
 Para o zip de quem vai testar, há mais dois caminhos: `--leia-me arquivo` põe o LEIA-ME daquela versão, e `--verificador pasta` põe o `Testar microfone.bat` e o verificador que ele abre. A fonte do verificador não fica neste repositório. Sem um deles, o zip sai sem ele, e o programa avisa no fim.
