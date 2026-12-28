@@ -2,6 +2,8 @@ extends RefCounted
 ## O que a pessoa escolhe em Opcoes, guardado entre uma abertura e outra do jogo.
 ## Fica so no computador dela.
 
+const ArquivoDeOpcoes := preload("res://jogo/arquivo_de_opcoes.gd")
+
 enum Nota { NUMERO, NOME }
 enum Susto { COMPLETO, LEVE, SEM }
 
@@ -10,13 +12,11 @@ const ARQUIVO := "user://opcoes.cfg"
 const NOTAS: PackedStringArray = ["numero", "nome"]
 const SUSTOS: PackedStringArray = ["completo", "leve", "sem"]
 
-var _arquivo: String
-var _dados := ConfigFile.new()
+var _arquivo: ArquivoDeOpcoes
 
 
 func _init(arquivo := ARQUIVO) -> void:
-	_arquivo = arquivo
-	_dados.load(arquivo)
+	_arquivo = ArquivoDeOpcoes.new(arquivo)
 
 
 ## O que aparece dentro da nota: o numero do dedo ou o nome.
@@ -64,14 +64,8 @@ func guardar_ultima_musica(pasta: String) -> Error:
 
 
 func _valor(chave: String) -> String:
-	return str(_dados.get_value("opcoes", chave, ""))
+	return str(_arquivo.valor("opcoes", chave, ""))
 
 
 func _guardar(chave: String, valor: String) -> Error:
-	_dados.set_value("opcoes", chave, valor)
-	# Muda so esta linha do arquivo. O resto pode ter sido guardado por outra parte do jogo
-	# depois que esta copia foi lida.
-	var no_arquivo := ConfigFile.new()
-	no_arquivo.load(_arquivo)
-	no_arquivo.set_value("opcoes", chave, valor)
-	return no_arquivo.save(_arquivo)
+	return _arquivo.guardar("opcoes", chave, valor)
