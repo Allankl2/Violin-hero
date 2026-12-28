@@ -1,14 +1,15 @@
 # Violin Hero: GDD
 
-Cópia do GDD oficial, de 24/12/2026.
+Cópia do GDD oficial, de 27/12/2026.
 
 Violin Hero é um jogo de computador em que a pessoa toca um violino de verdade e acerta as notas que correm na partitura. Se erra demais, a plateia pega.
 
 ## O que falta decidir
 
-1. **Jogar sem fone:** o preparo do som usa o fone. Falta dizer como fica para quem não tem.
+1. **Margens de afinação e de tempo:** quanto a pessoa pode desafinar ou se adiantar e ainda acertar.
+2. **Idade mínima do público.**
 
-A tela de tocar já está no jogo, com a Estrelinha. Falta o teste com violino de verdade no Windows, que ajuda a definir as margens de acerto. Tela nova só vira código depois de aprovada.
+A tela de tocar já funciona com as três músicas: Estrelinha, Frère Jacques e Ode à Alegria. Em 24/12/2026, a Estrelinha foi tocada com violino de verdade no Windows, e o jogo acertou. As margens de afinação e de tempo seguem em aberto. Tela nova só vira código depois de aprovada.
 
 Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugestão** é proposta da equipe e pode mudar. **Em aberto** ainda não tem resposta.
 
@@ -58,7 +59,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 - Cada nota certa vale 50 pontos.
 - O multiplicador é x2 com 10 certas seguidas, x3 com 20 e x4 com 30.
 
-**Decidido:** a porcentagem final é a soma das notas dividida pelo total da música. Certa vale 1, aguda, grave ou solta cedo vale meia, e errada ou não tocada vale zero. Só dá 100% com todas certas.
+**Decidido:** a porcentagem final é a soma das notas dividida pelo total da música. Certa vale 1, aguda ou grave vale meia, e errada ou não tocada vale zero. Soltar cedo também vale meia, por decisão da equipe. Só dá 100% com todas certas.
 
 **Em aberto**
 
@@ -91,17 +92,38 @@ A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das not
 **Decidido**
 
 - Entra na primeira versão.
-- Abre perguntando qual corda afinar. Dá para trocar a qualquer hora, e nada passa sozinho para a próxima.
+- Abre perguntando qual corda afinar. Dá para trocar a qualquer hora, e nada passa sozinho para a próxima. O botão Pular saiu.
 - Mostra sempre a frequência que está ouvindo, de perto ou de longe, ao lado da certa: Sol 196 Hz, Ré 293,7 Hz, Lá 440 Hz e Mi 659,3 Hz.
 - Diz se aumenta ou diminui, quanto falta em Hz, e onde girar: a cravelha a mais de 1 semitom, o microafinador a menos.
-- O fantasminha anda até o "certo". Com as quatro cordas certas, Enter chama o violinista.
+- O fantasminha anda até o “certo”. Com as quatro cordas certas, Enter chama o violinista.
+
+**Decidido, ainda fora do jogo**
+
+- Em “Pare aqui”, a pessoa testa a cravelha afrouxando só um tiquinho. Se o número cair, é a cravelha certa e dá para seguir. Se não cair, para.
+- Na Sol e na Ré, a pergunta passa a ser se a corda está “bem mais mole”.
 
 **Sugestão**
 
-- O jogo não manda girar quando o som bate com outra corda, quando duas cordas soam juntas, quando não há som ou quando o número não anda 10 centésimos de semitom em 6 s mandando girar. A mais de 1 semitom, são 4 s até a corda provar que anda, com 40 centésimos. A mais de 6 semitons ele manda girar só um tiquinho: se o número andar 40 centésimos, é ela; se em 4 s não andar 10, diz "Parou". No tom da corda de baixo, diz que parece ela. Depois de 4 s desse som, sem ouvir a escolhida, pede para sentir com o dedo qual das duas é a mais mole, e Enter só abre essa prova. Se a escolhida já soou, som até 2,5 semitons do tom da de baixo, sem ser bem nele, é da de baixo, a não ser que fique firme por 8 s: aí confere com ela. Quando o número passa da corda de baixo, ele também para e confere: pede para beliscar ela. Quem veio da pergunta do dedo confere mais cedo, a 75 centésimos do tom dela, e não a 100. Duas beliscadas seguidas com outro som, perto do tom dela, provam que a corda é outra. Três iguais provam que era nela que a pessoa mexia: a tela diz para voltar aquela cravelha, e só recomeça quando o som cai 40 centésimos. Dali em diante, som acima da corda de baixo volta direto para essa conferência, e o tiquinho para em 2 s sem o número andar, até ela responder diferente. O tiquinho também é de 2 s quando a escolhida já tinha soado perto do tom. Quando o arco pula de corda, com até 1,5 s de silêncio no meio, ele espera 1,5 s de um som firme para mandar girar de novo, e do terceiro pulo em diante diz "Duas cordas". Diz isso também quando o som que anda veio de perto da corda de baixo e o outro está parado, a não ser que o outro soe menos de um quinto do tempo, que é só o arco encostando: aí pede 3 s de um som só, e depois 6. De 9 a 13 semitons abaixo, pode ser a corda quase solta ou a já certa lida uma oitava abaixo: nem Enter libera, e ele pede para beliscar. Três beliscadas ali levam a "Na dúvida", em passos: a pessoa sente com o dedo se a corda é a mais mole, põe a mão na cravelha acesa, e só depois de responder aos dois a tela manda girar, até a primeira parada. Isso dura 5 s, com ou sem som, e recomeça a cada 10 centésimos que o número sobe. Se ele não sobe, a tela para e pede para conferir a cravelha. A segunda tentativa são 3 s, e aí para de vez: ir a outra corda e voltar não zera, só o número subir 40 centésimos ou abrir o Afinador de novo. Tentativa em que ele subiu 40 centésimos não conta. O som também pode bater com uma corda grave que não é a do lado: a pergunta e a prova são as mesmas, e ele confere uma vez com cada corda pela qual o número passar. Mandar apertar tem um teto de 8 s sem a corda andar, que o salto de um som para outro não zera. Em toques curtos, com silêncio no meio, ele compara o começo de um toque com o do outro. Encostar na do lado não apaga o "Parou" nem o avanço da corda: na volta, a conta segue. Corda apertada demais arrebenta.
+- O jogo não manda girar na dúvida, porque corda apertada demais arrebenta. As regras estão no fim desta seção.
 - Aberto pelo menu, o afinador volta ao menu. Aberto antes de uma música, segue para ela.
 
 **Em aberto:** a margem que conta como afinado, e a posição das cravelhas, que falta comparar com um violino de verdade.
+
+### Regras para não arrebentar a corda (Sugestão)
+
+- **Quando não manda girar:** o som bate com outra corda, duas cordas soam juntas, não há som ou o número não anda 10 centésimos de semitom em 6 s mandando girar. A mais de 1 semitom, são 4 s até a corda provar que anda, com 40 centésimos.
+- **A mais de 6 semitons:** ele manda girar só um tiquinho. Se o número andar 40 centésimos, é ela. Se em 4 s não andar 10, diz “Parou”.
+- **No tom da corda de baixo:** diz que parece ela. Depois de 4 s desse som, sem ouvir a escolhida, pede para sentir com o dedo qual das duas é a mais mole, e Enter só abre essa prova.
+- **Se a escolhida já soou:** som até 2,5 semitons do tom da de baixo, sem ser bem nele, é da de baixo, a não ser que fique firme por 8 s: aí confere com ela.
+- **Quando o número passa da corda de baixo:** ele também para e confere, pedindo para beliscar ela. Quem veio da pergunta do dedo confere mais cedo, a 75 centésimos do tom dela, e não a 100.
+- **O que as beliscadas provam:** duas seguidas com outro som, perto do tom dela, provam que a corda é outra. Três iguais provam que era nela que a pessoa mexia: a tela diz para voltar aquela cravelha, e só recomeça quando o som cai 40 centésimos. Dali em diante, som acima da corda de baixo volta direto para essa conferência, e o tiquinho para em 2 s sem o número andar, até ela responder diferente.
+- **Tiquinho de 2 s:** vale também quando a escolhida já tinha soado perto do tom.
+- **Quando o arco pula de corda, com até 1,5 s de silêncio no meio:** ele espera 1,5 s de um som firme para mandar girar de novo, e do terceiro pulo em diante diz “Duas cordas”. Diz isso também quando o som que anda veio de perto da corda de baixo e o outro está parado, a não ser que o outro soe menos de um quinto do tempo, que é só o arco encostando: aí pede 3 s de um som só, e depois 6.
+- **De 9 a 13 semitons abaixo:** pode ser a corda quase solta ou a já certa lida uma oitava abaixo. Nem Enter libera, e ele pede para beliscar. Três beliscadas ali levam a “Na dúvida”, em passos: a pessoa sente com o dedo se a corda é a mais mole, põe a mão na cravelha acesa, e só depois de responder aos dois a tela manda girar, até a primeira parada.
+- **Tempo de girar em “Na dúvida”:** dura 5 s, com ou sem som, e recomeça a cada 10 centésimos que o número sobe. Se ele não sobe, a tela para e pede para conferir a cravelha. A segunda tentativa são 3 s, e aí para de vez: ir a outra corda e voltar não zera, só o número subir 40 centésimos ou abrir o Afinador de novo. Tentativa em que ele subiu 40 centésimos não conta.
+- **Corda grave que não é a do lado:** o som também pode bater com ela. A pergunta e a prova são as mesmas, e ele confere uma vez com cada corda pela qual o número passar.
+- **Teto para mandar apertar:** 8 s sem a corda andar, que o salto de um som para outro não zera.
+- **Toques curtos, com silêncio no meio:** ele compara o começo de um toque com o do outro. Encostar na do lado não apaga o “Parou” nem o avanço da corda: na volta, a conta segue.
 
 ## Músicas e som
 
@@ -115,13 +137,17 @@ A primeira versão tem três músicas de iniciante, já escolhidas.
 
 **Decidido:** piano e violino juntos, com um toque leve de terror. A melodia continua fácil de reconhecer.
 
+**Decidido:** a música do menu é o tema do jogo, Baile elétrico. É original, um electro swing sombrio com piano acelerado.
+
+**Em aberto:** uma Estrelinha de teste nesse estilo espera o dono do jogo tocar e aprovar. Até lá, a atual continua no jogo.
+
 **Sugestão**
 
 - O violino da melodia fica numa faixa separada, desligada enquanto a pessoa toca. Senão o jogo ouviria a si mesmo.
 - A dificuldade vem da música e da margem de acerto, sem mudar o jeito de ler a partitura.
 - Depois destas, viriam Na Gruta do Rei da Montanha, de Grieg (média), e a Primavera, de Vivaldi (difícil).
 
-**Em aberto:** os efeitos sonoros do bote, da cortina, do acerto, do erro e do clique do menu estão prontos, falta o dono do jogo ouvir e aprovar. Os que tocam durante a música não podem confundir o microfone.
+**Decidido:** os efeitos sonoros do bote, da cortina, do acerto e do erro estão aprovados. O clique do menu também já está no jogo. Os que tocam durante a música não podem confundir o microfone.
 
 As melodias estão em domínio público no Brasil. O acompanhamento foi feito para o jogo, com sons de licença livre que pede crédito.
 
@@ -131,7 +157,11 @@ As 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computa
 
 **Decidido:** as telas de computador também foram aprovadas em 24/12/2026. São a escolha da música, Opções, a pausa, o bote, o fim da música, os avisos do afinador e o preparo do som.
 
-**Leitura do PO:** a aprovação inclui o aviso de jogo sem microfone, mostrado junto com o preparo do som. Sem microfone, a música para e nada conta como erro. O aviso diz o motivo quando dá para saber: sem permissão, ocupado ou padrão do Windows que não abriu. No Windows, o microfone fica aberto de uma tela para a outra até o jogo fechar, sem ninguém ouvir o som, porque fechado ele poderia prender o jogo.
+**Decidido:** a tela de escolher o microfone está aprovada e já está no jogo.
+
+**Decidido:** as notas da tela de tocar ficaram 26% menores, e a partitura continua do mesmo tamanho.
+
+**Decidido:** os avisos de microfone estão aprovados. Sem microfone, a música para e nada conta como erro. O aviso diz o motivo quando dá para saber: sem permissão, ocupado ou que não abriu. No Windows, o microfone fica aberto de uma tela para a outra até o jogo fechar, sem ninguém ouvir o som, porque fechado ele poderia prender o jogo.
 
 ```mermaid
 flowchart LR
@@ -157,7 +187,6 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 **Faltam desenhar**
 
-- Permitir e escolher o microfone, com volume.
 - Ouvir a música antes de tocar.
 
 ## Personagens e visual
@@ -173,7 +202,7 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 ## O que o computador precisa ouvir
 
-O teste com violino de verdade ainda não foi feito. O reconhecimento da nota já existe no Godot, mas só foi medido com som gerado e com violino gravado. A nota repetida ainda é o ponto mais fraco.
+O jogo já acertou a Estrelinha tocada com violino de verdade no Windows. As medidas de acerto ainda vêm de som gerado e de violino gravado. A nota repetida ainda é o ponto mais fraco.
 
 - **A nota certa:** uma por vez. As três músicas vão do Lá grave (220 Hz) ao Fá sustenido agudo (740 Hz), e o afinador ouve desde 95 Hz, para achar corda muito frouxa.
 - **A mesma nota repetida:** a Estrelinha repete quase tudo em pares. O jogo precisa perceber cada novo toque do arco.
@@ -181,6 +210,8 @@ O teste com violino de verdade ainda não foi feito. O reconhecimento da nota j�
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
 
 **Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Quem usa caixa de som mede do mesmo jeito, com ela no lugar de sempre e mais baixa que o violino. Trocou de fone, caixa ou microfone: ele mede de novo. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
+
+**Decidido:** dá para jogar sem fone, com caixa de som em volume baixo.
 
 **Decidido:** se a corda Lá que começa a música está desafinada, a tela diz o que ouviu e leva ao Afinador, sem medir de novo na volta. Se o microfone cai nos bipes, o jogo diz o motivo; se troca, diz qual ouve agora. Nos dois, os bipes só recomeçam quando a pessoa pede.
 
@@ -208,8 +239,8 @@ O teste com violino de verdade ainda não foi feito. O reconhecimento da nota j�
 
 | Risco | O que se sabe | O que fazer |
 | --- | --- | --- |
-| O computador não ouvir bem com a música tocando | Só há teste simulado, e o volume pesa muito | Testar com violino de verdade no Windows, com e sem fone |
-| O reconhecimento da nota não funcionar tão bem no Godot | Já funciona com som gerado, mas ainda falha com violino gravado | Provar com violino de verdade no Windows |
+| O computador não ouvir bem com a música tocando | Só a Estrelinha foi tocada com violino de verdade, e o volume pesa muito | Testar com violino de verdade no Windows, com e sem fone |
+| O reconhecimento da nota não funcionar tão bem no Godot | Acertou a Estrelinha com violino de verdade, mas ainda falha com violino gravado | Seguir testando com violino de verdade no Windows |
 | Terror num jogo que pode atrair crianças | O [guia de classificação de 2025](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/classind-audio-visual-2025-vs-10-nova-faixa.pdf) trata presença de sangue na faixa de 12 anos e medo leve na de 10. A [lei de proteção de crianças na internet](https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm) também alcança jogos que elas provavelmente acessem | Definir a idade do público e fazer a classificação antes de publicar. A mancha de sangue pode sair, se for preciso |
 | Luzes que piscam | A regra das telas é nada piscar, com no máximo 3 trocas por segundo | Conferir em cada animação |
 | Pouco tempo para ler a nota | A pessoa vê 3,3 segundos à frente na Estrelinha, 2,0 no Frère Jacques e 1,7 na Ode | Testar com iniciante |
