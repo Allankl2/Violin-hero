@@ -16,6 +16,8 @@ GODOT="${GODOT:-godot}"
 VERSAO_DO_GODOT="4.7.2.stable"
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 
+# Os testes levam de 1 a 3 minutos. Passou disto, algum travou.
+TESTES_NO_MAXIMO_MIN=15
 O_BAT="Testar microfone.bat"
 
 parar() { echo "PAROU: $1" >&2; exit 1; }
@@ -75,7 +77,15 @@ echo "1. Preparando as imagens e os sons"
 "$GODOT" --headless --path "$PROJETO" --import > /dev/null 2>&1 || parar "o Godot nao importou o projeto"
 
 echo "2. Rodando os testes"
-TESTES="$("$GODOT" --headless --path "$PROJETO" --script res://testes/rodar_testes.gd 2>&1)" || { grep -A 5 "^FALHA" <<< "$TESTES" || tail -n 20 <<< "$TESTES"; parar "teste com problema"; }
+LIMITE=()
+# O timeout do Windows, que e outro programa, nao conhece --version. O Mac vem sem nenhum.
+if timeout --version > /dev/null 2>&1; then LIMITE=(timeout -k 10 "${TESTES_NO_MAXIMO_MIN}m"); else echo "Sem o programa timeout: se um teste travar, pare com Ctrl+C"; fi
+COMECOU=$SECONDS
+TESTES="$(${LIMITE[@]+"${LIMITE[@]}"} "$GODOT" --headless --path "$PROJETO" --script res://testes/rodar_testes.gd 2>&1)" || {
+	(( SECONDS - COMECOU < TESTES_NO_MAXIMO_MIN * 60 )) || parar "os testes passaram de $TESTES_NO_MAXIMO_MIN minutos sem acabar: algum travou"
+	grep -A 5 "^FALHA" <<< "$TESTES" || tail -n 20 <<< "$TESTES"
+	parar "teste com problema"
+}
 grep " testes, " <<< "$TESTES"
 grep -A 1 "^PULOU" <<< "$TESTES" || true
 

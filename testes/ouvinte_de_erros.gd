@@ -2,10 +2,12 @@ extends Logger
 ## Ouve os erros de codigo enquanto os testes rodam. O GDScript larga a funcao na linha do erro e segue
 ## em quem chamou: sem isto, um teste que quebrou no meio sai como se tivesse passado.
 ##
-## So conta o erro de codigo. O aviso que o jogo da com push_error, e o que o Godot da de um arquivo
-## estragado, alguns testes provocam de proposito.
+## Conta o erro de codigo, e o sinal, o grupo ou a chamada para depois que nao achou a funcao: esse o Godot
+## da como erro comum. O aviso que o jogo da com push_error, e o que o Godot da de um arquivo estragado,
+## alguns testes provocam de proposito.
 
 const Conferidor := preload("res://testes/conferidor.gd")
+const NAO_CHAMOU := "Error calling "
 
 ## Erros que nao sao de um teste so: numa linha de execucao que o jogo abriu, ou depois que o teste acabou.
 var soltos := Conferidor.new()
@@ -27,7 +29,7 @@ func acabar() -> void:
 
 
 func _log_error(_funcao: String, arquivo: String, linha: int, codigo: String, motivo: String, _no_editor: bool, tipo: int, _caminho: Array[ScriptBacktrace]) -> void:
-	if tipo != ERROR_TYPE_SCRIPT:
+	if tipo != ERROR_TYPE_SCRIPT and not (tipo == ERROR_TYPE_ERROR and (codigo + motivo).contains(NAO_CHAMOU)):
 		return
 	_trava.lock()
 	var c: Conferidor = _de_quem.get(OS.get_thread_caller_id(), soltos)
