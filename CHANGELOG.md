@@ -96,3 +96,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Afinador aberto pela Lá desafinada: "Enter volta" continua valendo depois que o som para, até a corda soar errada. Antes, valia só por meio segundo.
 - Afinador: em "Toque a Ré", quem demora a ler e segue beliscando a corda escolhida não é mais acusado de girar a cravelha errada. As iguais só contam depois de 4 s de tela, e quem já beliscou uma igual precisa de três seguidas na corda de baixo, e não de duas.
 - Tema do jogo no menu, na escolha da música, na escolha da nota e em Música completa, repetindo sem emenda, baixo como as músicas de tocar. Para em toda tela que ouve o microfone, e o microfone só começa a ouvir quando o resto da música já sumiu da caixa e da sala.
+- Opções: uma queda no meio da gravação não apaga mais o que já estava escolhido, e um arquivo estragado volta da última cópia boa, com o estragado guardado ao lado.
