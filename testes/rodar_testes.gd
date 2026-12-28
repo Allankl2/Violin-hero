@@ -13,9 +13,12 @@ extends SceneTree
 ## no meio deixou sai na proxima, uma hora depois. A de uma rodada que so esta parada fica, porque o
 ## computador dormiu ou alguem parou no depurador.
 ##
+## Erro de codigo no teste, ou no jogo que ele chama, e falha, mesmo que o resto do teste passe.
+##
 ## Nenhum teste abre uma pagina do Windows de verdade: ela responde que nao abriu.
 
 const Conferidor := preload("res://testes/conferidor.gd")
+const Ouvinte := preload("res://testes/ouvinte_de_erros.gd")
 const Entrada := preload("res://microfone/entrada_do_computador.gd")
 ## Uma rodada leva perto de 1 minuto.
 const VELHA_S := 3600
@@ -23,12 +26,14 @@ const VELHA_S := 3600
 const MARCA := "rodada_de_testes"
 
 var _casos: Array[Dictionary] = []
+var _ouvinte := Ouvinte.new()
 var _comeco_do_nome := ""
 ## Aberta ate o fim da rodada. No Windows, arquivo aberto nao se apaga.
 var _marca: FileAccess
 
 
 func _initialize() -> void:
+	OS.add_logger(_ouvinte)
 	_por_a_pasta_da_rodada()
 	Entrada.abre_paginas = false
 	# A janela so aceita telas depois do primeiro quadro.
@@ -40,32 +45,41 @@ func _initialize() -> void:
 	for arquivo in DirAccess.get_files_at("res://testes"):
 		if not (arquivo.begins_with("teste_") and arquivo.ends_with(".gd")):
 			continue
+		var do_arquivo := Conferidor.new()
+		_ouvinte.comecar(do_arquivo)
 		var roteiro: GDScript = load("res://testes/" + arquivo)
-		if roteiro == null or not roteiro.can_instantiate():
-			printerr("ERRO  %s nao abre" % arquivo)
-			problemas += 1
+		_ouvinte.acabar()
+		var abre := roteiro != null and roteiro.can_instantiate()
+		if not abre:
+			do_arquivo.falhas.insert(0, "o arquivo nao abre, e nenhum teste dele rodou")
+		if not do_arquivo.falhas.is_empty():
+			_casos.append({"nome": arquivo, "metodo": "", "objeto": null, "c": do_arquivo})
+		if not abre:
 			continue
 		for metodo in roteiro.get_script_method_list():
 			var nome: String = metodo.name
 			var completo := arquivo.get_basename().trim_prefix("teste_") + " / " + nome.trim_prefix("teste_").trim_prefix("na_arvore_")
 			if (nome.begins_with("teste_") or nome.begins_with("na_arvore_")) and (filtro.is_empty() or completo.contains(filtro[0])):
-				_casos.append({"nome": completo, "metodo": nome, "objeto": roteiro.new(), "c": Conferidor.new(), "acabou": false})
+				_casos.append({"nome": completo, "metodo": nome, "objeto": roteiro.new(), "c": Conferidor.new()})
 	var grupo := WorkerThreadPool.add_group_task(_rodar, _casos.size(), -1, true)
 	WorkerThreadPool.wait_for_group_task_completion(grupo)
 	for caso in _casos:
 		if caso.metodo.begins_with("na_arvore_"):
+			_ouvinte.comecar(caso.c)
 			caso.objeto.call(caso.metodo, caso.c, root)
-			caso.acabou = true
+			_ouvinte.acabar()
+	# O que os testes deixaram para o quadro seguinte tambem pode quebrar.
+	await process_frame
+	if not _ouvinte.soltos.falhas.is_empty():
+		_casos.append({"nome": "fora de um teste", "metodo": "", "objeto": null, "c": _ouvinte.soltos})
 	for caso in _casos:
 		var c: Conferidor = caso.c
-		if not caso.acabou:
-			c.falhas.append("o teste parou no meio por um erro no codigo")
-		elif c.conferidas == 0 and c.pulou.is_empty():
+		if c.conferidas == 0 and c.pulou.is_empty() and c.falhas.is_empty():
 			c.falhas.append("o teste nao conferiu nada")
 		print(("FALHA " if not c.falhas.is_empty() else "ok    " if c.pulou.is_empty() else "PULOU ") + caso.nome)
 		if not c.pulou.is_empty():
 			print("        " + c.pulou)
-			pulados += 1
+			pulados += 1 if c.falhas.is_empty() else 0
 		for n in c.notas:
 			print("        " + n)
 		for f in c.falhas:
@@ -78,7 +92,18 @@ func _initialize() -> void:
 	if _marca:
 		_marca.close()
 	_tirar_a_pasta(OS.get_user_data_dir())
+	_ouvinte.soltos = Conferidor.new()
 	quit(1 if problemas > 0 else 0)
+
+
+## O jogo tambem pode quebrar enquanto fecha as telas que um teste deixou abertas. Aqui elas ja fecharam.
+func _finalize() -> void:
+	OS.remove_logger(_ouvinte)
+	if not _ouvinte.soltos.falhas.is_empty():
+		print("\nFALHA ao fechar, depois de todos os testes")
+		for f in _ouvinte.soltos.falhas:
+			print("      > " + f)
+		quit(1)
 
 
 func _por_a_pasta_da_rodada() -> void:
@@ -133,7 +158,8 @@ static func _e_atalho(caminho: String) -> bool:
 
 func _rodar(i: int) -> void:
 	var caso: Dictionary = _casos[i]
-	if caso.metodo.begins_with("na_arvore_"):
+	if not caso.metodo.begins_with("teste_"):
 		return
+	_ouvinte.comecar(caso.c)
 	caso.objeto.call(caso.metodo, caso.c)
-	caso.acabou = true
+	_ouvinte.acabar()
