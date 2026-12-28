@@ -90,7 +90,8 @@ const TESTE_VEZES := 600
 const TESTE := {
 	"certa": ["comeca logo", "demora 4 a 7 s", "gira devagar, quase nao belisca", "demora 4 a 7 s, 15% ao contrario"],
 	"errada": ["0% ao contrario", "5% ao contrario", "15% ao contrario", "30% ao contrario", "0% ao contrario, arco na errada", "5% ao contrario, arco na errada", "15% ao contrario, arco na errada",
-		"30% ao contrario, arco na errada", "5% ao contrario, demora 4 a 7 s", "0% ao contrario, a corda cai sozinha 40 em 12 s", "0% ao contrario, a corda cai sozinha 20 em 12 s"],
+		"30% ao contrario, arco na errada", "5% ao contrario, demora 4 a 7 s", "0% ao contrario, a corda cai sozinha 40 em 12 s", "0% ao contrario, a corda cai sozinha 20 em 12 s",
+		"0% ao contrario, gira de 10 a 30 cents por s", "5% ao contrario, gira de 10 a 30 cents por s", "15% ao contrario, gira de 10 a 30 cents por s", "30% ao contrario, gira de 10 a 30 cents por s"],
 }
 const TESTE_VARIA := [6, 25]
 ## Quem belisca com a corda soando: uma por segundo, o dedo cala ela por isto, e ela perde estes dB por segundo.
@@ -284,6 +285,8 @@ func _do_teste(c: Dictionary, nome: String, acaso: RandomNumberGenerator) -> voi
 		c.demora = acaso.randf_range(4.0, 7.0)
 	if nome.contains("devagar"):
 		c.merge({"v": 10.0, "silencio": [3.0, 6.0]}, true)
+	if nome.contains("de 10 a 30"):
+		c.v = acaso.randf_range(10.0, 30.0)
 	if nome.contains("ao contrario"):
 		c.ao_contrario = acaso.randf() * 100.0 < float(nome.get_slice("% ao contrario", 0).get_slice(", ", 2))
 	if nome.contains("arco na errada"):
