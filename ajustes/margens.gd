@@ -153,7 +153,8 @@ const NOTA_SEGURA_PARTE := 0.6
 ## A musica que volta pelo microfone pode ter ate esta parte da forca do violino. Acima, o jogo
 ## pede o fone, ou a caixa mais baixa. Veio de som gerado no computador.
 const MUSICA_NO_MICROFONE_ATE := 0.25
-## Volume da musica enquanto a pessoa toca. Alta, ela entra no microfone.
+## Volume da musica enquanto a pessoa toca. Alta, ela entra no microfone. O tema do menu usa o mesmo, e sai uns 3 dB
+## mais baixo que elas: ele tem dois canais, e o som delas, de um canal so, sai inteiro nos dois lados.
 const MUSICA_DB := -12.0
 ## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.
 const ATRASO_SEM_MEDIR_S := 0.03
