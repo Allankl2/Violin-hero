@@ -15,6 +15,7 @@ const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
 const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
 const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
 const Opcoes := preload("res://jogo/opcoes.gd")
+const Tema := preload("res://menu/tema.gd")
 const TravaDeClique := preload("res://desenho/trava_de_clique.gd")
 const Microfone := preload("res://microfone/microfone.gd")
 const ProvaDoMicrofone := preload("res://microfone/prova.gd")
@@ -23,6 +24,7 @@ const QUADRO := Vector2(1920, 1080)
 
 var _opcoes := Opcoes.new()
 var _tela: Control
+var _tema := Tema.new()
 var _lados := Node2D.new()
 
 
@@ -33,13 +35,14 @@ func _ready() -> void:
 	_lados.z_index = 1
 	_lados.draw.connect(_escurecer_os_lados)
 	add_child(_lados)
+	add_child(_tema)
 	get_viewport().size_changed.connect(_centralizar)
 	abrir_menu("jogar")
 
 
 func abrir_menu(escolhido: String) -> void:
 	var menu := Menu.instantiate()
-	_trocar(menu)
+	_trocar(menu, true)
 	menu.escolher(escolhido)
 	menu.escolheu.connect(_abrir)
 
@@ -61,7 +64,7 @@ func _abrir(qual: String) -> void:
 	elif qual == "jogar":
 		var tela := EscolhaDaMusica.instantiate()
 		tela.ultima = _opcoes.ultima_musica()
-		_trocar(tela)
+		_trocar(tela, true)
 		tela.saiu.connect(abrir_menu.bind("jogar"))
 		tela.escolheu.connect(_antes_de_tocar)
 	else:
@@ -102,7 +105,7 @@ func _antes_de_tocar(pasta_da_musica: String) -> void:
 		return
 	var tela := EscolhaDaNota.instantiate()
 	tela.opcoes = _opcoes
-	_trocar(tela)
+	_trocar(tela, true)
 	tela.saiu.connect(_voltar_ao_menu)
 	tela.tocar.connect(_preparar_o_som.bind(pasta_da_musica))
 
@@ -144,12 +147,15 @@ func _tocar(pasta_da_musica: String, aquecer := false) -> void:
 func _acabou(porcentagem: int, pasta_da_musica: String) -> void:
 	var tela := MusicaCompleta.instantiate()
 	tela.porcentagem = porcentagem
-	_trocar(tela)
+	_trocar(tela, true)
 	tela.saiu.connect(_voltar_ao_menu)
 	tela.de_novo.connect(_tocar.bind(pasta_da_musica))
 
 
-func _trocar(nova: Control) -> void:
+## parada: a tela nao ouve o microfone, e o tema toca nela. Nas outras ele para antes de elas abrirem.
+func _trocar(nova: Control, parada := false) -> void:
+	if not parada:
+		_tema.calar()
 	if _tela:
 		# Sai ja da arvore: ate o fim do quadro ela ainda ouviria outro Enter, e o microfone
 		# dela desligaria o da tela nova.
@@ -157,6 +163,8 @@ func _trocar(nova: Control) -> void:
 		_tela.queue_free()
 	_tela = nova
 	add_child(nova)
+	if parada:
+		_tema.tocar()
 	_centralizar()
 
 
