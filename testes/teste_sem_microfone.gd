@@ -291,7 +291,7 @@ func na_arvore_escolher_outro_no_meio(c: Conferidor, raiz: Window) -> void:
 			c.certo(tela._som.playing, "comeca")
 		else:
 			c.igual([tela._diz_na_volta, tela.juiz.atual], [tela.Volta.Diz.VOLTEI_A_OUVIR, 3], "na mesma nota")
-		DirAccess.remove_absolute(m.opcoes._arquivo)
+		DirAccess.remove_absolute(m.opcoes._arquivo._caminho)
 		_fechar(tela)
 
 

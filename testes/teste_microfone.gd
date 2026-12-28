@@ -27,7 +27,7 @@ func _novo(nome: String) -> Microfone:
 
 func _acabar(m: Microfone) -> void:
 	m.desligar()
-	DirAccess.remove_absolute(m.opcoes._arquivo)
+	DirAccess.remove_absolute(m.opcoes._arquivo._caminho)
 	m.free()
 
 
@@ -53,7 +53,7 @@ func teste_liga_e_ouve(c: Conferidor) -> void:
 func teste_lembra_da_escolha(c: Conferidor) -> void:
 	var m := _novo("lembra")
 	m.escolher("USB")
-	var de_novo := Opcoes.new(m.opcoes._arquivo)
+	var de_novo := Opcoes.new(m.opcoes._arquivo._caminho)
 	c.igual(de_novo.microfone(), "USB", "escolha guardada")
 	m.opcoes = de_novo
 	m.ligar()
@@ -69,8 +69,8 @@ func teste_lembra_da_escolha(c: Conferidor) -> void:
 func teste_guardado_que_nao_e_nome(c: Conferidor) -> void:
 	for lixo in [7, 3.5, ["USB"], {"a": 1}, null, true]:
 		var m := _novo("lixo")
-		m.opcoes._dados.set_value("microfone", "nome", lixo)
-		m.opcoes._dados.set_value("atraso", "x", [lixo])
+		m.opcoes._arquivo._dados.set_value("microfone", "nome", lixo)
+		m.opcoes._arquivo._dados.set_value("atraso", "x", [lixo])
 		c.igual([m.opcoes.microfone(), m.opcoes.atraso("x"), m.escolhido()], ["", -1.0, Microfone.PADRAO], "guardado %s" % [lixo])
 		_acabar(m)
 
@@ -148,7 +148,7 @@ func teste_lista_muda_sem_mexer_no_escolhido(c: Conferidor) -> void:
 	c.igual([m.estado, m.entrada.vezes_que_ligou], [Estado.OUVINDO, 1], "nao liga de novo")
 	c.igual(listas, [["Default", "USB", "Microfone (Áudio da câmera)"]], "nomes iguais aparecem uma vez so")
 	m.escolher("Microfone (Áudio da câmera)")
-	c.igual(Opcoes.new(m.opcoes._arquivo).microfone(), "Microfone (Áudio da câmera)", "nome com acento guardado")
+	c.igual(Opcoes.new(m.opcoes._arquivo._caminho).microfone(), "Microfone (Áudio da câmera)", "nome com acento guardado")
 	c.igual(m.entrada.atual, "Microfone (Áudio da câmera)", "e em uso")
 	_acabar(m)
 
