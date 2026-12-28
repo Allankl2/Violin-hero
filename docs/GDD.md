@@ -50,7 +50,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 | Saiu agudo ou grave | Metade | Continua | Não muda | Decidido |
 | Soltou cedo | Metade | Continua | Não muda | Decidido |
 | Errou | Zero | Volta a zero | -6 | Decidido |
-| Tocou na pausa | Só avisa | Não muda | Não muda | Decidido |
+| Tocou na pausa | Só avisa | Não muda | Não muda | Decidido, ainda fora do jogo |
 | Soltou tarde | Inteiros | Sobe | +4 | Sugestão |
 | Não tocou a nota | Zero | Volta a zero | -6 | Sugestão |
 
@@ -116,7 +116,7 @@ A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das not
 - **No tom da corda de baixo:** diz que parece ela. Depois de 4 s desse som, sem ouvir a escolhida, pede para sentir com o dedo qual das duas é a mais mole, e Enter só abre essa prova.
 - **Se a escolhida já soou:** som até 2,5 semitons do tom da de baixo, sem ser bem nele, é da de baixo, a não ser que fique firme por 8 s: aí confere com ela.
 - **Quando o número passa da corda de baixo:** ele também para e confere, pedindo para beliscar ela. Quem veio da pergunta do dedo confere mais cedo, a 75 centésimos do tom dela, e não a 100.
-- **O que as beliscadas provam:** duas seguidas com outro som, perto do tom dela, provam que a corda é outra. Três iguais provam que era nela que a pessoa mexia: a tela diz para voltar aquela cravelha, e só recomeça quando o som cai 40 centésimos. Dali em diante, som acima da corda de baixo volta direto para essa conferência, e o tiquinho para em 2 s sem o número andar, até ela responder diferente.
+- **O que as beliscadas provam:** duas seguidas com outro som, perto do tom dela, provam que a corda é outra, ou três para quem já beliscou uma igual. As iguais só contam depois de 4 s de tela. Três iguais provam que era nela que a pessoa mexia: a tela diz para voltar aquela cravelha, e só recomeça quando o som cai 40 centésimos. Dali em diante, som acima da corda de baixo volta direto para essa conferência, e o tiquinho para em 2 s sem o número andar, até ela responder diferente.
 - **Tiquinho de 2 s:** vale também quando a escolhida já tinha soado perto do tom.
 - **Quando o arco pula de corda, com até 1,5 s de silêncio no meio:** ele espera 1,5 s de um som firme para mandar girar de novo, e do terceiro pulo em diante diz “Duas cordas”. Diz isso também quando o som que anda veio de perto da corda de baixo e o outro está parado, a não ser que o outro soe menos de um quinto do tempo, que é só o arco encostando: aí pede 3 s de um som só, e depois 6.
 - **De 9 a 13 semitons abaixo:** pode ser a corda quase solta ou a já certa lida uma oitava abaixo. Nem Enter libera, e ele pede para beliscar. Três beliscadas ali levam a “Na dúvida”, em passos: a pessoa sente com o dedo se a corda é a mais mole, põe a mão na cravelha acesa, e só depois de responder aos dois a tela manda girar, até a primeira parada.
@@ -194,7 +194,7 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 **Decidido**
 
 - **Violinista:** rosto branco, cartola e sobretudo. Aparece no menu e no fim do afinador.
-- **Fantasminha:** é o mascote. Aparece no afinador e na música completa, nunca no menu.
+- **Fantasminha:** é o mascote. Aparece no afinador, no preparo do som, na tela do microfone e na música completa, nunca no menu.
 - **No trono:** Jane Taylor, Beethoven ou o frei Jacques, com três caras: ouvindo, gostou e não gostou.
 - **Plateia:** só cabeças de máscara, sem mãos.
 - **Cores:** preto, cinza e marfim. Só têm cor as cordas, o vermelho do perigo e detalhes do violinista.
@@ -209,11 +209,11 @@ O jogo já acertou a Estrelinha tocada com violino de verdade no Windows. As med
 - **O violino, e não a música:** na página de teste, antes do Godot, com o acompanhamento a um quarto da força do violino, o jogo reconheceu de 86% a 98%. Com a metade, só de 24% a 57%.
 - **Sem atraso:** cada computador demora um tempo para ouvir. O jogo mede esse atraso e desconta. Fone sem fio pode aumentar a demora.
 
-**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Quem usa caixa de som mede do mesmo jeito, com ela no lugar de sempre e mais baixa que o violino. Trocou de fone, caixa ou microfone: ele mede de novo. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
+**Decidido:** antes da primeira música, o jogo mede o atraso sozinho. A pessoa encosta o fone no microfone uma vez, e o jogo toca bipes e escuta quanto demoram. Quem usa caixa de som mede do mesmo jeito, com ela no lugar de sempre e mais baixa que o violino. Se o Windows mostra outro aparelho de som ou outro microfone, ele mede de novo. Outro fone na mesma entrada o jogo não percebe, e a pessoa mede de novo em Opções. Depois vêm 4 notas de aquecimento, que não contam pontos. Dá para medir de novo em Opções.
 
 **Decidido:** dá para jogar sem fone, com caixa de som em volume baixo.
 
-**Decidido:** se a corda Lá que começa a música está desafinada, a tela diz o que ouviu e leva ao Afinador, sem medir de novo na volta. Se o microfone cai nos bipes, o jogo diz o motivo; se troca, diz qual ouve agora. Nos dois, os bipes só recomeçam quando a pessoa pede.
+**Decidido:** se a corda Lá que começa a música está desafinada, a tela diz o que ouviu e leva ao Afinador, sem medir de novo na volta. Se o microfone cai nos bipes, o jogo diz o motivo; se passa a ouvir por outro, diz qual. Ainda não percebe quando o Windows muda o microfone padrão com os dois ligados. Quando ele cai ou troca, os bipes só recomeçam quando a pessoa pede.
 
 **Decidido:** a música espera, sem contar erro, em dois casos. Um é o microfone ouvir a música com mais de um quarto da força do violino: o jogo mede isso na introdução e pede o fone, ou a caixa mais baixa. O outro é passarem as 4 primeiras notas sem nenhum som do violino. Nos dois, ela volta sozinha. O limite de um quarto veio de som gerado e ainda precisa do teste com violino, caixa e sala de verdade.
 
