@@ -96,11 +96,8 @@ A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das not
 - Mostra sempre a frequência que está ouvindo, de perto ou de longe, ao lado da certa: Sol 196 Hz, Ré 293,7 Hz, Lá 440 Hz e Mi 659,3 Hz.
 - Diz se aumenta ou diminui, quanto falta em Hz, e onde girar: a cravelha a mais de 1 semitom, o microafinador a menos.
 - O fantasminha anda até o “certo”. Com as quatro cordas certas, Enter chama o violinista.
-
-**Decidido, ainda fora do jogo**
-
-- Em “Pare aqui”, a pessoa testa a cravelha afrouxando só um tiquinho. Se o número cair, é a cravelha certa e dá para seguir. Se não cair, para.
-- Na Sol e na Ré, a pergunta passa a ser se a corda está “bem mais mole”.
+- Com a corda quase solta, se o número não sobe, a pessoa testa a cravelha afrouxando só um tiquinho. Se o número mudar, é a cravelha certa e dá para seguir. Se não mudar, para.
+- Na Sol e na Ré, a pergunta do dedo é se a corda está “bem mais mole”, porque afinadas as duas têm quase a mesma firmeza.
 
 **Sugestão**
 
@@ -120,7 +117,7 @@ A regra só foi testada em conta, com erros ao acaso. Quem acerta metade das not
 - **Tiquinho de 2 s:** vale também quando a escolhida já tinha soado perto do tom.
 - **Quando o arco pula de corda, com até 1,5 s de silêncio no meio:** ele espera 1,5 s de um som firme para mandar girar de novo, e do terceiro pulo em diante diz “Duas cordas”. Diz isso também quando o som que anda veio de perto da corda de baixo e o outro está parado, a não ser que o outro soe menos de um quinto do tempo, que é só o arco encostando: aí pede 3 s de um som só, e depois 6.
 - **De 9 a 13 semitons abaixo:** pode ser a corda quase solta ou a já certa lida uma oitava abaixo. Nem Enter libera, e ele pede para beliscar. Três beliscadas ali levam a “Na dúvida”, em passos: a pessoa sente com o dedo se a corda é a mais mole, põe a mão na cravelha acesa, e só depois de responder aos dois a tela manda girar, até a primeira parada.
-- **Tempo de girar em “Na dúvida”:** dura 5 s, com ou sem som, e recomeça a cada 10 centésimos que o número sobe. Se ele não sobe, a tela para e pede para conferir a cravelha. A segunda tentativa são 3 s, e aí para de vez: ir a outra corda e voltar não zera, só o número subir 40 centésimos ou abrir o Afinador de novo. Tentativa em que ele subiu 40 centésimos não conta.
+- **Tempo de girar em “Na dúvida”:** dura 5 s, com ou sem som, e recomeça a cada 10 centésimos que o número sobe. Se ele não sobe, a tela para e pede para conferir a cravelha. Enter abre então o teste da cravelha: em até 12 s, a pessoa afrouxa só um tiquinho e belisca. Se duas beliscadas seguidas saírem a 40 centésimos ou mais de onde o número estava, é a cravelha certa, e a tela manda apertar de novo, até 8 s sem o número subir. Se ele não mudar no teste, ou não subir depois, a tela para de vez. O teste é um só: ir a outra corda e voltar não dá outro, só o número subir 40 centésimos ou abrir o Afinador de novo.
 - **Corda grave que não é a do lado:** o som também pode bater com ela. A pergunta e a prova são as mesmas, e ele confere uma vez com cada corda pela qual o número passar.
 - **Teto para mandar apertar:** 8 s sem a corda andar, que o salto de um som para outro não zera.
 - **Toques curtos, com silêncio no meio:** ele compara o começo de um toque com o do outro. Encostar na do lado não apaga o “Parou” nem o avanço da corda: na volta, a conta segue.
