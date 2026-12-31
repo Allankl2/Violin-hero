@@ -471,7 +471,7 @@ func na_arvore_volta_no_comeco_da_nota(c: Conferidor, raiz: Window) -> void:
 		tela.juiz.estados[i] = Estado.ERROU
 		tela.juiz.atual = i + 1
 		tela._julgou(i, Estado.ERROU)
-	tela._partitura.atualizar()
+	tela._esteira.atualizar()
 	tela.microfone.estado = Liga.DESCONECTADO
 	tela._process(0.016)
 	c.igual([tela._sem_microfone.visible, tela._relogio.pausado, tela._som.stream_paused], [false, true, true], "para na hora, e o aviso espera o motivo")
@@ -483,7 +483,7 @@ func na_arvore_volta_no_comeco_da_nota(c: Conferidor, raiz: Window) -> void:
 	c.igual([tela.placar.guardar(), tela._erros_seguidos, tela.juiz.atual], [antes, 0, 6], "os dois erros sumiram")
 	c.igual([tela.juiz.estados[6], tela.juiz.estados[7]], [Estado.VEM, Estado.VEM], "e as notas voltam a esperar")
 	c.perto(tela._partitura.batida, tela.musica.notas[6].tempo, 1e-6, "a nota em cima da linha")
-	c.certo(not tela._partitura._fogo.visible and not tela._partitura._luz_do_erro.visible, "sem fogo e sem aviso")
+	c.igual([tela._esteira.fogo(6), tela._esteira.aviso(6), tela._esteira.aviso(7), tela._esteira.aviso(5)], [0.0, 0.0, 0.0, 0.0], "sem fogo e sem aviso")
 	# Cai de novo na contagem: ela recomeca, na mesma nota.
 	tela._acaba_a_volta = Tela._agora() + 0.1
 	tela._process(0.016)

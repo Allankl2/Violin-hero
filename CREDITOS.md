@@ -20,9 +20,11 @@ Os sons do bote, da cortina, de acerto, de erro e do clique são originais, feit
 
 O grito do bote parte do som `DSPDIEHI` do Freedoom 0.13.0, dos colaboradores do projeto, sob a licença BSD de 3 cláusulas. Texto completo em [licencas/Freedoom-BSD-3-Clause.txt](licencas/Freedoom-BSD-3-Clause.txt).
 
-## Fonte
+## Fontes
 
 Germania One, de John Vargas Beltrán, sob a SIL Open Font License 1.1. Texto completo em [licencas/GermaniaOne-OFL.txt](licencas/GermaniaOne-OFL.txt).
+
+Liberation Serif, da Red Hat, sob a SIL Open Font License 1.1, nos nomes das notas da partitura. Texto completo em [licencas/LiberationSerif-OFL.txt](licencas/LiberationSerif-OFL.txt).
 
 ## Motor do jogo
 

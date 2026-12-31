@@ -1,0 +1,11 @@
+{
+ "pauta_re_maior": [0.0, 834.0, 1920.0, 246.0],
+ "pauta_la_maior": [0.0, 834.0, 1920.0, 246.0],
+ "colcheia_haste_para_cima": [-14.0, -70.0, 43.0, 80.5],
+ "colcheia_haste_para_baixo": [-14.5, -10.5, 28.5, 80.5],
+ "seminima_haste_para_cima": [-14.0, -70.0, 28.5, 80.5],
+ "seminima_haste_para_baixo": [-14.5, -10.5, 28.5, 80.5],
+ "minima_haste_para_cima": [-14.5, -70.0, 29.0, 81.0],
+ "minima_haste_para_baixo": [-14.5, -11.0, 29.0, 81.0],
+ "ponto_atual": [-24.0, 828.0, 48.0, 186.0]
+}

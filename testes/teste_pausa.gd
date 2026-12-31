@@ -27,7 +27,7 @@ func na_arvore_esc_pausa_e_continua(c: Conferidor, raiz: Window) -> void:
 	c.igual([tela._pausa.visible, tela._volta.visible, tela._volta._numero.texto], [false, true, "3"], "Esc de novo continua, contando")
 	tela._process(0.016)
 	c.perto(tela._partitura.batida, 6.0, 1e-6, "a nota interrompida em cima da linha")
-	c.certo(not tela._partitura._fogo.visible, "sem fogo")
+	c.igual(tela._esteira.fogo(6), 0.0, "sem fogo")
 	_terminar_a_contagem(tela)
 	c.igual([tela._volta.visible, tela._som.playing, tela._som.stream_paused], [false, true, false], "a musica volta")
 	c.perto(tela._relogio.segundo(Tela._agora()), tela._segundo_da_nota(6), 0.4, "no comeco da nota")
@@ -86,8 +86,7 @@ func na_arvore_onde_a_pausa_caiu(c: Conferidor, raiz: Window) -> void:
 		c.igual(tela._diz_na_volta, caso[2], texto)
 		c.perto(tela._na_tela, tela._segundo_da_nota(caso[1]), 1e-6, texto + ": a nota na linha")
 		for diz in Diz.values():
-			for no in tela._volta._faixas[diz]:
-				c.igual(no.visible, diz == caso[2], texto + ": faixa")
+			c.igual(tela._volta._recados[diz].visible, diz == caso[2], texto + ": o recado")
 		_terminar_a_contagem(tela)
 	_acertar(tela, 41)
 	_por_no_tempo(tela, 47.99)

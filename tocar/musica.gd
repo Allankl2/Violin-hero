@@ -20,6 +20,8 @@ var compasso := 4
 var comeco_s := 0.0
 var duracao_s := 0.0
 var som: AudioStream
+## Onde fica cada nota na partitura de baixo. Veja partitura.gd.
+var partitura := {}
 ## Cada nota: tempo, dura, nota, midi, corda (0 Sol a 3 Mi), dedo e degrau na pauta.
 var notas: Array[Dictionary] = []
 var solta_antes := SOLTA_ANTES
@@ -38,6 +40,7 @@ static func abrir(pasta: String) -> RefCounted:
 	m.comeco_s = d.melodia_inicio_s
 	m.duracao_s = d.duracao_s
 	m.som = load("%s/%s" % [pasta, d.som])
+	m.partitura = (load(pasta + "/partitura.json") as JSON).data
 	for n in d.notas:
 		m.notas.append(nota(n.tempo, n.dura, n.nota, n.midi, ["Sol", "Ré", "Lá", "Mi"].find(n.corda), n.dedo))
 	if m.tem_meio_tempo():

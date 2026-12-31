@@ -1,5 +1,5 @@
 extends Control
-## Tela de tocar: a partitura corre com a musica, o microfone julga cada nota, e a
+## Tela de tocar: as notas vem pela esteira com a musica, o microfone julga cada uma, e a
 ## plateia e quem esta no trono reagem. Esc pausa. Quando a barra da plateia chega a
 ## zero, a musica acaba ali: o bote ou a cortina, e depois a porcentagem com os botoes.
 
@@ -13,12 +13,14 @@ signal perdeu(fim: Placar.Fim, porcentagem: int)
 ## Pediu a mesma musica outra vez, na pausa ou depois de perder.
 signal de_novo
 
-const Pecas := preload("res://desenho/pecas.gd")
 const Letra := preload("res://desenho/letra.gd")
 const Musica := preload("res://tocar/musica.gd")
 const Juiz := preload("res://tocar/juiz.gd")
 const Placar := preload("res://tocar/placar.gd")
+const Palco := preload("res://tocar/palco.gd")
+const Esteira := preload("res://tocar/esteira.gd")
 const Partitura := preload("res://tocar/partitura.gd")
+const Painel := preload("res://tocar/painel.gd")
 const Contagem := preload("res://tocar/contagem.gd")
 const RelogioDaMusica := preload("res://tocar/relogio_da_musica.gd")
 const Microfone := preload("res://microfone/microfone.gd")
@@ -35,37 +37,7 @@ const Susto := Placar.Susto
 const Estado := Juiz.Estado
 const Plateia := Placar.Plateia
 
-const PASTA := Partitura.PASTA
-const K := Partitura.K
-const NOMES := Partitura.NOMES
-const CLARA := Color("fffcf2")
-const VERMELHA := Color("ff4b3e")
-const AMARELA := Color("b5a262")
-const QUASE_BRANCA := Color("efece4")
-## O palco e desenhado noutro tamanho dentro do quadro.
-const PALCO := Transform2D(Vector2(1.21731, 0), Vector2(0, 1.21731), Vector2(-91.7, 0))
-const MASCARA := Vector2(340, 190)
-const MASCARA_ESCALA := 0.62
-## Cada cabeca da plateia, de tras para a frente. Para longe, perto e quase:
-## x, y, tamanho e transparencia.
-const CABECAS := [
-	["a", [219.9, 72, 0.090, 0.80], [203.5, 46, 0.29, 1.0], [219.9, 36, 0.54, 1.0]],
-	["b", [564.9, 74, 0.090, 0.80], [571.5, 50, 0.29, 1.0], [583.0, 54, 0.52, 1.0]],
-	["c", [154.2, 72, 0.090, 0.80], [119.7, 50, 0.29, 1.0], [118.1, 38, 0.55, 1.0]],
-	["a", [505.8, 72, 0.085, 0.75], [518.9, 50, 0.27, 1.0], [514.0, 40, 0.54, 1.0]],
-	["c", [346.4, 74, 0.080, 0.70], [346.4, 54, 0.24, 1.0], [415.4, 42, 0.55, 1.0]],
-	["d", [290.6, 73, 0.095, 0.85], [287.3, 48, 0.32, 1.0], [316.8, 36, 0.62, 1.0]],
-	["b", [535.4, 76, 0.080, 0.70], [633.9, 104, 0.20, 1.0], [620.8, 96, 0.40, 1.0]],
-	["c", [436.8, 76, 0.075, 0.60], [750.6, 106, 0.20, 1.0], [760.5, 92, 0.42, 1.0]],
-]
-const CARAS: PackedStringArray = ["trono_ouvindo", "trono_gostou", "trono_nao_gostou", "trono_quase"]
-## Luz vermelha do palco em cada nivel.
-const LUZ_A := [0.10, 0.42, 0.66]
-const LUZ_B := [0.0, 0.40, 1.0]
-const VELAS := [3, 2, 0]
 const TROCA_DE_NIVEL_S := 0.6
-## Nas musicas que descem a corda Sol a pauta e mais alta, e a plateia sobe junto.
-const SOBE_COM_A_PAUTA := Vector2(0, -38.5)
 ## Quem esta no trono reage por este tempo. Para gostar de novo precisa do descanso; o
 ## erro nao espera, e tira o sorriso na hora.
 const RECUO_S := 0.1
@@ -103,9 +75,9 @@ const LEITURAS_DA_NOTA := Margens.VIOLINO_LEITURAS_DA_NOTA
 const NOTAS_PARA_COMPARAR := Margens.VIOLINO_NOTAS_PARA_COMPARAR
 const NOTA_FIRME_S := Margens.VIOLINO_NOTA_FIRME_S
 const ACIMA_DA_MUSICA_DB := Margens.VIOLINO_ACIMA_DA_MUSICA_DB
-const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
-## A faixa de baixo desce isto em relacao ao quadro antigo do design.
-const FAIXA := Vector2(0, 84)
+## Do lado de fora do quadro, numa tela mais larga ou mais alta que ele.
+const FORA_DO_QUADRO := Color("0a0a0c")
+const QUADRO := Vector2(1920, 1080)
 
 ## Escreve o nome da nota no lugar do numero do dedo.
 var com_nome := false
@@ -119,18 +91,13 @@ var placar := Placar.new()
 ## A barra ja chegou a zero nesta musica.
 var ja_perdeu := false
 
-var _pecas := {}
-var _cabecas: Array[Node2D] = []
-## A partitura e o painel, que saem juntos quando a cortina fecha.
+var _palco: Palco
+## A esteira, os paineis e a partitura, que saem juntos quando a cortina fecha.
 var _frente := Node2D.new()
+var _esteira := Esteira.new()
+var _painel := Painel.new()
 var _partitura := Partitura.new()
 var _contagem := Contagem.new()
-var _aqueca := Node2D.new()
-var _bolinhas: Array[Node2D] = []
-var _barras := Node2D.new()
-var _vezes := _letra(378, 370, 52)
-var _pontos := _letra(466, 346, 25)
-var _seguidas := _letra(466, 373, 21)
 var _som := AudioStreamPlayer.new()
 ## O som do resultado de uma nota. Aguda, grave e solta cedo nao tem som.
 var _sons := {
@@ -138,7 +105,6 @@ var _sons := {
 	Estado.ERROU: _som_da_nota(preload("res://tocar/som/erro.wav")),
 }
 var _nivel := 0.0
-var _sobe := Vector2.ZERO
 var _relogio := RelogioDaMusica.new()
 var _comecou := false
 var _ultima_leitura := -1.0
@@ -203,53 +169,24 @@ static func _som_da_nota(som: AudioStream) -> AudioStreamPlayer:
 	return no
 
 
-static func _letra(x: float, y: float, tamanho: float) -> Node2D:
-	return Letra.criar((Vector2(x, y) + FAIXA) * K, tamanho * K, CLARA, Letra.Lado.MEIO)
-
-
 func _ready() -> void:
 	Letra.decorar_os_numeros()
 	if musica == null:
 		musica = Musica.abrir(pasta_da_musica)
 	if aquecer:
 		musica.aquecer()
-	if musica.desce_ao_sol():
-		_sobe = SOBE_COM_A_PAUTA
 	juiz = Juiz.new(musica)
 	juiz.mudou.connect(_julgou)
-	for p in ["fundo", "nevoa", "sombras", "olhos", "luz_a", "luz_b", "lustre", "vela_0", "fumaca_0", "vela_1", "fumaca_1", "vela_2", "fumaca_2"]:
-		_por(p)
-	for c in CABECAS:
-		var no := Pecas.criar(PASTA, "mascara_" + c[0])
-		no.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		no._tempo = _cabecas.size() * 0.7  # cada cabeca balanca num tempo
-		add_child(no)
-		_cabecas.append(no)
-	for p in ["ouvindo", "gostou", "nao_gostou", "quase", "placa"]:
-		_por("trono_" + p, "trono_%s_%s" % [musica.trono, p])
+	_palco = Palco.new(musica.trono)
+	_palco.plateia.batida_s = musica.batida_s()
+	add_child(_palco)
+	_esteira.musica = musica
+	_esteira.estados = juiz.estados
+	_esteira.com_nome = com_nome
 	_partitura.musica = musica
-	_partitura.estados = juiz.estados
-	_partitura.com_nome = com_nome
 	_preparar_o_fim()
-	_frente.add_child(_partitura)
-	for c in NOMES:
-		for p in ["agora_", "depois_", "seta_"]:
-			_por(p + c, p + c, _frente)
-	for p in ["depois_nenhuma", "caixas", "aviso_acertou", "aviso_errou", "aviso_segure", "aviso_agudo", "aviso_grave", "aviso_soltou"]:
-		_por(p, p, _frente)
-	for i in 4:
-		_bolinhas.append(Pecas.criar(PASTA, "bolinha"))
-		_frente.add_child(_bolinhas[i])
-	for no in [_vezes, _pontos, _seguidas, _barras]:
+	for no in [_esteira, _painel, _partitura, _contagem]:
 		_frente.add_child(no)
-	_por("aqueca", "aqueca", _aqueca)
-	for linha in [["Aqueça: 4 notas na corda Lá", 987.3, 77.3, AMARELA], ["ainda não conta", 1044.2, 52.3, QUASE_BRANCA]]:
-		var letra := Letra.criar(Vector2(1014.6, linha[1]), linha[2], linha[3], Letra.Lado.MEIO)
-		letra.texto = linha[0]
-		_aqueca.add_child(letra)
-	_frente.add_child(_aqueca)
-	_frente.add_child(_contagem)
-	_barras.draw.connect(_desenhar_barras)
 	_nivel = placar.perto()
 	_som.stream = musica.som
 	_som.volume_db = Margens.MUSICA_DB
@@ -287,7 +224,7 @@ func _comecar_ja() -> void:
 	_vazamento.medir(_introducao(), _atraso())
 
 
-## Congela a musica, a partitura e o julgamento.
+## Congela a musica, a esteira e o julgamento.
 func pausar() -> void:
 	if _comecou and not _fim:
 		if not _relogio.pausado:
@@ -681,7 +618,7 @@ func _nota_da_volta() -> int:
 
 func _desfazer(qual: int) -> void:
 	juiz.refazer(qual)
-	_partitura.voltar_a(qual)
+	_esteira.voltar_a(qual)
 	var desfeitas := _antes_da_nota.keys().filter(func(i: int) -> bool: return i >= qual)
 	if not desfeitas.is_empty():
 		var antes: Array = _antes_da_nota[desfeitas.min()]
@@ -814,14 +751,22 @@ func _julgou(qual: int, estado: Estado) -> void:
 		_perder()
 
 
+## O palco e a plateia so tem desenho dentro do quadro, e a luz vermelha passa dele.
+func _por_beiras() -> void:
+	for onde in [Rect2(-QUADRO.x, -QUADRO.y, QUADRO.x, QUADRO.y * 3.0), Rect2(QUADRO.x, -QUADRO.y, QUADRO.x, QUADRO.y * 3.0), Rect2(0, -QUADRO.y, QUADRO.x, QUADRO.y), Rect2(0, QUADRO.y, QUADRO.x, QUADRO.y)]:
+		add_child(Bote.tampa(onde, FORA_DO_QUADRO))
+
+
 ## O fim de quem perde, escondido, por cima do que ja esta na tela.
 func _preparar_o_fim() -> void:
 	if placar.susto == Susto.COMPLETO:
 		_bote = Bote.new(musica.trono)
+		add_child(_bote.sorrindo)
 	else:
 		_cortina = Cortina.new()
 		add_child(_cortina.vazio)
 	add_child(_frente)
+	_por_beiras()
 	var cena: Node2D = _bote if _bote else _cortina
 	add_child(cena)
 	cena.aquecer()
@@ -848,11 +793,11 @@ func _perder() -> void:
 	_fim = true
 	var porcentagem := _porcentagem()
 	# O erro que acabou com a musica tambem aparece no painel.
-	mostrar(musica.comeco_s + _partitura.batida * musica.batida_s())
-	_partitura.rapida.mostrar_inteiro()
+	mostrar(musica.comeco_s + _esteira.batida * musica.batida_s())
+	_esteira.mostrar_inteiro()
 	if _bote:
 		_som.stop()
-		_esvaziar_o_trono()
+		_palco.esvaziar_o_trono()
 		_bote.fim.dizer(porcentagem)
 	else:
 		_cortina.fim.dizer(porcentagem)
@@ -872,9 +817,9 @@ func _seguir_o_fim(delta: float) -> void:
 		microfone.desligar()
 
 
-## A partitura sai parada como estava no ultimo erro. So a musica segue, ate sumir.
+## A esteira e a partitura saem paradas como estavam no ultimo erro. So a musica segue, ate sumir.
 func _fechar_a_cortina() -> void:
-	_cortina.mostrar(_perdeu_ha, _pecas.nevoa)
+	_cortina.mostrar(_perdeu_ha, _palco.nevoa)
 	_frente.position.y = _cortina.desceu(_perdeu_ha)
 	var volume := _cortina.volume(_perdeu_ha)
 	if volume <= 0.0:
@@ -883,15 +828,8 @@ func _fechar_a_cortina() -> void:
 		_som.volume_db = Margens.MUSICA_DB + linear_to_db(volume)
 
 
-func _esvaziar_o_trono() -> void:
-	for c in CARAS:
-		_pecas[c].visible = c == "trono_quase"
-	for i in range(1, _pecas.trono_quase.get_child_count()):
-		_pecas.trono_quase.get_child(i).hide()
-
-
 func _reagir(cara: String) -> void:
-	var agora := _partitura.batida * musica.batida_s()
+	var agora := _esteira.batida * musica.batida_s()
 	if cara == "trono_gostou" and agora - _cara_desde < ENTRE_REACOES_S:
 		return
 	_cara = cara
@@ -914,101 +852,25 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 ## Poe a tela no segundo pedido da musica.
 func mostrar(segundo: float) -> void:
-	_partitura.batida = (segundo - musica.comeco_s) / musica.batida_s()
+	var batida := (segundo - musica.comeco_s) / musica.batida_s()
+	_esteira.batida = batida
+	_esteira.atualizar()
+	_partitura.batida = batida
 	_partitura.atualizar()
-	_contagem.mostrar(_partitura.batida - musica.notas[0].tempo)
-	_aqueca.visible = musica.aquece > 0 and _partitura.batida >= musica.notas[0].tempo and _partitura.batida < musica.notas[musica.aquece].tempo
+	_contagem.mostrar(batida - musica.notas[0].tempo)
 	# Com a musica parada, quem conta e a volta.
 	_contagem.visible = _contagem.visible and not (_relogio.pausado or _volta.visible)
-	_mostrar_plateia()
-	_mostrar_trono()
-	_mostrar_faixa()
+	_painel.aquecendo = musica.aquece > 0 and batida >= musica.notas[0].tempo and batida < musica.notas[musica.aquece].tempo
+	_painel.mostrar(placar)
+	_mostrar_o_palco()
 
 
-func _mostrar_plateia() -> void:
-	var de := floori(_nivel)
-	var ate := mini(de + 1, 2)
-	var quanto := smoothstep(0.0, 1.0, _nivel - de)
-	for i in CABECAS.size():
-		var a: Array = CABECAS[i][de + 1]
-		var b: Array = CABECAS[i][ate + 1]
-		var tamanho := lerpf(a[2], b[2], quanto) / MASCARA_ESCALA
-		var onde := Vector2(lerpf(a[0], b[0], quanto), lerpf(a[1], b[1], quanto))
-		_cabecas[i].scale = Vector2.ONE * tamanho
-		_cabecas[i].position = (PALCO * onde - PALCO * MASCARA * tamanho) * K + _sobe
-		_cabecas[i].modulate.a = lerpf(a[3], b[3], quanto)
-	_pecas.luz_a.modulate.a = lerpf(LUZ_A[de], LUZ_A[ate], quanto)
-	_pecas.luz_b.modulate.a = lerpf(LUZ_B[de], LUZ_B[ate], quanto)
-	for i in 3:
-		var acesa: bool = i >= 3 - VELAS[roundi(_nivel)]
-		_pecas["vela_%d" % i].visible = acesa
-		_pecas["fumaca_%d" % i].visible = not acesa
-
-
-func _mostrar_trono() -> void:
+func _mostrar_o_palco() -> void:
+	_palco.apagado = _volta.visible
+	_palco.mostrar(_nivel, _esteira.para_olhar())
 	var cara := "trono_ouvindo"
-	if _partitura.batida * musica.batida_s() < _cara_ate:
+	if _esteira.batida * musica.batida_s() < _cara_ate:
 		cara = _cara
 	elif placar.perto() == Plateia.QUASE:
 		cara = "trono_quase"
-	for c in CARAS:
-		_pecas[c].visible = c == cara
-
-
-func _mostrar_faixa() -> void:
-	var notas := musica.notas
-	var vez := _partitura.da_vez()
-	# Antes da primeira nota, a faixa ja mostra a corda dela.
-	var i := vez if vez >= 0 else (0 if _partitura.batida < notas[0].tempo else notas.size() - 1)
-	var corda: int = notas[i].corda
-	var troca := i
-	while troca < notas.size() and notas[troca].corda == corda:
-		troca += 1
-	var faltam := mini(4, troca - i - (1 if vez >= 0 else 0))
-	var depois: int = notas[troca].corda if troca < notas.size() else -1
-	for c in 4:
-		_pecas["agora_" + NOMES[c]].visible = c == corda
-		_pecas["depois_" + NOMES[c]].visible = c == depois
-		_pecas["seta_" + NOMES[c]].visible = c == depois and faltam == 0
-	_pecas.depois_nenhuma.visible = depois < 0
-	for b in 4:
-		_bolinhas[b].visible = depois >= 0 and b < faltam
-		if _bolinhas[b].visible:
-			var onde: Array = BOLINHAS[faltam][b]
-			_bolinhas[b].position = (Vector2(onde[0], onde[1]) + FAIXA - Partitura.ORIGEM) * K
-	var aviso := ""
-	var estado := _partitura.rapida.palavra()
-	if estado == Estado.VEM and vez >= 0 and not _partitura.faixa_vazia(vez):
-		var mostra := vez - 1 if _partitura.espera_ouvir(vez) else vez
-		if not _partitura.falhou_rapido(mostra):
-			estado = juiz.estados[mostra]
-			if estado == Estado.TOCANDO:
-				aviso = "segure" if notas[mostra].dura > 1.0 else "acertou"
-	aviso = {Estado.ACERTOU: "acertou", Estado.AGUDO: "agudo", Estado.GRAVE: "grave", Estado.SOLTOU_CEDO: "soltou", Estado.ERROU: "errou"}.get(estado, aviso)
-	for a in ["acertou", "errou", "segure", "agudo", "grave", "soltou"]:
-		_pecas["aviso_" + a].visible = a == aviso
-	_vezes.texto = "×%d" % placar.vezes()
-	_pontos.texto = _com_ponto(placar.pontos)
-	_seguidas.texto = "%d seguida%s" % [placar.seguidas, "" if placar.seguidas == 1 else "s"]
-	_barras.queue_redraw()
-
-
-## 12400 vira "12.400".
-static func _com_ponto(n: int) -> String:
-	return str(n) if n < 1000 else "%s.%03d" % [_com_ponto(n / 1000), n % 1000]
-
-
-func _desenhar_barras() -> void:
-	var cheias := ceili(placar.plateia / 12.5)
-	var cor := VERMELHA if placar.perigo() == Plateia.QUASE else CLARA
-	var caixa := StyleBoxFlat.new()
-	caixa.set_corner_radius_all(roundi(2 * K))
-	for i in 8:
-		var alto := 8.0 + 2.7 * i
-		caixa.bg_color = cor if i < cheias else Color(CLARA, 0.25)
-		_barras.draw_style_box(caixa, Rect2((Vector2(727.0 + 12.6 * i, 376.0 - alto) + FAIXA) * K, Vector2(9, alto) * K))
-
-
-func _por(peca: String, desenho := peca, onde: Node = self) -> void:
-	_pecas[peca] = Pecas.criar(PASTA, desenho)
-	onde.add_child(_pecas[peca])
+	_palco.cara = cara

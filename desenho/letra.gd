@@ -31,6 +31,12 @@ var tamanho := 40.0:
 var contorno := 0.0
 var cor_do_contorno := Color.BLACK
 var lado := Lado.ESQUERDA
+## Sem engrossar, como o design escreve na tela de tocar.
+var fina := false:
+	set(v):
+		if v != fina:
+			fina = v
+			queue_redraw()
 
 static var _fonte: FontVariation
 ## Largura de cada letra e de cada par de letras vizinhas, no tamanho MEDIDA.
@@ -60,15 +66,16 @@ static func fonte() -> FontVariation:
 func _draw() -> void:
 	# O contorno de todas as letras fica atras de todas elas, como no design.
 	if contorno > 0.0:
-		escrever(self, Transform2D.IDENTITY, texto, tamanho, cor_do_contorno, lado, contorno)
-	escrever(self, Transform2D.IDENTITY, texto, tamanho, cor, lado)
+		escrever(self, Transform2D.IDENTITY, texto, tamanho, cor_do_contorno, lado, contorno, fina)
+	escrever(self, Transform2D.IDENTITY, texto, tamanho, cor, lado, 0.0, fina)
 
 
 ## Escreve dentro do _draw de outro desenho. "onde" leva a linha de base para o lugar.
 ## Com contorno_, escreve so o contorno, crescendo isso para fora da letra.
-static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho_: float, cor_: Color, lado_ := Lado.MEIO, contorno_ := 0.0) -> void:
+static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho_: float, cor_: Color, lado_ := Lado.MEIO, contorno_ := 0.0, fina_ := false) -> void:
 	# Engrossar empurra a letra para cima e para a direita. Aqui ela volta.
-	var volta := tamanho_ * GROSSURA / 32.0
+	var volta := 0.0 if fina_ else tamanho_ * GROSSURA / 32.0
+	var fonte_: Font = FONTE if fina_ else fonte()
 	var x := -volta
 	if lado_ == Lado.MEIO:
 		x -= largura(frase, tamanho_) / 2.0
@@ -81,9 +88,9 @@ static func escrever(alvo: CanvasItem, onde: Transform2D, frase: String, tamanho
 		if not FONTE.has_char(frase.unicode_at(i)):
 			_de_outra_fonte(alvo, frase[i], inteiro, cor_, contorno_)
 		elif contorno_ > 0.0:
-			alvo.draw_char_outline(fonte(), Vector2.ZERO, frase[i], inteiro, roundi(contorno_ * CONTORNO_DO_GODOT), cor_)
+			alvo.draw_char_outline(fonte_, Vector2.ZERO, frase[i], inteiro, roundi(contorno_ * CONTORNO_DO_GODOT), cor_)
 		else:
-			alvo.draw_char(fonte(), Vector2.ZERO, frase[i], inteiro, cor_)
+			alvo.draw_char(fonte_, Vector2.ZERO, frase[i], inteiro, cor_)
 	alvo.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
