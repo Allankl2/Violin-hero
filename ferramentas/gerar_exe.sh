@@ -18,8 +18,9 @@ GODOT="${GODOT:-godot}"
 VERSAO_DO_GODOT="4.7.2.stable"
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 
-# Os testes levam de 1 a 3 minutos. Passou disto, algum travou.
+# Os testes levam de 1 a 3 minutos, e as musicas menos de 1. Passou disto, algo travou.
 TESTES_NO_MAXIMO_MIN=15
+MUSICAS_NO_MAXIMO_MIN=3
 O_BAT="Testar microfone.bat"
 
 parar() { echo "PAROU: $1" >&2; exit 1; }
@@ -46,8 +47,32 @@ ACABOU=nao
 limpar() {
 	[[ "$ACABOU" == sim || -z "${FEITA_AQUI:-}" ]] || rm -r -- "$FEITA_AQUI"
 	[[ -z "${COPIA:-}" ]] || rm -rf -- "$COPIA"
+	[[ -z "${ANOTADO:-}" ]] || rm -f -- "$ANOTADO"
 }
 trap limpar EXIT
+
+# com_limite minutos programa...: o que ele escreve vai para SAIDA_DELE, e como acabou para ACABOU_COM.
+# Roda ao fundo: o timeout poe o programa num grupo so dele, e o Ctrl+C nao chegaria la.
+com_limite() {
+	local minutos="$1" limite=()
+	shift
+	[[ "$TEM_TIMEOUT" == nao ]] || limite=(timeout -k 10 "${minutos}m")
+	ANOTADO="${ANOTADO:-$(mktemp)}"
+	(cd "${ONDE:-.}" && exec ${limite[@]+"${limite[@]}"} "$@") > "$ANOTADO" 2>&1 &
+	RODANDO=$!
+	trap 'trap - INT TERM HUP; kill "$RODANDO" 2> /dev/null; wait "$RODANDO" 2> /dev/null || true; exit 130' INT TERM HUP
+	ACABOU_COM=0
+	wait "$RODANDO" 2> /dev/null || ACABOU_COM=$?
+	trap - INT TERM HUP
+	SAIDA_DELE="$(cat "$ANOTADO")"
+}
+
+# travou o_que minutos: se o tempo acabou, mostra o erro que o Godot ja tinha escrito, e para.
+travou() {
+	(( ACABOU_COM == 124 || ACABOU_COM == 137 )) || return 0
+	grep -A 1 "ERROR" <<< "$SAIDA_DELE" | head -n 10 || true
+	parar "$1 passaram de $2 minutos sem acabar: algo travou"
+}
 
 TELA=()
 if [[ "$(uname -s)" == Linux && -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
@@ -84,17 +109,17 @@ echo "1. Preparando as imagens e os sons"
 "$GODOT" --headless --path "$PROJETO" --import > /dev/null 2>&1 || parar "o Godot nao importou o projeto"
 
 echo "2. Rodando os testes"
-LIMITE=()
 # O timeout do Windows, que e outro programa, nao conhece --version. O Mac vem sem nenhum.
-if timeout --version > /dev/null 2>&1; then LIMITE=(timeout -k 10 "${TESTES_NO_MAXIMO_MIN}m"); else echo "Sem o programa timeout: se um teste travar, pare com Ctrl+C"; fi
-COMECOU=$SECONDS
-TESTES="$(${LIMITE[@]+"${LIMITE[@]}"} "$GODOT" --headless --path "$PROJETO" --script res://testes/rodar_testes.gd 2>&1)" || {
-	(( SECONDS - COMECOU < TESTES_NO_MAXIMO_MIN * 60 )) || parar "os testes passaram de $TESTES_NO_MAXIMO_MIN minutos sem acabar: algum travou"
-	grep -A 5 "^FALHA" <<< "$TESTES" || tail -n 20 <<< "$TESTES"
+TEM_TIMEOUT=sim
+timeout --version > /dev/null 2>&1 || { TEM_TIMEOUT=nao; echo "Sem o programa timeout: se um teste ou uma musica travar, pare com Ctrl+C"; }
+com_limite "$TESTES_NO_MAXIMO_MIN" "$GODOT" --headless --path "$PROJETO" --script res://testes/rodar_testes.gd
+travou "os testes" "$TESTES_NO_MAXIMO_MIN"
+if (( ACABOU_COM != 0 )); then
+	grep -A 5 "^FALHA" <<< "$SAIDA_DELE" || tail -n 20 <<< "$SAIDA_DELE"
 	parar "teste com problema"
-}
-grep " testes, " <<< "$TESTES"
-grep -A 1 "^PULOU" <<< "$TESTES" || true
+fi
+grep " testes, " <<< "$SAIDA_DELE"
+grep -A 1 "^PULOU" <<< "$SAIDA_DELE" || true
 
 echo "3. Gerando o exe"
 mkdir "$SAIDA/$NOME"
@@ -119,7 +144,7 @@ ABRIU="$(cd "$SAIDA/$NOME" && "$GODOT" --headless --main-pack ViolinHero.exe --q
 # So essa linha, inteira, passa: com outro numero, algo mais vazou.
 SO_O_TEMA='/^ERROR: 2 resources still in use at exit (run with --verbose for details)\.$/d'
 ABRIU="$(sed "$SO_O_TEMA" <<< "$ABRIU")"
-if grep -q "ERROR" <<< "$ABRIU"; then grep -A 2 "ERROR" <<< "$ABRIU" | head -n 20; parar "o jogo de dentro do exe abriu com erro"; fi
+if grep -q "ERROR" <<< "$ABRIU"; then grep -A 2 "ERROR" <<< "$ABRIU" | head -n 20 || true; parar "o jogo de dentro do exe abriu com erro"; fi
 if [[ -n "$VERIFICADOR" ]]; then
 	for roteiro in teste_do_microfone medidor; do
 		ABRIU="$(cd "$SAIDA/$NOME" && "$GODOT" --headless --main-pack ViolinHero.exe --check-only --script "res://teste_do_microfone/$roteiro.gd" 2>&1)" && ! grep -q "ERROR" <<< "$ABRIU" \
@@ -129,10 +154,13 @@ fi
 
 echo "6. Abrindo as musicas do exe numa janela, para ver se o desenho da erro"
 # Os testes e o passo 5 nao desenham, e no exe um erro no desenho fecha o jogo.
-ABRIU="$(cd "$SAIDA/$NOME" && ${LIMITE[@]+"${LIMITE[@]}"} ${TELA[@]+"${TELA[@]}"} "$GODOT" --main-pack ViolinHero.exe --audio-driver Dummy --script "$RAIZ/ferramentas/abrir_as_musicas.gd" 2>&1)" \
-		|| { tail -n 20 <<< "$ABRIU"; parar "as musicas de dentro do exe nao abriram"; }
-ABRIU="$(sed "$SO_O_TEMA" <<< "$ABRIU")"
-if grep -q "ERROR" <<< "$ABRIU"; then grep -A 5 "ERROR" <<< "$ABRIU" | head -n 20; parar "uma musica de dentro do exe deu erro"; fi
+# De dentro da pasta do exe: na do projeto, o Godot acharia ali o arquivo que falta no exe.
+ONDE="$SAIDA/$NOME"
+com_limite "$MUSICAS_NO_MAXIMO_MIN" ${TELA[@]+"${TELA[@]}"} "$GODOT" --main-pack ViolinHero.exe --audio-driver Dummy --script "$RAIZ/ferramentas/abrir_as_musicas.gd"
+travou "as musicas de dentro do exe" "$MUSICAS_NO_MAXIMO_MIN"
+(( ACABOU_COM == 0 )) || { tail -n 20 <<< "$SAIDA_DELE"; parar "as musicas de dentro do exe nao abriram"; }
+ABRIU="$(sed "$SO_O_TEMA" <<< "$SAIDA_DELE")"
+if grep -q "ERROR" <<< "$ABRIU"; then grep -A 5 "ERROR" <<< "$ABRIU" | head -n 20 || true; parar "uma musica de dentro do exe deu erro"; fi
 grep -q "^todas abriram" <<< "$ABRIU" || { tail -n 20 <<< "$ABRIU"; parar "as musicas de dentro do exe nao chegaram ao fim"; }
 grep " quadros" <<< "$ABRIU"
 

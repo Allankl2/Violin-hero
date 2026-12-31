@@ -167,9 +167,9 @@ static func _e_atalho(caminho: String) -> bool:
 	return DirAccess.open(caminho.get_base_dir()).is_link(caminho)
 
 
-## Fora dos textos e dos comentarios.
+## Fora dos textos e dos comentarios. Pega o await numa funcao de apoio do arquivo, que o Godot nao acusa.
 static func _usa_await(codigo: String) -> bool:
-	var texto_ou_comentario := RegEx.create_from_string("\"(\\\\.|[^\"\\\\])*\"|'(\\\\.|[^'\\\\])*'|#.*")
+	var texto_ou_comentario := RegEx.create_from_string("(?s)\"\"\"(\\\\.|[^\\\\])*?\"\"\"|'''(\\\\.|[^\\\\])*?'''|\"(\\\\.|[^\"\\\\])*\"|'(\\\\.|[^'\\\\])*'|#[^\n]*")
 	return RegEx.create_from_string("\\bawait\\b").search(texto_ou_comentario.sub(codigo, "", true)) != null
 
 
@@ -182,5 +182,6 @@ func _rodar(i: int) -> void:
 ## Fora da lista: se o teste pede outros argumentos, o erro para esta funcao, e nao a rodada inteira.
 func _chamar(caso: Dictionary, com: Array) -> void:
 	_ouvinte.comecar(caso.c)
-	caso.objeto.callv(caso.metodo, com)
+	# Nao tirar: guardar o que voltou faz o Godot acusar o teste que parou num await que veio de outro arquivo.
+	var _voltou: Variant = caso.objeto.callv(caso.metodo, com)
 	_ouvinte.acabar()

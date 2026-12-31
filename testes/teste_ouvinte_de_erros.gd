@@ -39,14 +39,16 @@ func teste_a_chamada_que_nao_achou_a_funcao_conta(c: Conferidor) -> void:
 	var ouvinte := Ouvinte.new()
 	var dele := Conferidor.new()
 	ouvinte.comecar(dele)
-	ouvinte._log_error("f", "core/object/object.cpp", 7, "Error calling from signal 'foi': Method not found.", "", false, Logger.ERROR_TYPE_ERROR, [])
-	c.igual(dele.falhas.size(), 1, "o Godot da como erro comum")
+	for erro in ["Error calling from signal 'foi': Method not found.", "Could not call function 'x' to start thread 1: 'x': Method expected 1 argument(s), but called with 0.", "Can't emit non-existing signal \"foi\"."]:
+		dele.falhas.clear()
+		ouvinte._log_error("f", "core/object/object.cpp", 7, erro, "", false, Logger.ERROR_TYPE_ERROR, [])
+		c.igual(dele.falhas.size(), 1, "o Godot da como erro comum: " + erro)
 
 
 func teste_acha_o_await(c: Conferidor) -> void:
-	for codigo: String in ["\tawait quadro", "\tvar x := int(await conta())", "\tc.certo(true, \"#\"); await quadro"]:
+	for codigo: String in ["\tawait quadro", "\tvar x := int(await conta())", "\tc.certo(true, \"#\"); await quadro", "\tvar s := \"\"\"uma \" solta\"\"\"\n\tawait quadro"]:
 		c.certo(Rodar._usa_await(codigo), codigo)
-	for codigo: String in ["\t# await quadro", "\tc.certo(true, \"sem await\")", "\tvar awaiting := 1", "\tvar x := \"diz \\\"await\\\" \""]:
+	for codigo: String in ["\t# await quadro", "\tc.certo(true, \"sem await\")", "\tvar awaiting := 1", "\tvar s := \"\"\"uma \" solta e await\"\"\"", "\tvar x := \"diz \\\"await\\\" \""]:
 		c.certo(not Rodar._usa_await(codigo), codigo)
 
 

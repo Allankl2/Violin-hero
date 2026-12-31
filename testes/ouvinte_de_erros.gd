@@ -7,7 +7,7 @@ extends Logger
 ## alguns testes provocam de proposito.
 
 const Conferidor := preload("res://testes/conferidor.gd")
-const NAO_CHAMOU := "Error calling "
+const NAO_CHAMOU: Array[String] = ["Error calling ", "Could not call function '", "Can't emit non-existing signal "]
 
 ## Erros que nao sao de um teste so: numa linha de execucao que o jogo abriu, ou depois que o teste acabou.
 var soltos := Conferidor.new()
@@ -29,7 +29,7 @@ func acabar() -> void:
 
 
 func _log_error(_funcao: String, arquivo: String, linha: int, codigo: String, motivo: String, _no_editor: bool, tipo: int, _caminho: Array[ScriptBacktrace]) -> void:
-	if tipo != ERROR_TYPE_SCRIPT and not (tipo == ERROR_TYPE_ERROR and (codigo + motivo).contains(NAO_CHAMOU)):
+	if tipo != ERROR_TYPE_SCRIPT and not (tipo == ERROR_TYPE_ERROR and NAO_CHAMOU.any(func(comeco: String) -> bool: return (codigo + motivo).contains(comeco))):
 		return
 	_trava.lock()
 	var c: Conferidor = _de_quem.get(OS.get_thread_caller_id(), soltos)
