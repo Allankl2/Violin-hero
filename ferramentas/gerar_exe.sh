@@ -58,7 +58,7 @@ com_limite() {
 	shift
 	[[ "$TEM_TIMEOUT" == nao ]] || limite=(timeout -k 10 "${minutos}m")
 	ANOTADO="${ANOTADO:-$(mktemp)}"
-	${limite[@]+"${limite[@]}"} "$@" > "$ANOTADO" 2>&1 &
+	(cd "${ONDE:-.}" && exec ${limite[@]+"${limite[@]}"} "$@") > "$ANOTADO" 2>&1 &
 	RODANDO=$!
 	trap 'trap - INT TERM HUP; kill "$RODANDO" 2> /dev/null; wait "$RODANDO" 2> /dev/null || true; exit 130' INT TERM HUP
 	ACABOU_COM=0
@@ -154,7 +154,9 @@ fi
 
 echo "6. Abrindo as musicas do exe numa janela, para ver se o desenho da erro"
 # Os testes e o passo 5 nao desenham, e no exe um erro no desenho fecha o jogo.
-com_limite "$MUSICAS_NO_MAXIMO_MIN" ${TELA[@]+"${TELA[@]}"} "$GODOT" --main-pack "$SAIDA/$NOME/ViolinHero.exe" --audio-driver Dummy --script "$RAIZ/ferramentas/abrir_as_musicas.gd"
+# De dentro da pasta do exe: na do projeto, o Godot acharia ali o arquivo que falta no exe.
+ONDE="$SAIDA/$NOME"
+com_limite "$MUSICAS_NO_MAXIMO_MIN" ${TELA[@]+"${TELA[@]}"} "$GODOT" --main-pack ViolinHero.exe --audio-driver Dummy --script "$RAIZ/ferramentas/abrir_as_musicas.gd"
 travou "as musicas de dentro do exe" "$MUSICAS_NO_MAXIMO_MIN"
 (( ACABOU_COM == 0 )) || { tail -n 20 <<< "$SAIDA_DELE"; parar "as musicas de dentro do exe nao abriram"; }
 ABRIU="$(sed "$SO_O_TEMA" <<< "$SAIDA_DELE")"

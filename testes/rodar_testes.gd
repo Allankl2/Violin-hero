@@ -51,6 +51,8 @@ func _initialize() -> void:
 		_ouvinte.comecar(do_arquivo)
 		var roteiro: GDScript = load("res://testes/" + arquivo)
 		_ouvinte.acabar()
+		if roteiro != null and _usa_await(roteiro.source_code):
+			do_arquivo.falhas.append("usa await, e a lista nao espera: o que vem depois nao e conferido")
 		var abre := roteiro != null and roteiro.can_instantiate()
 		if not abre:
 			do_arquivo.falhas.insert(0, "o arquivo nao abre, e nenhum teste dele rodou")
@@ -165,6 +167,12 @@ static func _e_atalho(caminho: String) -> bool:
 	return DirAccess.open(caminho.get_base_dir()).is_link(caminho)
 
 
+## Fora dos textos e dos comentarios. Pega o await numa funcao de apoio do arquivo, que o Godot nao acusa.
+static func _usa_await(codigo: String) -> bool:
+	var texto_ou_comentario := RegEx.create_from_string("(?s)\"\"\"(\\\\.|[^\\\\])*?\"\"\"|'''(\\\\.|[^\\\\])*?'''|\"(\\\\.|[^\"\\\\])*\"|'(\\\\.|[^'\\\\])*'|#[^\n]*")
+	return RegEx.create_from_string("\\bawait\\b").search(texto_ou_comentario.sub(codigo, "", true)) != null
+
+
 func _rodar(i: int) -> void:
 	var caso: Dictionary = _casos[i]
 	if caso.metodo.begins_with("teste_"):
@@ -174,6 +182,6 @@ func _rodar(i: int) -> void:
 ## Fora da lista: se o teste pede outros argumentos, o erro para esta funcao, e nao a rodada inteira.
 func _chamar(caso: Dictionary, com: Array) -> void:
 	_ouvinte.comecar(caso.c)
-	# Nao tirar: guardar o que voltou faz o Godot acusar, como erro de codigo, o teste que parou num await.
+	# Nao tirar: guardar o que voltou faz o Godot acusar o teste que parou num await que veio de outro arquivo.
 	var _voltou: Variant = caso.objeto.callv(caso.metodo, com)
 	_ouvinte.acabar()

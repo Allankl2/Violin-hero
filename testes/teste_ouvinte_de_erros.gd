@@ -3,6 +3,7 @@ extends RefCounted
 
 const Conferidor := preload("res://testes/conferidor.gd")
 const Ouvinte := preload("res://testes/ouvinte_de_erros.gd")
+const Rodar := preload("res://testes/rodar_testes.gd")
 
 
 func teste_o_erro_de_codigo_vira_falha(c: Conferidor) -> void:
@@ -42,6 +43,13 @@ func teste_a_chamada_que_nao_achou_a_funcao_conta(c: Conferidor) -> void:
 		dele.falhas.clear()
 		ouvinte._log_error("f", "core/object/object.cpp", 7, erro, "", false, Logger.ERROR_TYPE_ERROR, [])
 		c.igual(dele.falhas.size(), 1, "o Godot da como erro comum: " + erro)
+
+
+func teste_acha_o_await(c: Conferidor) -> void:
+	for codigo: String in ["\tawait quadro", "\tvar x := int(await conta())", "\tc.certo(true, \"#\"); await quadro", "\tvar s := \"\"\"uma \" solta\"\"\"\n\tawait quadro"]:
+		c.certo(Rodar._usa_await(codigo), codigo)
+	for codigo: String in ["\t# await quadro", "\tc.certo(true, \"sem await\")", "\tvar awaiting := 1", "\tvar s := \"\"\"uma \" solta e await\"\"\"", "\tvar x := \"diz \\\"await\\\" \""]:
+		c.certo(not Rodar._usa_await(codigo), codigo)
 
 
 static func _errar(ouvinte: Ouvinte, tipo: int) -> void:
