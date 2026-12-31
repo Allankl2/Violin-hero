@@ -13,7 +13,8 @@ extends SceneTree
 ## no meio deixou sai na proxima, uma hora depois. A de uma rodada que so esta parada fica, porque o
 ## computador dormiu ou alguem parou no depurador.
 ##
-## Erro de codigo no teste, ou no jogo que ele chama, e falha, mesmo que o resto do teste passe.
+## Erro de codigo no teste, ou no jogo que ele chama, e falha, mesmo que o resto do teste passe. Um teste
+## nao usa await: a lista nao espera, e o que vem depois ficaria sem conferir.
 ##
 ## Nenhum teste abre uma pagina do Windows de verdade: ela responde que nao abriu.
 
@@ -30,6 +31,7 @@ var _ouvinte := Ouvinte.new()
 var _comeco_do_nome := ""
 ## Aberta ate o fim da rodada. No Windows, arquivo aberto nao se apaga.
 var _marca: FileAccess
+var _chegou_ao_fim := false
 
 
 func _initialize() -> void:
@@ -49,6 +51,8 @@ func _initialize() -> void:
 		_ouvinte.comecar(do_arquivo)
 		var roteiro: GDScript = load("res://testes/" + arquivo)
 		_ouvinte.acabar()
+		if roteiro != null and _usa_await(roteiro.source_code):
+			do_arquivo.falhas.append("usa await, e a lista nao espera: o que vem depois nao e conferido")
 		var abre := roteiro != null and roteiro.can_instantiate()
 		if not abre:
 			do_arquivo.falhas.insert(0, "o arquivo nao abre, e nenhum teste dele rodou")
@@ -65,9 +69,12 @@ func _initialize() -> void:
 	WorkerThreadPool.wait_for_group_task_completion(grupo)
 	for caso in _casos:
 		if caso.metodo.begins_with("na_arvore_"):
-			_ouvinte.comecar(caso.c)
-			caso.objeto.call(caso.metodo, caso.c, root)
-			_ouvinte.acabar()
+			_chamar(caso, [caso.c, root])
+	# Soltar o teste tambem pode quebrar, e a falha e dele.
+	for caso in _casos:
+		_ouvinte.comecar(caso.c)
+		caso.objeto = null
+		_ouvinte.acabar()
 	# O que os testes deixaram para o quadro seguinte tambem pode quebrar.
 	await process_frame
 	if not _ouvinte.soltos.falhas.is_empty():
@@ -93,12 +100,16 @@ func _initialize() -> void:
 		_marca.close()
 	_tirar_a_pasta(OS.get_user_data_dir())
 	_ouvinte.soltos = Conferidor.new()
+	_chegou_ao_fim = true
 	quit(1 if problemas > 0 else 0)
 
 
 ## O jogo tambem pode quebrar enquanto fecha as telas que um teste deixou abertas. Aqui elas ja fecharam.
 func _finalize() -> void:
 	OS.remove_logger(_ouvinte)
+	if not _chegou_ao_fim:
+		print("\nFALHA a lista nao chegou ao fim: algum teste fechou o jogo no meio")
+		quit(1)
 	if not _ouvinte.soltos.falhas.is_empty():
 		print("\nFALHA ao fechar, depois de todos os testes")
 		for f in _ouvinte.soltos.falhas:
@@ -156,10 +167,20 @@ static func _e_atalho(caminho: String) -> bool:
 	return DirAccess.open(caminho.get_base_dir()).is_link(caminho)
 
 
+## Fora dos textos e dos comentarios.
+static func _usa_await(codigo: String) -> bool:
+	var texto_ou_comentario := RegEx.create_from_string("\"(\\\\.|[^\"\\\\])*\"|'(\\\\.|[^'\\\\])*'|#.*")
+	return RegEx.create_from_string("\\bawait\\b").search(texto_ou_comentario.sub(codigo, "", true)) != null
+
+
 func _rodar(i: int) -> void:
 	var caso: Dictionary = _casos[i]
-	if not caso.metodo.begins_with("teste_"):
-		return
+	if caso.metodo.begins_with("teste_"):
+		_chamar(caso, [caso.c])
+
+
+## Fora da lista: se o teste pede outros argumentos, o erro para esta funcao, e nao a rodada inteira.
+func _chamar(caso: Dictionary, com: Array) -> void:
 	_ouvinte.comecar(caso.c)
-	caso.objeto.call(caso.metodo, caso.c)
+	caso.objeto.callv(caso.metodo, com)
 	_ouvinte.acabar()
