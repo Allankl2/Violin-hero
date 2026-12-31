@@ -67,15 +67,17 @@ func na_arvore_no_bote_a_tela_para_com_o_trono_vazio(c: Conferidor, raiz: Window
 	tela.juiz.estados[0] = Estado.ERROU
 	tela.mostrar(tela.musica.comeco_s + 0.3 * tela.musica.batida_s())
 	_errar_ate_perder(tela, false)
-	var trono: Node2D = tela._pecas.trono_quase
-	c.igual(trono.get_children().map(func(n): return n.visible), [true, false, false, false], "o trono fica, e quem estava nele nao")
-	c.certo(tela._bote._camadas.sorrindo.visible, "quem estava nele agora e do bote")
-	c.igual(tela._pontos.texto, "0", "o painel fica como estava")
-	c.certo(tela._pecas.aviso_errou.visible, "com o ultimo aviso")
+	var trono: Node2D = tela._palco._caras.trono_quase
+	var vazio: Array = trono.get_children().map(func(_n): return false)
+	vazio[0] = true
+	c.igual([tela._palco.cara, trono.get_children().map(func(n): return n.visible)], ["trono_quase", vazio], "o trono fica, e quem estava nele nao")
+	c.certo(tela._bote.sorrindo.visible, "quem estava nele agora e do bote")
+	c.igual(tela._painel._pontos.texto, "0", "o painel fica como estava")
+	c.igual(tela._esteira.aviso(0), 1.0, "com o ultimo aviso")
 	var batida: float = tela._partitura.batida
 	tela._process(1.0)
 	c.igual(tela._partitura.batida, batida, "a partitura para")
-	c.igual(trono.get_child(1).visible, false, "e o trono segue vazio")
+	c.igual(trono.get_children().map(func(n): return n.visible), vazio, "e o trono segue vazio")
 	_fechar(tela)
 
 
@@ -96,15 +98,17 @@ func na_arvore_a_partitura_para_no_ultimo_erro(c: Conferidor, raiz: Window) -> v
 			tela.mostrar(tela.musica.comeco_s + (tela.musica.notas[qual].tempo + 0.4) * tela.musica.batida_s())
 			tela.juiz.estados[qual] = Estado.ERROU
 			tela._julgou(qual, Estado.ERROU)
-			c.certo(tela.ja_perdeu and tela._pecas.aviso_errou.visible, "%s: o painel ja diz Errou" % musica)
 			var curta: bool = tela.musica.notas[qual].dura < 1.0
-			var rapida: Node2D = tela._partitura.rapida
-			c.igual([tela._partitura._discos.errou.visible, rapida._notas.map(func(n): return rapida._forca(n))], [not curta, [1.0] if curta else []], "e a nota tambem")
+			var e := tela._esteira
+			var diz := func() -> Array: return [e.aviso(qual), e.aviso_rapido()[0], e.aviso_rapido()[1], e.visto(qual), e.fogo(qual)]
+			var errou := [0.0, qual, 1.0, 0.0, 0.0] if curta else [1.0, -1, 0.0, 0.0, 0.0]
+			c.certo(tela.ja_perdeu, musica)
+			c.igual(diz.call(), errou, "%s: a esteira ja diz Errou" % musica)
 			var batida: float = tela._partitura.batida
 			var estados: Array = tela.juiz.estados.duplicate()
 			for i in 60:
 				tela._process(0.05)
-				c.certo(tela._partitura.batida == batida and tela.juiz.estados == estados and tela._pecas.aviso_errou.visible and not tela._pecas.aviso_acertou.visible, "parada aos %.2f s" % tela._perdeu_ha)
+				c.certo(tela._partitura.batida == batida and tela.juiz.estados == estados and diz.call() == errou, "parada aos %.2f s" % tela._perdeu_ha)
 			_fechar(tela)
 
 

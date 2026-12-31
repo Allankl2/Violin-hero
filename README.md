@@ -1,6 +1,6 @@
 # Violin Hero
 
-Jogo de computador feito em Godot. Você toca um violino de verdade e acerta as notas que correm na partitura. Se errar demais, a plateia pega você.
+Jogo de computador feito em Godot. Você toca um violino de verdade e acerta as notas que vêm pela esteira, com a partitura embaixo. Se errar demais, a plateia pega você.
 
 **Situação:** em desenvolvimento, e já dá para jogar no Windows. Funcionam o menu, o Afinador das quatro cordas, as três músicas de iniciante (Estrelinha, Ode à Alegria e Frère Jacques), a pausa, a derrota nos três níveis de susto, a porcentagem no fim, a escolha do microfone e a medida do atraso, com fone ou com caixa de som. Falta acertar as margens de afinação e de tempo com um violino de verdade.
 
@@ -25,7 +25,7 @@ Cada parte do jogo tem a sua pasta, com o código, o desenho e o som dela. O jog
 | `menu/` | O menu e a música dele |
 | `escolha_da_musica/` | Os três cartazes |
 | `antes_da_musica/` | Número ou nome da nota, nível de susto e preparo do som, com a medida do atraso |
-| `tocar/` | A tela de tocar: a partitura, a comparação do som com a nota pedida, os pontos, a plateia e quem está no trono |
+| `tocar/` | A tela de tocar: a esteira das quatro cordas, a partitura, a comparação do som com a nota pedida, os pontos, a plateia e quem está no trono |
 | `pausa/` | A pausa, a volta com 3, 2, 1, e os avisos que param a música: sem microfone, fone, caixa alta e violino que não se ouve |
 | `perder/` | O bote, a cortina e a porcentagem de quem perdeu |
 | `musica_completa/` | O fim de quem chegou até o fim |

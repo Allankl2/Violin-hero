@@ -24,8 +24,9 @@ enum Linha { NOTA, SUSTO, TOCAR }
 
 const NOTA := Rect2(186.5, 209.3, 746.2, 464.1)
 const ENTRE_NOTAS := 800.8
-## Dentro da nota de exemplo: o texto, a linha de base e o tamanho.
-const EXEMPLOS := [["2", 479.7, 119.4], ["Fá#", 470.6, 93.8]]
+## Dentro da bola de exemplo: o texto, a linha de base e o tamanho, achatado como na esteira.
+const EXEMPLOS := [["2", 472.1, 156.6], ["Fá#", 456.1, 107.3]]
+const ACHATA := 0.9
 const SUSTO := Rect2(432.2, 709.8, 423.2, 122.9)
 const ENTRE_SUSTOS := 439.05
 const TOCAR := Rect2(1233.0, 864.5, 500.5, 127.4)
@@ -54,7 +55,10 @@ func _ready() -> void:
 		var x := ENTRE_NOTAS * i
 		var cartao := {"normal": _peca("nota_normal", x), "marcado": _peca("nota_marcada", x)}
 		_peca("exemplo", x)
-		_escrever(EXEMPLOS[i][0], 477.7 + x, EXEMPLOS[i][1], EXEMPLOS[i][2])
+		var exemplo := _escrever(EXEMPLOS[i][0], 559.0 + x, EXEMPLOS[i][1], EXEMPLOS[i][2])
+		exemplo.cor = Color("121116")
+		exemplo.fina = true
+		exemplo.scale.y = ACHATA
 		cartao.letra = _escrever(TelaDeOpcoes.NOTAS[i], 559.6 + x, 646.1, 84.2)
 		_notas.append(cartao)
 		_botao(TelaDeOpcoes.NOTAS[i], Rect2(NOTA.position + Vector2(x, 0), NOTA.size), _marcar.bind(Linha.NOTA, i))

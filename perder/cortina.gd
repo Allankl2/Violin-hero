@@ -1,5 +1,5 @@
 extends "res://perder/cena.gd"
-## Susto leve ou sem susto: a partitura desce e sai, o palco esvazia, os panos fecham enquanto
+## Susto leve ou sem susto: a esteira e a partitura descem e saem, o palco esvazia, os panos fecham enquanto
 ## a musica some, e a porcentagem aparece em cima deles.
 
 const PASTA_DO_PALCO := "res://tocar/desenho"
@@ -8,7 +8,7 @@ const DUAS_DOBRAS := 237
 ## Ate onde o palco passa do quadro, para cada lado.
 const PALCO_PASSA := 209.0
 
-## O palco sem ninguem. Fica atras da partitura, entao quem o poe na arvore e a tela de tocar.
+## O palco sem ninguem. Fica atras da esteira, entao quem o poe na arvore e a tela de tocar.
 var vazio := CanvasGroup.new()
 
 var _panos: Array[Node2D] = []
@@ -57,7 +57,7 @@ func mostrar(t: float, nevoa: Node2D) -> void:
 	_mover(fim, "final", t)
 
 
-## Quanto a partitura e o painel ja desceram.
+## Quanto a esteira, os paineis e a partitura ja desceram.
 func desceu(t: float) -> float:
 	return em(_quadros.frente, t)[1]
 

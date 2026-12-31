@@ -190,7 +190,7 @@ func na_arvore_o_aquecimento_nao_conta(c: Conferidor, raiz: Window) -> void:
 	var tela := _abrir(raiz, true)
 	for caso in [[-8.5, "", false], [-8.0, "1", false], [-4.1, "4", false], [-4.0, "", true], [-0.1, "", true], [0.0, "", false]]:
 		tela.mostrar(tela.musica.comeco_s + caso[0] * tela.musica.batida_s())
-		c.igual([tela._contagem._numero.texto if tela._contagem.visible else "", tela._aqueca.visible], [caso[1], caso[2]], "tempo %.1f" % caso[0])
+		c.igual([tela._contagem._numero.texto if tela._contagem.visible else "", tela._painel.aquecendo], [caso[1], caso[2]], "tempo %.1f" % caso[0])
 	var antes := tela.placar.guardar()
 	tela._ouviu_o_violino = true
 	for i in 4:

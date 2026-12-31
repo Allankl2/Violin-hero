@@ -8,10 +8,8 @@ var _numero: Letra
 
 func _init() -> void:
 	super()
-	_peca("bola_da_contagem")
-	_numero = _escrever("", 241.1, 675.6, 309.4, FORTE)
-	_peca("faixa")
-	_escrever("Prepare o arco", 1014.6, 1019.1, 91.0)
+	_numero = _contador()
+	_recado("Prepare o arco")
 
 
 ## batida: em tempos, contada da primeira nota.
