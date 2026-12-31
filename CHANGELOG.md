@@ -100,3 +100,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Opções: uma queda no meio da gravação não apaga mais o que já estava escolhido, e um arquivo estragado volta da última cópia boa, com o estragado guardado ao lado.
 - Tela de tocar nova: as notas vêm pela esteira até a linha, cada uma na pista e na cor da corda dela, com o número do dedo ou o nome. Embaixo, uma partitura de quatro compassos com o nome e o dedo de cada nota. O cenário é um teatro, com trinta pessoas na plateia que chegam mais perto, e levantam, quando a barra desce. As regras do jogo são as mesmas.
 - Afinador: no teste da cravelha, a tela já diz o que fazer se o número não cair: parar. E o número precisa cair 60 centésimos de semitom, e não 40, para o teste valer, porque a beliscada varia sozinha.
+- Tela de tocar: o rastro da nota não escreve mais erro no registro do jogo quando está surgindo no fundo ou acabando na linha. Na tela nada muda.

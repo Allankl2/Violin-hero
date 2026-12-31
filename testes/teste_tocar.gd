@@ -284,6 +284,27 @@ func teste_partitura_diz_as_mesmas_notas(c: Conferidor) -> void:
 		c.igual(i, m.notas.size(), nome + ": todas as notas")
 
 
+## No jogo, a 60 quadros por segundo, o rastro que surge no fundo ou acaba na linha passa por fino demais. O
+## Godot nao desenha um assim, e escreve um erro no registro.
+func teste_rastro_fino_demais(c: Conferidor) -> void:
+	for pasta in ["estrelinha", "ode_a_alegria", "frere_jacques"]:
+		var musica := Musica.abrir("res://musicas/" + pasta)
+		var recusados := 0
+		var desenhados := 0
+		for quadro in int(musica.som.get_length() * 60.0):
+			var batida: float = (quadro / 60.0 - musica.comeco_s) / musica.batida_s()
+			for n in musica.notas:
+				var falta: float = n.tempo - batida
+				var fim := minf(falta + n.dura - Esteira.VAO, Esteira.A_VISTA)
+				var quatro := Esteira.cantos(n.corda, maxf(falta, 0.0), fim, Esteira.RASTRO)
+				if not quatro.is_empty():
+					desenhados += 1
+					recusados += 1 if Geometry2D.triangulate_polygon(quatro).is_empty() else 0
+		c.certo(desenhados > 1000, "%s: %d rastros" % [pasta, desenhados])
+		c.igual(recusados, 0, "%s: rastros que o Godot recusa" % pasta)
+	c.certo(Esteira.altura(0.0) - Esteira.altura(Esteira.FINO_DEMAIS) < 0.1, "o que sai nao chega a um decimo de ponto")
+
+
 func na_arvore_a_tela_mostra_o_que_aconteceu(c: Conferidor, raiz: Window) -> void:
 	var tela: Tela = load("res://tocar/tela_de_tocar.tscn").instantiate()
 	tela.microfone = Microfone.new()
