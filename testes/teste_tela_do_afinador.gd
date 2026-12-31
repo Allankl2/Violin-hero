@@ -308,7 +308,7 @@ func na_arvore_textos_da_corda_quase_solta(c: Conferidor, raiz: Window) -> void:
 		tela._responder()
 		_tocar(tela, 0.0, 0.5)
 		var ate := str(int(_hz(caso[0], -1150.0 - Margens.AFINADOR_TESTE_CENTS)))
-		c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Diminua", "Gire só um tiquinho, rumo ao corpo", "Belisque a %s. O número tem que cair" % caso[1], "baixe até " + ate], "passo 5")
+		c.igual([t._palavra.texto, t._ordem.texto, t._dica.texto, t._falta.texto], ["Diminua", "Gire só um tiquinho, rumo ao corpo", "Belisque a %s. O número não caiu? Pare" % caso[1], "baixe até " + ate], "passo 5")
 		c.igual(_visiveis(t._setas) + _visiveis(t._icones) + _visiveis(t._fantasminhas), ["seta_descer_" + t.NOMES[caso[0]], "diminua", "ouve"], "para baixo")
 		_tocar(tela, 0.0, 3.5)
 		c.igual([t._tua.texto, t._palavra.texto], ["Último som", "Diminua"], "sem som, o numero apaga e a tela fica")
@@ -578,7 +578,7 @@ func _no_passo(raiz: Window, passo: int) -> Tela:
 			if tela.regras.estado == Estado.NAO_SUBIU:
 				_tocar(tela, _hz(LA, -1150.0), 1.0)
 			if passo == Estado.CRAVELHA_CERTA and tela.regras.estado == Estado.TESTE_DA_CRAVELHA:
-				_tocar(tela, _hz(LA, -1200.0), 0.8)
+				_tocar(tela, _hz(LA, -1155.0 - Margens.AFINADOR_TESTE_CENTS), 0.8)
 			elif not tela.regras.estado in Tela.Afinador.GIRAM_SEM_SOM:
 				tela._responder()
 			_tocar(tela, 0.0, 1.1)
