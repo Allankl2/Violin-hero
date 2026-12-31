@@ -4,6 +4,8 @@ extends RefCounted
 const Conferidor := preload("res://testes/conferidor.gd")
 const Teclado := preload("res://testes/teclado_e_mouse.gd")
 const Tela := preload("res://tocar/tela_de_tocar.gd")
+const Preparo := preload("res://antes_da_musica/preparo_do_som.gd")
+const Lista := preload("res://opcoes/tela_do_microfone.gd")
 const Placar := preload("res://tocar/placar.gd")
 const Juiz := preload("res://tocar/juiz.gd")
 const Musica := preload("res://tocar/musica.gd")
@@ -121,8 +123,9 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			tela.microfone.causa = Causa.SEM_PERMISSAO if motivo == Motivo.SEM_PERMISSAO else Causa.NAO_SEI
 			tela.comecar()
 			tela._process(0.016)
-			var pediu := []
-			aviso.pediu_o_windows.connect(func(m): pediu.append(m))
+			var entrada := Falsa.new()
+			tela.microfone.entrada = entrada
+			var pagina := "ms-settings:privacy-microphone" if motivo == Motivo.SEM_PERMISSAO else "ms-settings:sound"
 			var apertar := func() -> void:
 				if clique:
 					Teclado.clique(raiz, Vector2(700, 970))
@@ -131,7 +134,7 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			_esperar(aviso, 0.2)
 			aviso._process(3.0)
 			apertar.call()
-			c.igual(pediu, [], "sobra da tela de antes, tambem com a tela congelada por 3 s")
+			c.igual(entrada.paginas, PackedStringArray(), "sobra da tela de antes, tambem com a tela congelada por 3 s")
 			# Fica um tempo sem botao. Quando ele entra no lugar do Menu, a trava comeca de novo.
 			tela.microfone.causa = Causa.OCUPADO
 			tela._process(0.016)
@@ -140,21 +143,73 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			tela._process(0.016)
 			_esperar(aviso, 0.2)
 			apertar.call()
-			c.igual(pediu, [], "o botao acabou de entrar no lugar do Menu")
+			c.igual(entrada.paginas, PackedStringArray(), "o botao acabou de entrar no lugar do Menu")
 			_esperar(aviso, 0.2)
 			apertar.call()
-			c.igual(pediu, [motivo], "abre a pagina")
+			c.igual(entrada.paginas, PackedStringArray([pagina]), "abre a pagina")
 			# Nos testes, a pagina nao abre.
 			tela._process(0.016)
 			c.igual([aviso._abrir.visible, aviso._menu.position.x], [false, aviso.MENU_DO_MOTIVO.position.x], "o botao sai e o Menu volta ao meio")
 			apertar.call()
-			c.igual(pediu.size(), 1, "sem botao, nada")
+			c.igual(entrada.paginas.size(), 1, "sem botao, nada")
 			var saiu := [0]
 			tela.saiu.connect(func(): saiu[0] += 1)
 			Teclado.clique(raiz, Vector2(960, 970))
 			Teclado.tecla(raiz, KEY_ESCAPE)
 			c.igual(saiu[0], 2, "Menu e Esc")
 			_fechar(tela)
+
+
+## Na musica e no preparo do som, o botao do aviso faz o mesmo: abre a pagina certa do Windows, e so sai se
+## ela nao abriu. Ou abre a lista por cima de tudo, que volta para a tela certa.
+func na_arvore_o_aviso_resolve_igual_nas_duas_telas(c: Conferidor, raiz: Window) -> void:
+	for cena in ["res://tocar/tela_de_tocar.tscn", "res://antes_da_musica/preparo_do_som.tscn"]:
+		for caso in [[Motivo.SEM_PERMISSAO, true], [Motivo.SEM_PERMISSAO, false], [Motivo.NAO_ABRIU, true], [Motivo.NAO_ABRIU, false], [Motivo.ESTE_NAO_ABRIU, true]]:
+			var texto := "%s, %s" % [cena.get_file(), caso]
+			var na_medida: bool = "preparo" in cena
+			var m := Microfone.new()
+			var entrada := Falsa.new()
+			entrada.pagina_abre = caso[1]
+			m.entrada = entrada
+			m.opcoes = Opcoes.new("user://teste_aviso_nas_duas.cfg")
+			m.estado = Liga.NEGADO
+			m.causa = Causa.SEM_PERMISSAO if caso[0] == Motivo.SEM_PERMISSAO else Causa.NAO_SEI
+			if caso[0] == Motivo.ESTE_NAO_ABRIU:
+				m.opcoes.guardar_microfone("USB")
+				_falhar_so_este(m)
+			var tela: Control = load(cena).instantiate()
+			tela.microfone = m
+			raiz.add_child(tela)
+			tela.set_process(false)
+			if na_medida:
+				tela._trava.aberta_ha = 1.0
+			else:
+				tela.comecar()
+			var aviso: Node2D = tela._sem_microfone
+			aviso.abre_o_windows = true
+			tela._process(0.016)
+			c.igual([aviso.visible, aviso._motivo], [true, caso[0]], texto + ": o aviso")
+			_esperar(aviso, 0.4)
+			Teclado.tecla(raiz, KEY_ENTER)
+			tela._process(0.016)
+			if caso[0] == Motivo.ESTE_NAO_ABRIU:
+				var lista := tela.get_child(-1) as Lista
+				c.certo(lista != null and not aviso.visible, texto + ": a lista por cima de tudo")
+				if lista:
+					c.igual([lista.microfone == m, lista.na_medida, lista.na_musica], [true, na_medida, not na_medida], texto + ": a lista sabe para onde volta")
+				Teclado.tecla(raiz, KEY_ESCAPE)
+				# Ele tenta abrir de novo, e nao abre.
+				_falhar_so_este(m)
+				tela._process(0.016)
+				c.igual([tela.get_child(-1) is Lista, aviso.visible], [false, true], texto + ": Esc volta ao aviso")
+				c.igual(entrada.paginas, PackedStringArray(), texto + ": nada do Windows")
+			else:
+				var pagina := "ms-settings:privacy-microphone" if caso[0] == Motivo.SEM_PERMISSAO else "ms-settings:sound"
+				c.igual([entrada.paginas, aviso._abrir.visible], [PackedStringArray([pagina]), caso[1]], texto + ": a pagina, e o botao")
+			raiz.remove_child(tela)
+			tela.free()
+			m.free()
+			DirAccess.remove_absolute("user://teste_aviso_nas_duas.cfg")
 
 
 static func _esperar(aviso: Node, segundos: float) -> void:
@@ -264,28 +319,28 @@ func na_arvore_escolher_outro_no_meio(c: Conferidor, raiz: Window) -> void:
 		var placar := tela.placar.guardar()
 		_esperar(aviso, 0.4)
 		Teclado.tecla(raiz, KEY_ENTER)
-		c.certo(tela._lista != null and not aviso.visible, "Enter abre a lista")
-		var dicas := func() -> Array: return tela._lista._texto.get_children().filter(func(q): return q is Aviso.Letra).map(func(q): return q.texto)
+		c.certo(tela._sem_microfone.lista != null and not aviso.visible, "Enter abre a lista")
+		var dicas := func() -> Array: return tela._sem_microfone.lista._texto.get_children().filter(func(q): return q is Aviso.Letra).map(func(q): return q.texto)
 		c.certo("voltar à música" in dicas.call() and not "usar este e tocar" in dicas.call(), "sem usar este: %s" % [dicas.call()])
 		Teclado.tecla(raiz, KEY_ENTER)
-		c.certo(tela._lista != null, "Enter no que nao abre nao faz nada")
+		c.certo(tela._sem_microfone.lista != null, "Enter no que nao abre nao faz nada")
 		for i in 5:
 			tela._process(1.0)
 		c.igual([aviso.visible, tela._relogio.pausado or tela._espera_abrir], [false, true], "a musica segue parada, sem aviso por cima")
 		Teclado.tecla(raiz, KEY_ESCAPE)
-		c.igual([tela._lista, aviso.visible, saiu[0]], [null, true, 0], "Esc volta ao aviso, e nao ao menu")
+		c.igual([tela._sem_microfone.lista, aviso.visible, saiu[0]], [null, true, 0], "Esc volta ao aviso, e nao ao menu")
 		_esperar(aviso, 0.4)
 		Teclado.tecla(raiz, KEY_ENTER)
 		m.estado = Liga.OUVINDO
-		tela._lista._testando = "Webcam"
-		tela._lista._process(0.016)
+		tela._sem_microfone.lista._testando = "Webcam"
+		tela._sem_microfone.lista._process(0.016)
 		c.certo("usar este e tocar" in dicas.call(), "este abriu: %s" % [dicas.call()])
-		c.certo(tela._lista != null and not tela._volta.visible, "abriu, e a tela nao some da mao")
+		c.certo(tela._sem_microfone.lista != null and not tela._volta.visible, "abriu, e a tela nao some da mao")
 		m._em_uso = "Webcam"
 		m._lista = PackedStringArray(["Default", "Webcam"])
 		m.entrada = Falsa.new()
 		Teclado.tecla(raiz, KEY_ENTER)
-		c.igual([tela._lista, aviso.visible, saiu[0], m.escolhido()], [null, false, 0, "Webcam"], "Enter usa e guarda")
+		c.igual([tela._sem_microfone.lista, aviso.visible, saiu[0], m.escolhido()], [null, false, 0, "Webcam"], "Enter usa e guarda")
 		c.igual([tela._volta.visible, tela.placar.guardar()], [not antes_de_tudo, placar], "a contagem, ou a musica do zero")
 		if antes_de_tudo:
 			c.certo(tela._som.playing, "comeca")
