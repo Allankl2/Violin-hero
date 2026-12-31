@@ -95,22 +95,14 @@ const AVISOS_DE_VAZAR := 2
 const INTRODUCAO := 4
 const FOLGA_DA_BATIDA_S := Vector2(0.02, 0.05)
 const ANTES_DA_CONTAGEM_S := 0.1
-## So violino, por este tempo ao todo, para guardar a forca dele.
-const OUVIU_BASTANTE_S := 2.0
-## A forca guardada e o volume que esta parte do som nao passa.
-const FORCA_DO_VIOLINO := 0.8
-## Quem toca umas notas bem fortes e o resto bem fraco guardava so a forca das fortes, e a musica tapava
-## as fracas sem aviso. Esta parte das notas e mais fraca que a nota fraca; a forca guardada passa dela no
-## maximo isto. Uma diferenca comum entre as notas fica abaixo.
-const NOTAS_MAIS_FRACAS := 0.3
-const FORTE_ACIMA_DA_FRACA_DB := 6.0
-## Com menos leituras que isto a nota mal soou, e com menos notas nao da para saber qual e a fraca.
-const LEITURAS_DA_NOTA := 6
-const NOTAS_PARA_COMPARAR := 5
-## Uma nota firme por este tempo, com o aviso na tela, e o violino. Fala muda de nota antes.
-const NOTA_FIRME_S := 1.0
-## O violino soa mais alto que a musica no microfone, contando o quanto ela sobe e desce.
-const ACIMA_DA_MUSICA_DB := 6.0
+const OUVIU_BASTANTE_S := Margens.VIOLINO_OUVIU_BASTANTE_S
+const FORCA_DO_VIOLINO := Margens.VIOLINO_FORCA
+const NOTAS_MAIS_FRACAS := Margens.VIOLINO_NOTAS_MAIS_FRACAS
+const FORTE_ACIMA_DA_FRACA_DB := Margens.VIOLINO_FORTE_ACIMA_DA_FRACA_DB
+const LEITURAS_DA_NOTA := Margens.VIOLINO_LEITURAS_DA_NOTA
+const NOTAS_PARA_COMPARAR := Margens.VIOLINO_NOTAS_PARA_COMPARAR
+const NOTA_FIRME_S := Margens.VIOLINO_NOTA_FIRME_S
+const ACIMA_DA_MUSICA_DB := Margens.VIOLINO_ACIMA_DA_MUSICA_DB
 const BOLINHAS := [[], [[294, 362]], [[294, 362], [314, 362]], [[294, 350], [314, 350], [294, 368]], [[294, 350], [314, 350], [294, 368], [314, 368]]]
 ## A faixa de baixo desce isto em relacao ao quadro antigo do design.
 const FAIXA := Vector2(0, 84)
