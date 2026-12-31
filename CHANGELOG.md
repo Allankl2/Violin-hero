@@ -98,3 +98,4 @@ Versão no formato `MAIOR.MENOR.CORREÇÃO`. A menor sobe a cada etapa do GDD. A
 - Tema do jogo no menu, na escolha da música, na escolha da nota e em Música completa, repetindo sem emenda, baixo como as músicas de tocar. Para em toda tela que ouve o microfone, e o microfone só começa a ouvir quando o resto da música já sumiu da caixa e da sala.
 - Afinador: quando a corda quase solta não sobe, a tela pede para testar a cravelha, afrouxando um tiquinho. Se o número muda, é ela, e a pessoa segue girando. Se não muda, para. Na Sol e na Ré, a pergunta do dedo passa a ser se a corda está bem mais mole.
 - Opções: uma queda no meio da gravação não apaga mais o que já estava escolhido, e um arquivo estragado volta da última cópia boa, com o estragado guardado ao lado.
+- Afinador: no teste da cravelha, a tela já diz o que fazer se o número não cair: parar. E o número precisa cair 60 centésimos de semitom, e não 40, para o teste valer, porque a beliscada varia sozinha.

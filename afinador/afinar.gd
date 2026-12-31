@@ -351,7 +351,7 @@ func _mostrar_a_faixa() -> void:
 		Estado.NAO_SUBIU:
 			_falar("pergunta", "Parou", "Não gire. Confira: é a cravelha acesa?", "Clique aqui ou aperte Enter para testar ela")
 		Estado.TESTE_DA_CRAVELHA:
-			_falar("diminua", "Diminua", "Gire só um tiquinho, rumo ao corpo", "Belisque a %s. O número tem que cair" % nome)
+			_falar("diminua", "Diminua", "Gire só um tiquinho, rumo ao corpo", "Belisque a %s. O número não caiu? Pare" % nome)
 		Estado.CRAVELHA_CERTA:
 			_falar("aumente", "É essa", "Não solte. Agora gire rumo ao caracol", "Devagar, beliscando. O número não subiu? Pare")
 		Estado.PARE_AQUI:

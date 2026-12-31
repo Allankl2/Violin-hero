@@ -35,7 +35,7 @@ enum Estado {
 	PEGUE,  ## poe a mao na cravelha, sem girar
 	SUBA,  ## gira, mesmo sem som
 	NAO_SUBIU,  ## o numero nao subiu: confere a cravelha
-	TESTE_DA_CRAVELHA,  ## afrouxa um tiquinho: o numero tem que cair
+	TESTE_DA_CRAVELHA,  ## afrouxa um tiquinho, para ver se o numero cai
 	CRAVELHA_CERTA,  ## caiu: gira de novo
 	PARE_AQUI,  ## nao caiu, ou nao subiu nem assim
 }

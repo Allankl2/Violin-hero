@@ -864,7 +864,7 @@ static func ate_o_teste(corda: int, nota: float, aceso := true) -> Array:
 	return [a, tocar(a, t, 0.4, 0.0)]
 
 
-## Duas beliscadas seguidas a 40 cents da partida, do mesmo lado, provam a cravelha na hora. So entao a tela
+## Duas beliscadas seguidas a 60 cents da partida, do mesmo lado, provam a cravelha na hora. So entao a tela
 ## manda subir. Sem o numero aceso, a partida e a primeira do teste.
 func teste_a_cravelha_que_anda_e_a_certa(c: Conferidor) -> void:
 	var gasta := Margens.AFINADOR_TESTE_CENTS / 100.0
@@ -934,9 +934,9 @@ func teste_a_certa_que_nao_sobe(c: Conferidor) -> void:
 		var a: Afinador = feito[0]
 		var t: float = feito[1]
 		for vez in 2:
-			t = beliscar(a, t, 57.0)
+			t = beliscar(a, t, 56.8)
 		for vez in 3:
-			t = beliscar(a, t, 57.0 + caso[0] * minf(1.0, (vez + 1) / 2.0))
+			t = beliscar(a, t, 56.8 + caso[0] * minf(1.0, (vez + 1) / 2.0))
 		c.igual(a.estado, Estado.CRAVELHA_CERTA, "subindo %.1f" % caso[0])
 		var ha := 0.0
 		while a.estado == Estado.CRAVELHA_CERTA and ha < 20.0:
@@ -945,13 +945,13 @@ func teste_a_certa_que_nao_sobe(c: Conferidor) -> void:
 		c.igual(a.estado, caso[1], "subiu %.1f" % caso[0])
 		c.certo(ha < Margens.AFINADOR_CERTA_S, "o tempo acaba")
 		if caso[1] == Estado.NAO_SUBIU:
-			t = beliscar(a, t, 57.6)
+			t = beliscar(a, t, 57.4)
 			a.confirmar()
 			t = tocar(a, t, 0.4, 0.0)
 			c.igual(a.estado, Estado.TESTE_DA_CRAVELHA, "testa de novo")
 			a.escolher_corda(1)
 			a.escolher_corda(2)
-			beliscar(a, t, 57.6)
+			beliscar(a, t, 57.4)
 			c.igual(a.estado, Estado.PARE_AQUI, "foi a outra corda no meio do teste")
 
 
@@ -1002,8 +1002,8 @@ func teste_a_tentativa_que_subiu_nao_conta(c: Conferidor) -> void:
 		t = beliscar(a, t, nota)
 		a.confirmar()
 		for vez_2 in 2:
-			t = beliscar(a, t, nota - 0.45)
-		nota -= 0.45
+			t = beliscar(a, t, nota - 0.65)
+		nota -= 0.65
 		c.igual(a.estado, Estado.CRAVELHA_CERTA, "testou e e ela")
 
 
