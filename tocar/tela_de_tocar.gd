@@ -30,6 +30,7 @@ const SemMicrofone := preload("res://pausa/sem_microfone.gd")
 const Volta := preload("res://pausa/volta.gd")
 const AvisoDeSom := preload("res://pausa/aviso_de_som.gd")
 const Vazamento := preload("res://microfone/vazamento.gd")
+const ForcaDoViolino := preload("res://tocar/forca_do_violino.gd")
 const Pausa := preload("res://pausa/pausa.gd")
 const Margens := preload("res://ajustes/margens.gd")
 const Susto := Placar.Susto
@@ -66,14 +67,6 @@ const AVISOS_DE_VAZAR := 2
 const INTRODUCAO := 4
 const FOLGA_DA_BATIDA_S := Vector2(0.02, 0.05)
 const ANTES_DA_CONTAGEM_S := 0.1
-const OUVIU_BASTANTE_S := Margens.VIOLINO_OUVIU_BASTANTE_S
-const FORCA_DO_VIOLINO := Margens.VIOLINO_FORCA
-const NOTAS_MAIS_FRACAS := Margens.VIOLINO_NOTAS_MAIS_FRACAS
-const FORTE_ACIMA_DA_FRACA_DB := Margens.VIOLINO_FORTE_ACIMA_DA_FRACA_DB
-const LEITURAS_DA_NOTA := Margens.VIOLINO_LEITURAS_DA_NOTA
-const NOTAS_PARA_COMPARAR := Margens.VIOLINO_NOTAS_PARA_COMPARAR
-const NOTA_FIRME_S := Margens.VIOLINO_NOTA_FIRME_S
-const ACIMA_DA_MUSICA_DB := Margens.VIOLINO_ACIMA_DA_MUSICA_DB
 ## Do lado de fora do quadro, numa tela mais larga ou mais alta que ele.
 const FORA_DO_QUADRO := Color("0a0a0c")
 const QUADRO := Vector2(1920, 1080)
@@ -140,17 +133,9 @@ var _calado_desde := INF
 ## apagam o erro que perdeu.
 var _derrota_na_pausa := false
 var _acaba_a_volta := 0.0
-## A forca da musica no microfone. O que for mais alto que ela e o violino.
-var _musica_db := Vazamento.CALADO_DB
-var _ouviu_o_violino := false
+var _forca := ForcaDoViolino.new()
 var _nao_ouviu_nada := false
 var _tocando_ha := 0.0
-## De cada nota da musica, os volumes ouvidos enquanto ela soava certa.
-var _volumes_do_violino := {}
-## A musica que a introducao mediu, e a nota que soa com o aviso na tela.
-var _mediu_db := Vazamento.CALADO_DB
-var _nota_firme := -1
-var _volumes_da_firme := PackedFloat32Array()
 ## Como estava tudo antes de cada nota julgada, para desfazer as que a parada estragou.
 var _antes_da_nota := {}
 
@@ -345,17 +330,12 @@ func _introducao() -> Vector2:
 
 ## A musica entra no microfone. Com violino nenhum guardado, nao ha com o que comparar.
 func _mediu_a_musica(musica_db: float, no_maximo_db: float) -> void:
-	_musica_db = no_maximo_db
-	_mediu_db = musica_db
-	# Ate aqui, a propria musica podia passar por violino.
-	_ouviu_o_violino = false
 	var violino_db: float = microfone.opcoes.forca_do_violino(microfone.nome_atual())
+	_forca.mediu_a_musica(musica_db, no_maximo_db, violino_db)
 	if is_nan(violino_db):
 		return
-	_vazamento.limite_db = _limite_de(violino_db)
-	# Sem saber direito, nao avisa, e o violino de sempre continua contando como violino.
-	_musica_db = minf(_musica_db, maxf(musica_db, _vazamento.limite_db))
-	if musica_db <= _vazamento.limite_db:
+	_vazamento.limite_db = _forca.limite_db
+	if not _forca.musica_alta():
 		_avisos_de_vazar = 0
 	elif _avisos_de_vazar < AVISOS_DE_VAZAR:
 		_avisos_de_vazar += 1
@@ -364,37 +344,20 @@ func _mediu_a_musica(musica_db: float, no_maximo_db: float) -> void:
 		_aviso_de_som.mostrar(AvisoDeSom.Qual.BAIXE_A_CAIXA if microfone.opcoes.usa_caixa() else AvisoDeSom.Qual.CADE_O_FONE)
 		var b := musica.batida_s()
 		var batida := Vector2(musica.comeco_s - 2.0 * b - FOLGA_DA_BATIDA_S.x, musica.comeco_s - b - FOLGA_DA_BATIDA_S.y)
-		_nota_firme = -1
+		_forca.esquecer_a_nota_firme()
 		_vazamento.esperar_baixar(_introducao(), batida, _agora())
-
-
-func _limite_de(violino_db: float) -> float:
-	return violino_db + linear_to_db(Margens.MUSICA_NO_MICROFONE_ATE)
 
 
 ## Quem encostou o arco de leve na corda La do preparo ficou com a forca fraca demais guardada, e
 ## o aviso aparece a toa. Tocou mais forte agora, com o jogo calado: vale esta.
 func _ouvir_a_forca(leitura: Dictionary) -> void:
-	if not leitura.tocando:
-		# Notas curtas nao se somam.
-		_nota_firme = -1
-		return
-	if leitura.nota < 0 or not _vazamento.calado(leitura.hora, _atraso()):
-		return
-	if leitura.nota != _nota_firme:
-		_nota_firme = leitura.nota
-		_volumes_da_firme.clear()
-	_volumes_da_firme.append(leitura.volume_db)
-	if _volumes_da_firme.size() * Microfone.ENTRE_LEITURAS_S < NOTA_FIRME_S:
-		return
-	_nota_firme = -1
-	_volumes_da_firme.sort()
-	var agora_db := _volumes_da_firme[_volumes_da_firme.size() / 2]
-	if agora_db <= microfone.opcoes.forca_do_violino(microfone.nome_atual()):
+	var agora_db := _forca.da_nota_firme(leitura, _vazamento.calado(leitura.hora, _atraso()))
+	if is_nan(agora_db) or agora_db <= microfone.opcoes.forca_do_violino(microfone.nome_atual()):
 		return
 	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), agora_db)
-	_vazamento.limite_db = _limite_de(agora_db)
-	if _mediu_db <= _vazamento.limite_db:
+	_forca.mudar_a_forca(agora_db)
+	_vazamento.limite_db = _forca.limite_db
+	if not _forca.musica_alta():
 		_avisos_de_vazar = 0
 		_vazamento.parar()
 		_contar_de_novo()
@@ -403,7 +366,7 @@ func _ouvir_a_forca(leitura: Dictionary) -> void:
 ## Baixou: conta 1, 2, 3, 4 outra vez, sem a introducao.
 func _contar_de_novo() -> void:
 	_aviso_de_som.hide()
-	_musica_db = minf(_musica_db, _vazamento.limite_db)
+	_forca.a_musica_baixou()
 	var de := maxf(0.0, _segundo_da_nota(0) - Contagem.NUMEROS * musica.batida_s() - ANTES_DA_CONTAGEM_S)
 	_som.stream_paused = false
 	_relogio = RelogioDaMusica.new()
@@ -425,38 +388,21 @@ func _parar_sem_ouvir() -> void:
 
 func _seguir_o_aviso(delta: float) -> void:
 	if _aviso_de_som.qual != AvisoDeSom.Qual.NAO_OUVI:
-		_vazamento.esperar(delta, _agora(), _atraso(), _volumes_da_firme.size() * Microfone.ENTRE_LEITURAS_S if _nota_firme >= 0 else -1.0)
+		_vazamento.esperar(delta, _agora(), _atraso(), _forca.nota_firme_ha_s())
 		return
 	_aviso_de_som.ouvindo(microfone.nivel(), delta)
 	var tocou: bool = microfone.estado == Microfone.Estado.OUVINDO and microfone.leitura.nota >= 0 and microfone.leitura.tocando
 	_tocando_ha = _tocando_ha + delta if tocou else 0.0
 	if _tocando_ha >= TOCOU_S:
-		_ouviu_o_violino = true
+		_forca.ouviu_o_violino = true
 		_aviso_de_som.hide()
 		_voltar(Volta.Diz.VOLTEI_A_OUVIR)
 
 
 func _guardar_a_forca_do_violino() -> void:
-	var todos := PackedFloat32Array()
-	var das_notas := PackedFloat32Array()
-	for volumes: PackedFloat32Array in _volumes_do_violino.values():
-		todos.append_array(volumes)
-		if volumes.size() >= LEITURAS_DA_NOTA:
-			das_notas.append(_ate_esta_parte(volumes, FORCA_DO_VIOLINO))
-	if todos.size() * Microfone.ENTRE_LEITURAS_S < OUVIU_BASTANTE_S:
-		return
-	# Com arcadas curtas, a maior parte e a corda ressoando, mais fraca que o arco: vale quase o topo.
-	var forca := _ate_esta_parte(todos, FORCA_DO_VIOLINO)
-	if das_notas.size() >= NOTAS_PARA_COMPARAR:
-		forca = minf(forca, _ate_esta_parte(das_notas, NOTAS_MAIS_FRACAS) + FORTE_ACIMA_DA_FRACA_DB)
-	microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), forca)
-
-
-## O volume que esta parte deles nao passa.
-static func _ate_esta_parte(volumes: PackedFloat32Array, parte: float) -> float:
-	var em_ordem := volumes.duplicate()
-	em_ordem.sort()
-	return em_ordem[int(em_ordem.size() * parte)]
+	var forca := _forca.da_musica()
+	if not is_nan(forca):
+		microfone.opcoes.guardar_forca_do_violino(microfone.nome_atual(), forca)
 
 
 ## A musica para na hora. O aviso espera o motivo.
@@ -661,10 +607,7 @@ func _leu(leitura: Dictionary) -> void:
 	var hora: float = leitura.hora - _atraso()
 	if _relogio.vale(hora):
 		juiz.ler(_relogio.segundo(hora), leitura.hz, leitura.volume_db, leitura.tocando)
-		if leitura.tocando and leitura.nota >= 0 and leitura.volume_db > _musica_db + ACIMA_DA_MUSICA_DB:
-			_ouviu_o_violino = true
-			if not juiz.acabou() and juiz.estados[juiz.atual] == Estado.TOCANDO:
-				_volumes_do_violino.get_or_add(juiz.atual, PackedFloat32Array()).append(leitura.volume_db)
+		_forca.ouvir(leitura, juiz.atual if not juiz.acabou() and juiz.estados[juiz.atual] == Estado.TOCANDO else -1)
 
 
 ## O som parou de chegar agora ha pouco. O microfone pode ter caido, e o jogo ja vai saber.
@@ -702,7 +645,7 @@ func _julgou(qual: int, estado: Estado) -> void:
 	# Com o jogo parado, a derrota espera a volta. O que chega depois do ultimo erro nao salva.
 	if placar.perdeu():
 		return
-	if qual == NOTAS_SEM_OUVIR - 1 and estado == Estado.ERROU and not _ouviu_o_violino and not _relogio.pausado and not _surdo():
+	if qual == NOTAS_SEM_OUVIR - 1 and estado == Estado.ERROU and not _forca.ouviu_o_violino and not _relogio.pausado and not _surdo():
 		_nao_ouviu_nada = true
 		return
 	if qual < musica.aquece:

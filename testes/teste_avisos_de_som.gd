@@ -192,7 +192,7 @@ func na_arvore_o_aquecimento_nao_conta(c: Conferidor, raiz: Window) -> void:
 		tela.mostrar(tela.musica.comeco_s + caso[0] * tela.musica.batida_s())
 		c.igual([tela._contagem._numero.texto if tela._contagem.visible else "", tela._painel.aquecendo], [caso[1], caso[2]], "tempo %.1f" % caso[0])
 	var antes := tela.placar.guardar()
-	tela._ouviu_o_violino = true
+	tela._forca.ouviu_o_violino = true
 	for i in 4:
 		tela._julgou(i, [Estado.ACERTOU, Estado.ERROU, Estado.AGUDO, Estado.ERROU][i])
 	c.igual([tela.placar.guardar(), tela._erros_seguidos, tela._cara], [antes, 0, ""], "nada mudou")
@@ -214,7 +214,7 @@ func na_arvore_so_depois_do_preparo(c: Conferidor, raiz: Window) -> void:
 		c.igual(jogo._tela.musica.aquece, 4, "vindo do preparo")
 		jogo._tela.de_novo.emit()
 		c.igual(jogo._tela.musica.aquece, 4, "comecou de novo sem aquecer: ainda falta")
-		jogo._tela._ouviu_o_violino = true
+		jogo._tela._forca.ouviu_o_violino = true
 		for i in 4:
 			c.certo(jogo._opcoes.falta_aquecer(), "ainda na nota %d" % i)
 			jogo._tela._julgou(i, Estado.ACERTOU)
@@ -442,7 +442,7 @@ func na_arvore_quem_tocou_errado_foi_ouvido(c: Conferidor, raiz: Window) -> void
 		var tela := _abrir(raiz)
 		tela.comecar()
 		# A introducao entrou no microfone e pareceu uma nota.
-		tela._ouviu_o_violino = true
+		tela._forca.ouviu_o_violino = true
 		tela._mediu_a_musica(caso[1], caso[1])
 		_por_no_tempo(tela, 0.2)
 		_soa(tela, 62, caso[2])
@@ -486,7 +486,7 @@ func na_arvore_guarda_a_forca_ao_acabar(c: Conferidor, raiz: Window) -> void:
 	for quanto in [100, 200]:
 		var tela := _abrir(raiz)
 		for i in quanto:
-			tela._volumes_do_violino.get_or_add(i / 20, PackedFloat32Array()).append(-30.0 + i % 11)
+			tela._forca._volumes.get_or_add(i / 20, PackedFloat32Array()).append(-30.0 + i % 11)
 		tela._guardar_a_forca_do_violino()
 		var forca: float = tela.microfone.opcoes.forca_do_violino(tela.microfone.nome_atual())
 		if quanto == 100:
