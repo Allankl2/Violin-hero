@@ -4,6 +4,8 @@ extends RefCounted
 const Conferidor := preload("res://testes/conferidor.gd")
 const Teclado := preload("res://testes/teclado_e_mouse.gd")
 const Tela := preload("res://tocar/tela_de_tocar.gd")
+const Preparo := preload("res://antes_da_musica/preparo_do_som.gd")
+const Lista := preload("res://opcoes/tela_do_microfone.gd")
 const Placar := preload("res://tocar/placar.gd")
 const Juiz := preload("res://tocar/juiz.gd")
 const Musica := preload("res://tocar/musica.gd")
@@ -155,6 +157,59 @@ func na_arvore_botao_do_cartao(c: Conferidor, raiz: Window) -> void:
 			Teclado.tecla(raiz, KEY_ESCAPE)
 			c.igual(saiu[0], 2, "Menu e Esc")
 			_fechar(tela)
+
+
+## Na musica e no preparo do som, o botao do aviso faz o mesmo: abre a pagina certa do Windows, e so sai se
+## ela nao abriu. Ou abre a lista por cima de tudo, que volta para a tela certa.
+func na_arvore_o_aviso_resolve_igual_nas_duas_telas(c: Conferidor, raiz: Window) -> void:
+	for cena in ["res://tocar/tela_de_tocar.tscn", "res://antes_da_musica/preparo_do_som.tscn"]:
+		for caso in [[Motivo.SEM_PERMISSAO, true], [Motivo.SEM_PERMISSAO, false], [Motivo.NAO_ABRIU, true], [Motivo.NAO_ABRIU, false], [Motivo.ESTE_NAO_ABRIU, true]]:
+			var texto := "%s, %s" % [cena.get_file(), caso]
+			var na_medida: bool = "preparo" in cena
+			var m := Microfone.new()
+			var entrada := Falsa.new()
+			entrada.pagina_abre = caso[1]
+			m.entrada = entrada
+			m.opcoes = Opcoes.new("user://teste_aviso_nas_duas.cfg")
+			m.estado = Liga.NEGADO
+			m.causa = Causa.SEM_PERMISSAO if caso[0] == Motivo.SEM_PERMISSAO else Causa.NAO_SEI
+			if caso[0] == Motivo.ESTE_NAO_ABRIU:
+				m.opcoes.guardar_microfone("USB")
+				_falhar_so_este(m)
+			var tela: Control = load(cena).instantiate()
+			tela.microfone = m
+			raiz.add_child(tela)
+			tela.set_process(false)
+			if na_medida:
+				tela._trava.aberta_ha = 1.0
+			else:
+				tela.comecar()
+			var aviso: Node2D = tela._sem_microfone
+			aviso.abre_o_windows = true
+			tela._process(0.016)
+			c.igual([aviso.visible, aviso._motivo], [true, caso[0]], texto + ": o aviso")
+			_esperar(aviso, 0.4)
+			Teclado.tecla(raiz, KEY_ENTER)
+			tela._process(0.016)
+			if caso[0] == Motivo.ESTE_NAO_ABRIU:
+				var lista := tela.get_child(-1) as Lista
+				c.certo(lista != null and not aviso.visible, texto + ": a lista por cima de tudo")
+				if lista:
+					c.igual([lista.microfone == m, lista.na_medida, lista.na_musica], [true, na_medida, not na_medida], texto + ": a lista sabe para onde volta")
+				Teclado.tecla(raiz, KEY_ESCAPE)
+				# Ele tenta abrir de novo, e nao abre.
+				_falhar_so_este(m)
+				m.estado = Liga.NEGADO
+				tela._process(0.016)
+				c.igual([tela.get_child(-1) is Lista, aviso.visible], [false, true], texto + ": Esc volta ao aviso")
+				c.igual(entrada.paginas, PackedStringArray(), texto + ": nada do Windows")
+			else:
+				var pagina := "ms-settings:privacy-microphone" if caso[0] == Motivo.SEM_PERMISSAO else "ms-settings:sound"
+				c.igual([entrada.paginas, aviso._abrir.visible], [PackedStringArray([pagina]), caso[1]], texto + ": a pagina, e o botao")
+			raiz.remove_child(tela)
+			tela.free()
+			m.free()
+			DirAccess.remove_absolute("user://teste_aviso_nas_duas.cfg")
 
 
 static func _esperar(aviso: Node, segundos: float) -> void:
