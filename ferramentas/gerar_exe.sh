@@ -8,6 +8,8 @@
 #   ter teste_do_microfone/ inteira, gancho.diff e "Testar microfone.bat". O verificador vai dentro do exe, e o
 #   .bat ao lado. Sem ela, o zip sai sem os dois.
 #
+# No passo 6, uma janela mostra as musicas passando depressa, sem som. Num Linux sem tela, precisa do xvfb-run.
+#
 # Precisa do Godot 4.7.2 e dos modelos de exportacao da mesma versao. Sem pasta, sai em builds/, que
 # nao vai para o GitHub: o exe nao entra no repositorio.
 set -euo pipefail
@@ -47,6 +49,11 @@ limpar() {
 }
 trap limpar EXIT
 
+TELA=()
+if [[ "$(uname -s)" == Linux && -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+	command -v xvfb-run > /dev/null || parar "falta uma tela para abrir as musicas. Instale o xvfb"
+	TELA=(xvfb-run -a -s "-screen 0 1280x720x24")
+fi
 command -v zip > /dev/null || command -v powershell > /dev/null || parar "falta o programa zip"
 QUAL="$("$GODOT" --version 2> /dev/null | tail -n 1)" || parar "nao achei o Godot. Diga onde: GODOT=/caminho ferramentas/gerar_exe.sh"
 [[ "$QUAL" == "$VERSAO_DO_GODOT"* ]] || parar "o Godot e $QUAL, e o jogo usa $VERSAO_DO_GODOT"
@@ -110,7 +117,8 @@ echo "5. Abrindo os dados do exe, para ver se o jogo entra"
 ABRIU="$(cd "$SAIDA/$NOME" && "$GODOT" --headless --main-pack ViolinHero.exe --quit-after 30 2>&1)" || { tail -n 20 <<< "$ABRIU"; parar "o jogo de dentro do exe nao abriu"; }
 # O tema do menu ainda toca quando o jogo fecha, e o Godot avisa que os 2 recursos dele ficaram na memoria.
 # So essa linha, inteira, passa: com outro numero, algo mais vazou.
-ABRIU="$(sed '/^ERROR: 2 resources still in use at exit (run with --verbose for details)\.$/d' <<< "$ABRIU")"
+SO_O_TEMA='/^ERROR: 2 resources still in use at exit (run with --verbose for details)\.$/d'
+ABRIU="$(sed "$SO_O_TEMA" <<< "$ABRIU")"
 if grep -q "ERROR" <<< "$ABRIU"; then grep -A 2 "ERROR" <<< "$ABRIU" | head -n 20; parar "o jogo de dentro do exe abriu com erro"; fi
 if [[ -n "$VERIFICADOR" ]]; then
 	for roteiro in teste_do_microfone medidor; do
@@ -118,6 +126,15 @@ if [[ -n "$VERIFICADOR" ]]; then
 				|| { tail -n 20 <<< "$ABRIU"; parar "o verificador de dentro do exe nao abriu"; }
 	done
 fi
+
+echo "6. Abrindo as musicas do exe numa janela, para ver se o desenho da erro"
+# Os testes e o passo 5 nao desenham, e no exe um erro no desenho fecha o jogo.
+ABRIU="$(cd "$SAIDA/$NOME" && ${LIMITE[@]+"${LIMITE[@]}"} ${TELA[@]+"${TELA[@]}"} "$GODOT" --main-pack ViolinHero.exe --audio-driver Dummy --script "$RAIZ/ferramentas/abrir_as_musicas.gd" 2>&1)" \
+		|| { tail -n 20 <<< "$ABRIU"; parar "as musicas de dentro do exe nao abriram"; }
+ABRIU="$(sed "$SO_O_TEMA" <<< "$ABRIU")"
+if grep -q "ERROR" <<< "$ABRIU"; then grep -A 5 "ERROR" <<< "$ABRIU" | head -n 20; parar "uma musica de dentro do exe deu erro"; fi
+grep -q "^todas abriram" <<< "$ABRIU" || { tail -n 20 <<< "$ABRIU"; parar "as musicas de dentro do exe nao chegaram ao fim"; }
+grep " quadros" <<< "$ABRIU"
 
 cd "$SAIDA"
 if command -v zip > /dev/null; then
