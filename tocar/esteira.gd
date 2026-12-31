@@ -33,6 +33,8 @@ const TRACO_SURGE := 0.54
 const PASSA_A_VEZ := 0.8
 const RASTRO := 30.0
 const RASTRO_FORA := 37.0
+## Em batidas. Na linha, da menos de um decimo de ponto de altura.
+const FINO_DEMAIS := 0.0001
 const FOGO_S := 0.34
 ## O fogo dos dois lados do alvo: onde, tamanho e o quanto um anda adiantado do outro.
 const FOGOS := [[Vector2(-106.4, -8), 0.6, 0.0], [Vector2(110.2, -8), 0.56, 0.15]]
@@ -320,19 +322,29 @@ func _rastro(i: int) -> void:
 ## O rastro deitado na pista. Os lados sao retos: tudo encolhe para o mesmo ponto.
 func _tira(corda: int, de: float, ate: float, cor: Color, borda: Color, opaco: float, ponta: String) -> void:
 	var acaba := minf(ate, A_VISTA)
-	if acaba <= de or opaco <= 0.0:
+	if cantos(corda, de, acaba, RASTRO).is_empty() or opaco <= 0.0:
 		return
-	var a := lugar(corda, de)
-	var b := lugar(corda, acaba)
 	for faixa in [[RASTRO_FORA, PRETO], [RASTRO, cor]]:
-		var largo_a := Vector2(faixa[0] * tamanho(de), 0)
-		var largo_b := Vector2(faixa[0] * tamanho(acaba), 0)
-		draw_colored_polygon(PackedVector2Array([a - largo_a, b - largo_b, b + largo_b, a + largo_a]), Color(faixa[1], opaco))
+		var quatro := cantos(corda, de, acaba, faixa[0])
+		draw_colored_polygon(quatro, Color(faixa[1], opaco))
 		if faixa[0] == RASTRO:
-			draw_polyline(PackedVector2Array([a - largo_a, b - largo_b, b + largo_b, a + largo_a, a - largo_a]), Color(borda, opaco), 3.0, true)
+			quatro.append(quatro[0])
+			draw_polyline(quatro, Color(borda, opaco), 3.0, true)
 	if ate < A_VISTA:
 		var c := tamanho(ate)
-		_carimbos.por(self, ponta, b, Vector2(c, maxf(c * c, 0.12)), Color(1, 1, 1, opaco))
+		_carimbos.por(self, ponta, lugar(corda, acaba), Vector2(c, maxf(c * c, 0.12)), Color(1, 1, 1, opaco))
+
+
+## Os cantos do pedaco da pista entre duas distancias, com esta meia largura na linha. Vazio quando ele
+## e tao fino que nem se ve: o Godot nao desenha um assim, e reclama no registro.
+static func cantos(corda: int, de: float, ate: float, meia: float) -> PackedVector2Array:
+	if ate - de < FINO_DEMAIS:
+		return []
+	var a := lugar(corda, de)
+	var b := lugar(corda, ate)
+	var largo_a := Vector2(meia * tamanho(de), 0)
+	var largo_b := Vector2(meia * tamanho(ate), 0)
+	return [a - largo_a, b - largo_b, b + largo_b, a + largo_a]
 
 
 ## O quanto a luz atras do alvo aparece, de 0 a 1.

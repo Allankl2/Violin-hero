@@ -64,7 +64,7 @@ O jogo é escrito em GDScript. O motivo está em [docs/decisoes_tecnicas.md](doc
 
 ## Como gerar o exe
 
-Um comando roda os testes, gera o `ViolinHero.exe` e põe os créditos e as licenças ao lado, num zip:
+Um comando roda os testes, gera o `ViolinHero.exe`, abre as músicas dele numa janela para ver se alguma dá erro, e põe os créditos e as licenças ao lado, num zip:
 
 ```
 GODOT=/caminho/do/godot ferramentas/gerar_exe.sh ../pasta-de-saida
@@ -72,7 +72,7 @@ GODOT=/caminho/do/godot ferramentas/gerar_exe.sh ../pasta-de-saida
 
 Para o zip de quem vai testar, há mais dois caminhos: `--leia-me arquivo` põe o LEIA-ME daquela versão, e `--verificador pasta` põe o `Testar microfone.bat` e o verificador que ele abre. A fonte do verificador não fica neste repositório. Sem um deles, o zip sai sem ele, e o programa avisa no fim.
 
-Precisa do Godot 4.7.2 e dos modelos de exportação da mesma versão, que se baixam no menu **Editor** do Godot. No Windows, rode pelo Git Bash, com o programa que termina em `_console.exe`. O exe não vai para o GitHub.
+Precisa do Godot 4.7.2 e dos modelos de exportação da mesma versão, que se baixam no menu **Editor** do Godot. No Windows, rode pelo Git Bash, com o programa que termina em `_console.exe`. Num Linux sem tela, precisa também do `xvfb-run`. O exe não vai para o GitHub.
 
 ## Licença
 
