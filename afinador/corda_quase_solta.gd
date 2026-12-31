@@ -24,36 +24,25 @@ enum Passo {
 	PARE_AQUI,  ## 7: nao andou, ou nao subiu nem assim
 }
 
-const FAIXA_DE := -1300.0
-const FAIXA_ATE := -900.0
-## Tantas em MUITO_GRAVE levam ao passo 1.
-const BELISCADAS := 3
+const FAIXA_DE := Margens.AFINADOR_SOLTA_FAIXA_DE
+const FAIXA_ATE := Margens.AFINADOR_SOLTA_FAIXA_ATE
+const BELISCADAS := Margens.AFINADOR_SOLTA_BELISCADAS
 const SUBA_S := Margens.AFINADOR_SUBA_S
 ## Destes, nem outra corda nem outro som tiram: senao, ir e voltar daria tempo de subir outra vez.
 const FICAM := [Passo.NAO_SUBIU, Passo.PARE_AQUI]
-## Subir isto recomeca o tempo do SUBA e do CERTA.
-const AVANCO_CENTS := 10.0
-## O numero subiu isto: a pessoa pode testar de novo. Em PARE_AQUI, traz o convite de volta.
-const SUBIU_CENTS := 40.0
-## No teste a corda desce: vale o som desta faixa, a ate PULO_CENTS da beliscada anterior. O resto e outra
-## corda, e nao conta. Um som comprido so conta outra vez depois de TESTE_DE_NOVO_S.
-const TESTE_DE := -1500.0
-const TESTE_ATE := -850.0
-const PULO_CENTS := 150.0
-const TESTE_DE_NOVO_S := 3.0
-## De uma leitura para a outra, mais que isto e outro som, mesmo sem silencio no meio.
-const SALTO_CENTS := 50.0
-## A cravelha escorregou: em PARE_AQUI, a subida passa a contar dali.
-const DESCEU_CENTS := 50.0
-## Uma beliscada mal lida nao prova que o numero andou: vale o meio das ultimas OUVE. Um som comprido
-## conta outra vez a cada DE_NOVO_S. Se so uma subiu, o SUBA espera a seguinte por mais ESPERA_S.
-const OUVE := 3
-const DE_NOVO_S := 1.0
-const ESPERA_S := 3.0
-## A beliscada comeca mais aguda. O som dela so vale depois disto.
-const COMECO_S := 0.1
-## E o valor dela, depois de soar isto.
-const VALOR_S := 0.3
+const AVANCO_CENTS := Margens.AFINADOR_SOLTA_AVANCO_CENTS
+const SUBIU_CENTS := Margens.AFINADOR_SOLTA_SUBIU_CENTS
+const TESTE_DE := Margens.AFINADOR_SOLTA_TESTE_DE
+const TESTE_ATE := Margens.AFINADOR_SOLTA_TESTE_ATE
+const PULO_CENTS := Margens.AFINADOR_SOLTA_PULO_CENTS
+const TESTE_DE_NOVO_S := Margens.AFINADOR_SOLTA_TESTE_DE_NOVO_S
+const SALTO_CENTS := Margens.AFINADOR_SOLTA_SALTO_CENTS
+const DESCEU_CENTS := Margens.AFINADOR_SOLTA_DESCEU_CENTS
+const OUVE := Margens.AFINADOR_SOLTA_OUVE
+const DE_NOVO_S := Margens.AFINADOR_SOLTA_DE_NOVO_S
+const ESPERA_S := Margens.AFINADOR_SOLTA_ESPERA_S
+const COMECO_S := Margens.AFINADOR_SOLTA_COMECO_S
+const VALOR_S := Margens.AFINADOR_SOLTA_VALOR_S
 
 var passo := Passo.FORA
 
