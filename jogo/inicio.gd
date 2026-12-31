@@ -11,6 +11,7 @@ const EscolhaDaNota := preload("res://antes_da_musica/escolha_da_nota.tscn")
 const PreparoDoSom := preload("res://antes_da_musica/preparo_do_som.tscn")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const TelaDeTocar := preload("res://tocar/tela_de_tocar.tscn")
+const Tocar := preload("res://tocar/tela_de_tocar.gd")
 const MusicaCompleta := preload("res://musica_completa/musica_completa.tscn")
 const TelaDeOpcoes := preload("res://opcoes/tela_de_opcoes.tscn")
 const TelaDoMicrofone := preload("res://opcoes/tela_do_microfone.tscn")
@@ -176,11 +177,22 @@ func _centralizar() -> void:
 	_lados.queue_redraw()
 
 
+## De que x a que x vai o cenario da tela aberta. O da tela de tocar acaba no quadro, e e ela que
+## cobre os proprios lados.
+func _cenario() -> Vector2:
+	if _tela is Tocar:
+		return Vector2(0, QUADRO.x)
+	var fundo: Sprite2D = _tela.get_node("fundo").get_child(0)
+	return Vector2(fundo.position.x, fundo.position.x + fundo.texture.get_width())
+
+
 ## Cobre o que passa do quadro: nada na beirada dele, tudo onde o cenario acaba.
 func _escurecer_os_lados() -> void:
-	var fundo: Sprite2D = _tela.get_node("fundo").get_child(0)
+	var cenario := _cenario()
+	if cenario == Vector2(0, QUADRO.x):
+		return
 	var cor: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
-	for lado in [[0.0, fundo.position.x], [QUADRO.x, fundo.position.x + fundo.texture.get_width()]]:
+	for lado in [[0.0, cenario.x], [QUADRO.x, cenario.y]]:
 		var beira: float = lado[0]
 		var fim: float = lado[1]
 		var cores := PackedColorArray([Color(cor, 0.0), cor, cor, Color(cor, 0.0)])
