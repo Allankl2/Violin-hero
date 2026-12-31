@@ -751,9 +751,9 @@ func _julgou(qual: int, estado: Estado) -> void:
 		_perder()
 
 
-## O palco e a plateia so tem desenho dentro do quadro.
+## O palco e a plateia so tem desenho dentro do quadro, e a luz vermelha passa dele.
 func _por_beiras() -> void:
-	for onde in [Rect2(-QUADRO.x, -QUADRO.y, QUADRO.x, QUADRO.y * 3.0), Rect2(QUADRO.x, -QUADRO.y, QUADRO.x, QUADRO.y * 3.0)]:
+	for onde in [Rect2(-QUADRO.x, -QUADRO.y, QUADRO.x, QUADRO.y * 3.0), Rect2(QUADRO.x, -QUADRO.y, QUADRO.x, QUADRO.y * 3.0), Rect2(0, -QUADRO.y, QUADRO.x, QUADRO.y), Rect2(0, QUADRO.y, QUADRO.x, QUADRO.y)]:
 		add_child(Bote.tampa(onde, FORA_DO_QUADRO))
 
 
