@@ -1,14 +1,15 @@
 extends "res://pausa/aviso.gd"
-## A musica parou porque o jogo nao tem microfone. Volta sozinha quando ele voltar.
+## A musica, ou a medida do atraso, parou porque o jogo nao tem microfone. Volta sozinha quando ele voltar.
+## O botao resolve daqui mesmo: abre a pagina do Windows, ou a lista de microfones por cima da tela que
+## tem este aviso. Quando a musica ou a medida segue, quem sabe e a tela.
 
 signal saiu
-## A pessoa quer abrir a pagina do Windows que resolve.
-signal pediu_o_windows(motivo: Motivo)
-## Quer escolher outro microfone na lista do jogo.
-signal pediu_a_lista
+## A lista saiu. O aviso segue escondido, ate a tela dizer.
+signal fechou_a_lista
 
 const Escolhas := preload("res://desenho/escolhas.gd")
 const Microfone := preload("res://microfone/microfone.gd")
+const Lista := preload("res://opcoes/tela_do_microfone.tscn")
 const Motivo := Microfone.Motivo
 const TEXTO_X := 586.9
 ## Titulo, o que fazer e o botao que resolve, com a peca dele.
@@ -43,6 +44,11 @@ const DESCOBRE_S := 1.5
 ## Abrir o microfone pode congelar a tela. Um quadro comprido nao gasta a trava.
 const QUADRO_NO_MAXIMO_S := 0.05
 
+var microfone: Microfone
+## O aviso e o da tela que mede o atraso: a lista volta para la, e nao para a musica.
+var na_medida := false
+## "Qual microfone?", aberta por cima da tela.
+var lista: Control
 ## Se da para abrir as paginas do Windows daqui. Se uma nao abre, o botao sai.
 var abre_o_windows := Microfone.tem_paginas_do_sistema()
 ## O jogo estava medindo o atraso.
@@ -82,7 +88,7 @@ func _process(delta: float) -> void:
 
 ## sem_ouvir_ha: ha quanto tempo o microfone falhou. O motivo pode mudar no meio da espera. Abrindo de
 ## novo, ainda vale o de antes.
-func dizer(microfone: Microfone, sem_ouvir_ha: float, antes := false) -> void:
+func dizer(sem_ouvir_ha: float, antes := false) -> void:
 	if visible and microfone.estado == Microfone.Estado.LIGANDO:
 		return
 	var motivo := microfone.motivo()
@@ -147,9 +153,34 @@ func _resolver() -> void:
 	if _botao_ha < TRAVA_S:
 		return
 	if _motivo == Motivo.ESTE_NAO_ABRIU:
-		pediu_a_lista.emit()
+		_abrir_a_lista()
 	else:
-		pediu_o_windows.emit(_motivo)
+		_abrir_o_windows()
+
+
+func _abrir_o_windows() -> void:
+	var abriu := microfone.abrir_permissoes_do_sistema() if _motivo == Motivo.SEM_PERMISSAO else microfone.abrir_som_do_sistema()
+	if abriu != OK:
+		abre_o_windows = false
+
+
+func _abrir_a_lista() -> void:
+	hide()
+	lista = Lista.instantiate()
+	lista.microfone = microfone
+	lista.na_medida = na_medida
+	lista.na_musica = not na_medida
+	lista.saiu.connect(_fechar_a_lista)
+	get_parent().add_child(lista)
+
+
+func _fechar_a_lista() -> void:
+	# O Esc ou o Enter que fechou a lista nao vale tambem na tela.
+	get_viewport().set_input_as_handled()
+	lista.get_parent().remove_child(lista)
+	lista.queue_free()
+	lista = null
+	fechou_a_lista.emit()
 
 
 func _unhandled_input(evento: InputEvent) -> void:

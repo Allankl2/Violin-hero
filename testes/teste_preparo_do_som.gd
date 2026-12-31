@@ -446,15 +446,15 @@ func na_arvore_outro_da_lista_nos_bipes(c: Conferidor, raiz: Window) -> void:
 		m.estado = Microfone.Estado.DESCONECTADO
 		_passar(tela, 0.2)
 		c.certo(tela._sem_microfone.visible, "o cartao")
-		tela._abrir_a_lista()
-		c.certo("Voltar" in _textos(tela._lista), "a lista volta para a medida")
+		tela._sem_microfone._abrir_a_lista()
+		c.certo("Voltar" in _textos(tela._sem_microfone.lista), "a lista volta para a medida")
 		if troca:
 			m._em_uso = "Webcam"
 			m.opcoes.guardar_microfone("Webcam")
 			_abriu(tela)
-			tela._lista._mostrar_as_teclas()
-			c.certo("usar este e medir" in _textos(tela._lista), "o que o Enter faz")
-		tela._fechar_a_lista()
+			tela._sem_microfone.lista._mostrar_as_teclas()
+			c.certo("usar este e medir" in _textos(tela._sem_microfone.lista), "o que o Enter faz")
+		tela._sem_microfone._fechar_a_lista()
 		_passar(tela, 0.2)
 		c.igual([tela.passo, tela._sem_microfone.visible], [Passo.CAIXA, false] if troca else [Passo.MEDINDO, true], "trocou: %s" % troca)
 		_fechar(tela)
@@ -600,10 +600,10 @@ func na_arvore_escolheu_outro_no_aviso(c: Conferidor, raiz: Window) -> void:
 	tela.microfone.estado = Microfone.Estado.DESCONECTADO
 	_passar(tela, 1.6)
 	c.certo(tela._sem_microfone.visible, "o aviso")
-	tela._abrir_a_lista()
+	tela._sem_microfone._abrir_a_lista()
 	tela.microfone._em_uso = "Webcam"
 	tela.microfone.estado = Microfone.Estado.LIGANDO
-	tela._fechar_a_lista()
+	tela._sem_microfone._fechar_a_lista()
 	_passar(tela, 0.5)
 	c.certo(not tela._sem_microfone.visible, "abrindo o novo")
 	_fechar(tela)
@@ -629,15 +629,14 @@ func na_arvore_sem_permissao(c: Conferidor, raiz: Window) -> void:
 		tela._process(0.016)
 		c.igual([tela._sem_microfone.visible, tela._sem_microfone._motivo], [true, Microfone.Motivo.SEM_PERMISSAO], "diz que falta a permissao")
 		c.igual([tela._sessao.medindo, tela.passo], [false, Passo.MEDINDO if medindo else Passo.FONE], "nao mede")
-		var pediu := []
+		var entrada: Falsa = tela.microfone.entrada
+		entrada.pagina_abre = true
 		tela._sem_microfone.abre_o_windows = true
-		tela._sem_microfone.pediu_o_windows.connect(func(m): pediu.append(m))
-		tela._sem_microfone.pediu_o_windows.disconnect(tela._abrir_o_windows)
 		tela._process(0.016)
 		tela._sem_microfone._botao_ha = 1.0
 		_soltar(tela)
 		Teclado.tecla(raiz, KEY_ENTER)
-		c.igual([pediu, tela.passo], [[Microfone.Motivo.SEM_PERMISSAO], Passo.MEDINDO if medindo else Passo.FONE], "Enter abre a permissao, e nao mede")
+		c.igual([entrada.paginas, tela.passo], [PackedStringArray(["ms-settings:privacy-microphone"]), Passo.MEDINDO if medindo else Passo.FONE], "Enter abre a permissao, e nao mede")
 		tela.microfone.estado = Microfone.Estado.LIGANDO
 		tela._process(0.016)
 		c.certo(tela._sem_microfone.visible, "abrindo de novo, o aviso fica")
@@ -691,16 +690,16 @@ func na_arvore_tab_nao_passa_do_aviso(c: Conferidor, raiz: Window) -> void:
 			tela.microfone.estado = Microfone.Estado.DESCONECTADO
 			tela._process(0.016)
 			if com_a_lista:
-				tela._abrir_a_lista()
+				tela._sem_microfone._abrir_a_lista()
 			for vez in 3:
 				Teclado.tecla(raiz, KEY_TAB)
 				c.igual(raiz.gui_get_focus_owner(), null, texto + ": o Tab nao acha nada atras")
 				tela._process(0.016)
 			if com_a_lista:
-				var testando: String = tela._lista._testando
+				var testando: String = tela._sem_microfone.lista._testando
 				Teclado.tecla(raiz, KEY_UP)
-				c.certo(tela._lista._testando != testando, texto + ": as setas andam pela lista")
-				tela._fechar_a_lista()
+				c.certo(tela._sem_microfone.lista._testando != testando, texto + ": as setas andam pela lista")
+				tela._sem_microfone._fechar_a_lista()
 				tela.microfone.voltar_ao_guardado()
 				tela.microfone.estado = Microfone.Estado.DESCONECTADO
 				tela._process(0.016)

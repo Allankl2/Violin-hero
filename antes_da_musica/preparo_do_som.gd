@@ -19,7 +19,6 @@ const SemMicrofone := preload("res://pausa/sem_microfone.gd")
 const OutroSom := preload("res://antes_da_musica/outro_som.gd")
 const TelaDoAfinador := preload("res://afinador/tela_do_afinador.tscn")
 const PASTA_DO_AFINADOR := "res://afinador/desenho"
-const Lista := preload("res://opcoes/tela_do_microfone.tscn")
 const PASTA := "res://antes_da_musica/som"
 const PASTA_DO_FUNDO := "res://opcoes/desenho"
 ## O fundo de Opcoes, mais escuro: somam os 62% do design.
@@ -125,7 +124,6 @@ var _letra_do_um: Letra
 var _barra := BarraDeSom.criar(7, 1123.8, 52.32, 38.7, 832.6, Vector2(31.8, 91.0))
 var _sem_microfone := SemMicrofone.new()
 var _tinha_o_foco: Control
-var _lista: Control
 var _afinador: Control
 var _ouvi: Letra
 var _trava := TravaDeClique.new()
@@ -186,13 +184,14 @@ func _ready() -> void:
 		add_child(botao)
 	_sem_microfone.esc_leva = "Opções" if so_medir else "Menu"
 	_sem_microfone.saiu.connect(saiu.emit)
-	_sem_microfone.pediu_a_lista.connect(_abrir_a_lista)
-	_sem_microfone.pediu_o_windows.connect(_abrir_o_windows)
+	_sem_microfone.na_medida = true
+	_sem_microfone.fechou_a_lista.connect(_fechou_a_lista)
 	add_child(_sem_microfone)
 	if microfone == null:
 		microfone = Microfone.new()
 		add_child(microfone)
 		microfone.ligar()
+	_sem_microfone.microfone = microfone
 	microfone.leu.connect(_leu)
 	microfone.aconteceu.connect(_aconteceu)
 	microfone.lista_mudou.connect(func(_nomes: PackedStringArray) -> void: _outra_lista = true)
@@ -333,7 +332,7 @@ func _mostrar_os_dois() -> void:
 
 
 func _process(delta: float) -> void:
-	if _lista or _afinador:
+	if _sem_microfone.lista or _afinador:
 		return
 	_vigiar_o_microfone(delta)
 	if passo == Passo.FONE:
@@ -394,7 +393,7 @@ func _abrindo_outro() -> bool:
 
 func _por_o_cartao(delta: float) -> void:
 	_sem_microfone.para_medir = so_medir or passo in [Passo.MEDINDO, Passo.MUDOU]
-	_sem_microfone.dizer(microfone, _sem_ouvir_ha, true)
+	_sem_microfone.dizer(_sem_ouvir_ha, true)
 	if _sem_microfone.visible:
 		_cartao_ha += delta
 		_guardar_o_foco()
@@ -566,22 +565,7 @@ func _pular() -> void:
 	pronto.emit()
 
 
-func _abrir_a_lista() -> void:
-	_sem_microfone.hide()
-	_guardar_o_foco()
-	_lista = Lista.instantiate()
-	_lista.microfone = microfone
-	_lista.na_medida = true
-	_lista.saiu.connect(_fechar_a_lista)
-	add_child(_lista)
-
-
-func _fechar_a_lista() -> void:
-	# O Esc ou o Enter que fechou a lista nao vale tambem aqui.
-	get_viewport().set_input_as_handled()
-	remove_child(_lista)
-	_lista.queue_free()
-	_lista = null
+func _fechou_a_lista() -> void:
 	_devolver_o_foco()
 	_trava.aberta_ha = 0.0
 	if microfone.estado == Microfone.Estado.LIGANDO:
@@ -593,16 +577,10 @@ func _fechar_a_lista() -> void:
 		_voltar_a_medir()
 
 
-func _abrir_o_windows(motivo: Microfone.Motivo) -> void:
-	var abriu := microfone.abrir_permissoes_do_sistema() if motivo == Microfone.Motivo.SEM_PERMISSAO else microfone.abrir_som_do_sistema()
-	if abriu != OK:
-		_sem_microfone.abre_o_windows = false
-
-
 ## O Espaco tambem apertaria o botao escolhido: passa antes dele.
 func _input(evento: InputEvent) -> void:
 	var tecla := evento as InputEventKey
-	if tecla == null or tecla.keycode != KEY_SPACE or _lista or _afinador or _sem_microfone.visible:
+	if tecla == null or tecla.keycode != KEY_SPACE or _sem_microfone.lista or _afinador or _sem_microfone.visible:
 		return
 	get_viewport().set_input_as_handled()
 	if tecla.pressed and not tecla.echo and not so_medir:
@@ -610,7 +588,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if evento.is_action_pressed("ui_cancel") and not _lista and not _afinador:
+	if evento.is_action_pressed("ui_cancel") and not _sem_microfone.lista and not _afinador:
 		get_viewport().set_input_as_handled()
 		_sessao.parar()
 		saiu.emit()
