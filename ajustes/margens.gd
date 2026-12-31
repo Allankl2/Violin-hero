@@ -100,6 +100,138 @@ const AFINADOR_BELISCADA_S := 0.3
 const AFINADOR_MUDOU_CENTS := 30.0
 const AFINADOR_VOLTOU_CENTS := 40.0
 
+# --- Afinador: qual corda soa, e se ela anda ---
+# Nos comentarios daqui ate "Tocar a musica" os nomes vem sem o comeco: PROVA_S e AFINADOR_PROVA_S. TIQUINHO e
+# um estado de afinador/afinador.gd. SUBA, CERTA, MUITO_GRAVE e PARE_AQUI sao passos de afinador/corda_quase_solta.gd.
+## A leitura pode errar isto. Na beirada, a duvida ganha: nao manda girar.
+const AFINADOR_ERRO_CENTS := 2.0
+## Para voltar atras de um limite, o som passa isto dele. Senao a tela treme na beirada.
+const AFINADOR_FOLGA_CENTS := 10.0
+## Salto maior que isto e outro som, mesmo depois de um silencio: tudo que ja se sabia cai.
+const AFINADOR_OUTRO_SOM_CENTS := 200.0
+## A prova do TIQUINHO: o numero anda PROVA_CENTS para o lado mandado. PROVA_S sem andar
+## PAROU_CENTS: nao e a corda daquela cravelha.
+const AFINADOR_PROVA_S := 4.0
+const AFINADOR_PROVA_CENTS := 40.0
+## Menos tempo sem o numero andar, somando as vezes, se a cravelha ja foi trocada ou se a escolhida ja
+## soou perto do tom: pode ser so a de baixo tocando.
+const AFINADOR_SUSPEITA_S := 2.0
+## Enter com a pergunta em espera vale para o ultimo som. Som mais longe que isto dele, nao.
+const AFINADOR_ESPERA_CENTS := 100.0
+## A corda de baixo so conta como outro som se o numero muda pelo menos isto.
+const AFINADOR_DIFERENTE_CENTS := 50.0
+## O arco pulou de corda sem parar o som: a tela so volta a mandar girar com um som firme por isto.
+## Encostar na vizinha e voltar sao dois pulos. Do terceiro em diante, o arco esta nas duas.
+const AFINADOR_FIRME_S := 1.5
+const AFINADOR_PULOS_DE_DUAS := 3
+const AFINADOR_VOLTOU_FIRME_S := 1.0
+## Silencio mais curto que isto, na troca de corda, ainda e pulo.
+const AFINADOR_PULO_CALADO_S := 1.5
+## Se quem anda parece ser a corda errada, o som firme que a tela pede dobra a cada vez, ate isto.
+const AFINADOR_FIRME_NO_MAXIMO_S := 6.0
+## Um som que andou menos que isto, com a tela mandando girar por GIRANDO_S, e de corda parada.
+const AFINADOR_PARADA_CENTS := 25.0
+const AFINADOR_GIRANDO_S := 1.0
+## Soando menos que esta parte do tempo, e o arco que encosta na do lado, e nao a pessoa tocando ela.
+const AFINADOR_ENCOSTA_PARTE := 0.2
+## Ate aqui acima do tom da de baixo, o som ainda pode ser o dela, ja apertada um pouco.
+const AFINADOR_PERTO_DA_DE_BAIXO_CENTS := 250.0
+## Som perto do da de baixo, depois de ouvir a escolhida, e da de baixo. Firme por isto, pode ser a
+## escolhida, que escorregou: so tocando a de baixo para saber.
+const AFINADOR_ESCORREGOU_S := 8.0
+## Mais que isto acima do tom da de baixo, por PERTO_FIRME_S, o som e da escolhida.
+const AFINADOR_LONGE_DA_DE_BAIXO_CENTS := 150.0
+const AFINADOR_PERTO_FIRME_S := 0.3
+## So pergunta se e a escolhida depois de ouvir o som da de baixo por isto, sem ouvir a escolhida.
+const AFINADOR_PERGUNTA_DEPOIS_S := 4.0
+## O toque que vem depois de um silencio destes e outra beliscada.
+const AFINADOR_CALOU_S := 0.2
+## Com a corda ainda soando, a beliscada e o som que sobe isto de repente: mais forte que tudo o que
+## soou de FORTE_DE_S a FORTE_ATE_S atras. O arco que troca de lado volta com a mesma forca.
+const AFINADOR_BELISCOU_DB := 6.0
+const AFINADOR_FORTE_DE_S := 0.3
+const AFINADOR_FORTE_ATE_S := 0.08
+## Quem toca a de baixo com o arco, sem parar: cada tanto disto vale uma beliscada. O arco segura a forca, e
+## a corda beliscada perde SEGURA_DB antes disto. Por isso uma beliscada comprida segue sendo uma so.
+const AFINADOR_ARCO_CONTA_S := 3.0
+const AFINADOR_SEGURA_DB := 8.0
+## Antes disto a pessoa ainda nao leu que e para beliscar a de baixo. A que vem em cima da corda soando so
+## conta depois, e nao faz par com uma de antes.
+const AFINADOR_LEU_S := 1.0
+## Quem demora a ler segue beliscando a dela, que e igual a guardada. So depois disto ela acusa a cravelha.
+const AFINADOR_IGUAL_CONTA_DEPOIS_S := 4.0
+## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
+const AFINADOR_OITAVA_FOLGA_CENTS := 40.0
+const AFINADOR_OITAVA_S := 1.0
+## Girando a corda certa, o numero anda pelo menos isto, para o lado mandado, neste tempo. O som
+## de uma corda parada balanca: por isso conta o valor do meio de MEIO_S, e so um lado.
+const AFINADOR_PAROU_S := 6.0
+## Longe do tom, a corda que ainda nao provou que anda tem menos tempo: a cravelha na mao pode
+## ser de outra, e cada segundo a mais aperta ela. Provar e andar PROVA_CENTS no mesmo som.
+const AFINADOR_PAROU_SEM_PROVA_S := 4.0
+const AFINADOR_PAROU_CENTS := 10.0
+const AFINADOR_ESCORREGOU_PROVA_S := 2.5
+const AFINADOR_MEIO_S := 1.0
+const AFINADOR_TOQUE_CURTO_S := 0.6
+## A cravelha que escorrega e volta a subir ainda nao passou de onde estava, mas anda isto.
+const AFINADOR_VOLTOU_A_ANDAR_CENTS := 50.0
+## Um microfone que para leva este tempo para ser notado, sem leitura nenhuma. A pessoa seguiu girando.
+const AFINADOR_SEM_LEITURA_NO_MAXIMO_S := 1.5
+
+# --- Afinador: o que conta como corda soando ---
+## O afinador olha as leituras deste tempo para decidir se ouve uma corda.
+const AFINADOR_JANELA_S := 0.5
+## O numero mostra o valor do meio das leituras mais novas.
+const AFINADOR_SUAVIZA_S := 0.35
+## Uma corda fica parada na mesma altura. Voz e musica passeiam: por isso so conta como
+## corda o som que fica junto, dentro desta faixa, em boa parte do que foi ouvido.
+const AFINADOR_JUNTAS_CENTS := 30.0
+const AFINADOR_JUNTAS_S := 0.25
+const AFINADOR_PARTE_PARA_COMECAR := 0.5
+## Depois de comecar, aceita mais som misturado, para nao largar a corda a toa.
+const AFINADOR_PARTE_PARA_SEGUIR := 0.4
+const AFINADOR_JUNTAS_SEGUINDO_CENTS := 45.0
+## Quem gira a cravelha tocando muda a altura depressa: vale se o som so anda isto na janela.
+const AFINADOR_GIRANDO_CENTS := 250.0
+## De uma leitura para a seguinte, quem gira anda menos que isto.
+const AFINADOR_DEGRAU_CENTS := 40.0
+## Leituras ate esta distancia das que estao juntas entram no valor do meio.
+const AFINADOR_VIZINHAS_CENTS := 50.0
+## So manda girar depois deste tempo de som, que da para perceber duas cordas juntas.
+const AFINADOR_GIRA_DEPOIS_S := 0.45
+## Depois deste silencio, volta a esperar.
+const AFINADOR_ESQUECE_S := 0.5
+
+# --- Afinador: a corda quase solta ---
+## De 9 a 13 semitons abaixo do tom.
+const AFINADOR_SOLTA_FAIXA_DE := -1300.0
+const AFINADOR_SOLTA_FAIXA_ATE := -900.0
+## Tantas em MUITO_GRAVE levam ao passo 1.
+const AFINADOR_SOLTA_BELISCADAS := 3
+## Subir isto recomeca o tempo do SUBA e do CERTA.
+const AFINADOR_SOLTA_AVANCO_CENTS := 10.0
+## O numero subiu isto: a pessoa pode testar de novo. Em PARE_AQUI, traz o convite de volta.
+const AFINADOR_SOLTA_SUBIU_CENTS := 40.0
+## No teste a corda desce: vale o som desta faixa, a ate PULO_CENTS da beliscada anterior. O resto e outra
+## corda, e nao conta. Um som comprido so conta outra vez depois de TESTE_DE_NOVO_S.
+const AFINADOR_SOLTA_TESTE_DE := -1500.0
+const AFINADOR_SOLTA_TESTE_ATE := -850.0
+const AFINADOR_SOLTA_PULO_CENTS := 150.0
+const AFINADOR_SOLTA_TESTE_DE_NOVO_S := 3.0
+## De uma leitura para a outra, mais que isto e outro som, mesmo sem silencio no meio.
+const AFINADOR_SOLTA_SALTO_CENTS := 50.0
+## A cravelha escorregou: em PARE_AQUI, a subida passa a contar dali.
+const AFINADOR_SOLTA_DESCEU_CENTS := 50.0
+## Uma beliscada mal lida nao prova que o numero andou: vale o meio das ultimas OUVE. Um som comprido
+## conta outra vez a cada DE_NOVO_S. Se so uma subiu, o SUBA espera a seguinte por mais ESPERA_S.
+const AFINADOR_SOLTA_OUVE := 3
+const AFINADOR_SOLTA_DE_NOVO_S := 1.0
+const AFINADOR_SOLTA_ESPERA_S := 3.0
+## A beliscada comeca mais aguda. O som dela so vale depois disto.
+const AFINADOR_SOLTA_COMECO_S := 0.1
+## E o valor dela, depois de soar isto.
+const AFINADOR_SOLTA_VALOR_S := 0.3
+
 # --- Tocar a musica ---
 ## Desafinar ate aqui ainda e nota certa. Um iniciante erra mais que um afinador.
 const NOTA_CERTA_CENTS := 35.0
@@ -165,3 +297,21 @@ const MUSICA_NO_MICROFONE_ATE := 0.25
 const MUSICA_DB := -12.0
 ## Atraso usado enquanto ninguem mediu o deste computador, alem da saida de som.
 const ATRASO_SEM_MEDIR_S := 0.03
+
+# --- A forca do violino, para o aviso da musica alta ---
+## So violino, por este tempo ao todo, para guardar a forca dele.
+const VIOLINO_OUVIU_BASTANTE_S := 2.0
+## A forca guardada e o volume que esta parte do som nao passa.
+const VIOLINO_FORCA := 0.8
+## Quem toca umas notas bem fortes e o resto bem fraco guardava so a forca das fortes, e a musica tapava
+## as fracas sem aviso. Esta parte das notas e mais fraca que a nota fraca; a forca guardada passa dela no
+## maximo isto. Uma diferenca comum entre as notas fica abaixo.
+const VIOLINO_NOTAS_MAIS_FRACAS := 0.3
+const VIOLINO_FORTE_ACIMA_DA_FRACA_DB := 6.0
+## Com menos leituras que isto a nota mal soou, e com menos notas nao da para saber qual e a fraca.
+const VIOLINO_LEITURAS_DA_NOTA := 6
+const VIOLINO_NOTAS_PARA_COMPARAR := 5
+## Uma nota firme por este tempo, com o aviso na tela, e o violino. Fala muda de nota antes.
+const VIOLINO_NOTA_FIRME_S := 1.0
+## O violino soa mais alto que a musica no microfone, contando o quanto ela sobe e desce.
+const VIOLINO_ACIMA_DA_MUSICA_DB := 6.0

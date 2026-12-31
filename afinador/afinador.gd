@@ -55,82 +55,48 @@ const CORDAS: Array[Dictionary] = [
 	{"nome": "Mi", "nota": 76, "vizinha": 2, "sente": 2},
 ]
 const PERTO_CENTS := Margens.AFINADOR_PERTO_CENTS
-## A leitura pode errar isto. Na beirada, a duvida ganha: nao manda girar.
-const ERRO_CENTS := 2.0
+const ERRO_CENTS := Margens.AFINADOR_ERRO_CENTS
 const OUTRA_CENTS := Margens.AFINADOR_OUTRA_CENTS + ERRO_CENTS
 const TIQUINHO_CENTS := Margens.AFINADOR_CONFIRMA_CENTS - ERRO_CENTS
-## Para voltar atras de um limite, o som passa isto dele. Senao a tela treme na beirada.
-const FOLGA_CENTS := 10.0
-## Salto maior que isto e outro som, mesmo depois de um silencio: tudo que ja se sabia cai.
-const OUTRO_SOM_CENTS := 200.0
-## A prova do TIQUINHO: o numero anda PROVA_CENTS para o lado mandado. PROVA_S sem andar
-## PAROU_CENTS: nao e a corda daquela cravelha.
-const PROVA_S := 4.0
-const PROVA_CENTS := 40.0
-## Menos tempo sem o numero andar, somando as vezes, se a cravelha ja foi trocada ou se a escolhida ja
-## soou perto do tom: pode ser so a de baixo tocando.
-const SUSPEITA_S := 2.0
-## Enter com a pergunta em espera vale para o ultimo som. Som mais longe que isto dele, nao.
-const ESPERA_CENTS := 100.0
-## A corda de baixo so conta como outro som se o numero muda pelo menos isto.
-const DIFERENTE_CENTS := 50.0
-## O arco pulou de corda sem parar o som: a tela so volta a mandar girar com um som firme por isto.
-## Encostar na vizinha e voltar sao dois pulos. Do terceiro em diante, o arco esta nas duas.
-const FIRME_S := 1.5
-const PULOS_DE_DUAS := 3
-const VOLTOU_FIRME_S := 1.0
-## Silencio mais curto que isto, na troca de corda, ainda e pulo.
-const PULO_CALADO_S := 1.5
-## Se quem anda parece ser a corda errada, o som firme que a tela pede dobra a cada vez, ate isto.
-const FIRME_NO_MAXIMO_S := 6.0
-## Um som que andou menos que isto, com a tela mandando girar por GIRANDO_S, e de corda parada.
-const PARADA_CENTS := 25.0
-const GIRANDO_S := 1.0
-## Soando menos que esta parte do tempo, e o arco que encosta na do lado, e nao a pessoa tocando ela.
-const ENCOSTA_PARTE := 0.2
-## Ate aqui acima do tom da de baixo, o som ainda pode ser o dela, ja apertada um pouco.
-const PERTO_DA_DE_BAIXO_CENTS := 250.0
-## Som perto do da de baixo, depois de ouvir a escolhida, e da de baixo. Firme por isto, pode ser a
-## escolhida, que escorregou: so tocando a de baixo para saber.
-const ESCORREGOU_S := 8.0
-## Mais que isto acima do tom da de baixo, por PERTO_FIRME_S, o som e da escolhida.
-const LONGE_DA_DE_BAIXO_CENTS := 150.0
-const PERTO_FIRME_S := 0.3
-## So pergunta se e a escolhida depois de ouvir o som da de baixo por isto, sem ouvir a escolhida.
-const PERGUNTA_DEPOIS_S := 4.0
-## O toque que vem depois de um silencio destes e outra beliscada.
-const CALOU_S := 0.2
-## Com a corda ainda soando, a beliscada e o som que sobe isto de repente: mais forte que tudo o que
-## soou de FORTE_DE_S a FORTE_ATE_S atras. O arco que troca de lado volta com a mesma forca.
-const BELISCOU_DB := 6.0
-const FORTE_DE_S := 0.3
-const FORTE_ATE_S := 0.08
-## Quem toca a de baixo com o arco, sem parar: cada tanto disto vale uma beliscada. O arco segura a forca, e
-## a corda beliscada perde SEGURA_DB antes disto. Por isso uma beliscada comprida segue sendo uma so.
-const ARCO_CONTA_S := 3.0
-const SEGURA_DB := 8.0
-## Antes disto a pessoa ainda nao leu que e para beliscar a de baixo. A que vem em cima da corda soando so
-## conta depois, e nao faz par com uma de antes.
-const LEU_S := 1.0
-## Quem demora a ler segue beliscando a dela, que e igual a guardada. So depois disto ela acusa a cravelha.
-const IGUAL_CONTA_DEPOIS_S := 4.0
-## Pulo de uma oitava sem parar o som e erro de leitura. Se ficar assim, passa a valer.
-const OITAVA_FOLGA_CENTS := 40.0
-const OITAVA_S := 1.0
-## Girando a corda certa, o numero anda pelo menos isto, para o lado mandado, neste tempo. O som
-## de uma corda parada balanca: por isso conta o valor do meio de MEIO_S, e so um lado.
-const PAROU_S := 6.0
-## Longe do tom, a corda que ainda nao provou que anda tem menos tempo: a cravelha na mao pode
-## ser de outra, e cada segundo a mais aperta ela. Provar e andar PROVA_CENTS no mesmo som.
-const PAROU_SEM_PROVA_S := 4.0
-const PAROU_CENTS := 10.0
-const ESCORREGOU_PROVA_S := 2.5
-const MEIO_S := 1.0
+const FOLGA_CENTS := Margens.AFINADOR_FOLGA_CENTS
+const OUTRO_SOM_CENTS := Margens.AFINADOR_OUTRO_SOM_CENTS
+const PROVA_S := Margens.AFINADOR_PROVA_S
+const PROVA_CENTS := Margens.AFINADOR_PROVA_CENTS
+const SUSPEITA_S := Margens.AFINADOR_SUSPEITA_S
+const ESPERA_CENTS := Margens.AFINADOR_ESPERA_CENTS
+const DIFERENTE_CENTS := Margens.AFINADOR_DIFERENTE_CENTS
+const FIRME_S := Margens.AFINADOR_FIRME_S
+const PULOS_DE_DUAS := Margens.AFINADOR_PULOS_DE_DUAS
+const VOLTOU_FIRME_S := Margens.AFINADOR_VOLTOU_FIRME_S
+const PULO_CALADO_S := Margens.AFINADOR_PULO_CALADO_S
+const FIRME_NO_MAXIMO_S := Margens.AFINADOR_FIRME_NO_MAXIMO_S
+const PARADA_CENTS := Margens.AFINADOR_PARADA_CENTS
+const GIRANDO_S := Margens.AFINADOR_GIRANDO_S
+const ENCOSTA_PARTE := Margens.AFINADOR_ENCOSTA_PARTE
+const PERTO_DA_DE_BAIXO_CENTS := Margens.AFINADOR_PERTO_DA_DE_BAIXO_CENTS
+const ESCORREGOU_S := Margens.AFINADOR_ESCORREGOU_S
+const LONGE_DA_DE_BAIXO_CENTS := Margens.AFINADOR_LONGE_DA_DE_BAIXO_CENTS
+const PERTO_FIRME_S := Margens.AFINADOR_PERTO_FIRME_S
+const PERGUNTA_DEPOIS_S := Margens.AFINADOR_PERGUNTA_DEPOIS_S
+const CALOU_S := Margens.AFINADOR_CALOU_S
+const BELISCOU_DB := Margens.AFINADOR_BELISCOU_DB
+const FORTE_DE_S := Margens.AFINADOR_FORTE_DE_S
+const FORTE_ATE_S := Margens.AFINADOR_FORTE_ATE_S
+const ARCO_CONTA_S := Margens.AFINADOR_ARCO_CONTA_S
+const SEGURA_DB := Margens.AFINADOR_SEGURA_DB
+const LEU_S := Margens.AFINADOR_LEU_S
+const IGUAL_CONTA_DEPOIS_S := Margens.AFINADOR_IGUAL_CONTA_DEPOIS_S
+const OITAVA_FOLGA_CENTS := Margens.AFINADOR_OITAVA_FOLGA_CENTS
+const OITAVA_S := Margens.AFINADOR_OITAVA_S
+const PAROU_S := Margens.AFINADOR_PAROU_S
+const PAROU_SEM_PROVA_S := Margens.AFINADOR_PAROU_SEM_PROVA_S
+const PAROU_CENTS := Margens.AFINADOR_PAROU_CENTS
+const ESCORREGOU_PROVA_S := Margens.AFINADOR_ESCORREGOU_PROVA_S
+const MEIO_S := Margens.AFINADOR_MEIO_S
 const CONFERE_PAROU_S := 0.1
 const TOQUE_S := RelogioDeApertar.TOQUE_S
-const TOQUE_CURTO_S := 0.6
-## A cravelha que escorrega e volta a subir ainda nao passou de onde estava, mas anda isto.
-const VOLTOU_A_ANDAR_CENTS := 50.0
+const TOQUE_CURTO_S := Margens.AFINADOR_TOQUE_CURTO_S
+const VOLTOU_A_ANDAR_CENTS := Margens.AFINADOR_VOLTOU_A_ANDAR_CENTS
 ## Leitura mais ou menos uma oitava abaixo: pode ser a corda ja certa, com o arco encostando
 ## na do lado. Mandar apertar arrebentaria a corda, e nem o Enter libera.
 const OITAVA_ABAIXO_DE := CordaQuaseSolta.FAIXA_DE - ERRO_CENTS
@@ -139,33 +105,22 @@ const OITAVA_ABAIXO_ATE := CordaQuaseSolta.FAIXA_ATE + ERRO_CENTS
 const NA_FAIXA := [Estado.MUITO_GRAVE, Estado.SINTA, Estado.PEGUE, Estado.SUBA, Estado.NAO_SUBIU, Estado.TESTE_DA_CRAVELHA, Estado.CRAVELHA_CERTA, Estado.PARE_AQUI]
 ## Nestes a tela manda girar mesmo sem som, por um tempo contado.
 const GIRAM_SEM_SOM := [Estado.SUBA, Estado.TESTE_DA_CRAVELHA, Estado.CRAVELHA_CERTA]
-## Um microfone que para leva este tempo para ser notado, sem leitura nenhuma. A pessoa seguiu girando.
-const SEM_LEITURA_NO_MAXIMO_S := 1.5
-## Nela, o numero segue aceso por isto entre uma beliscada e outra.
+const SEM_LEITURA_NO_MAXIMO_S := Margens.AFINADOR_SEM_LEITURA_NO_MAXIMO_S
+## Na corda quase solta, o numero segue aceso por isto entre uma beliscada e outra.
 const NUMERO_ACESO_S := 3.0
 
-## O afinador olha as leituras deste tempo para decidir se ouve uma corda.
-const JANELA_S := 0.5
-## O numero mostra o valor do meio das leituras mais novas.
-const SUAVIZA_S := 0.35
-## Uma corda fica parada na mesma altura. Voz e musica passeiam: por isso so conta como
-## corda o som que fica junto, dentro desta faixa, em boa parte do que foi ouvido.
-const JUNTAS_CENTS := 30.0
-const JUNTAS_S := 0.25
-const PARTE_PARA_COMECAR := 0.5
-## Depois de comecar, aceita mais som misturado, para nao largar a corda a toa.
-const PARTE_PARA_SEGUIR := 0.4
-const JUNTAS_SEGUINDO_CENTS := 45.0
-## Quem gira a cravelha tocando muda a altura depressa: vale se o som so anda isto na janela.
-const GIRANDO_CENTS := 250.0
-## De uma leitura para a seguinte, quem gira anda menos que isto.
-const DEGRAU_CENTS := 40.0
-## Leituras ate esta distancia das que estao juntas entram no valor do meio.
-const VIZINHAS_CENTS := 50.0
-## So manda girar depois deste tempo de som, que da para perceber duas cordas juntas.
-const GIRA_DEPOIS_S := 0.45
-## Depois deste silencio, volta a esperar.
-const ESQUECE_S := 0.5
+const JANELA_S := Margens.AFINADOR_JANELA_S
+const SUAVIZA_S := Margens.AFINADOR_SUAVIZA_S
+const JUNTAS_CENTS := Margens.AFINADOR_JUNTAS_CENTS
+const JUNTAS_S := Margens.AFINADOR_JUNTAS_S
+const PARTE_PARA_COMECAR := Margens.AFINADOR_PARTE_PARA_COMECAR
+const PARTE_PARA_SEGUIR := Margens.AFINADOR_PARTE_PARA_SEGUIR
+const JUNTAS_SEGUINDO_CENTS := Margens.AFINADOR_JUNTAS_SEGUINDO_CENTS
+const GIRANDO_CENTS := Margens.AFINADOR_GIRANDO_CENTS
+const DEGRAU_CENTS := Margens.AFINADOR_DEGRAU_CENTS
+const VIZINHAS_CENTS := Margens.AFINADOR_VIZINHAS_CENTS
+const GIRA_DEPOIS_S := Margens.AFINADOR_GIRA_DEPOIS_S
+const ESQUECE_S := Margens.AFINADOR_ESQUECE_S
 ## A tela so muda de novo depois disto, seja qual for a mudanca. Nada no jogo pode
 ## mudar mais de 3 vezes por segundo.
 const TROCA_S := 0.34
