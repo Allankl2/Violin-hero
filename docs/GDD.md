@@ -1,15 +1,15 @@
 # Violin Hero: GDD
 
-Cópia do GDD oficial, de 27/12/2026.
+Cópia do GDD oficial, de 31/12/2026.
 
-Violin Hero é um jogo de computador em que a pessoa toca um violino de verdade e acerta as notas que correm na partitura. Se erra demais, a plateia pega.
+Violin Hero é um jogo de computador em que a pessoa toca um violino de verdade e acerta as notas que vêm pela esteira, com a partitura embaixo. Se erra demais, a plateia pega.
 
 ## O que falta decidir
 
 1. **Margens de afinação e de tempo:** quanto a pessoa pode desafinar ou se adiantar e ainda acertar.
 2. **Idade mínima do público.**
 
-A tela de tocar já funciona com as três músicas: Estrelinha, Frère Jacques e Ode à Alegria. Em 24/12/2026, a Estrelinha foi tocada com violino de verdade no Windows, e o jogo acertou. As margens de afinação e de tempo seguem em aberto. Tela nova só vira código depois de aprovada.
+A tela de tocar já funciona com as três músicas: Estrelinha, Frère Jacques e Ode à Alegria. Desde 31/12/2026, ela é uma esteira de quatro cordas num teatro, com a partitura embaixo. Em 24/12/2026, ainda na tela antiga, a Estrelinha foi tocada com violino de verdade no Windows, e o jogo acertou. As margens de afinação e de tempo seguem em aberto. Tela nova só vira código depois de aprovada.
 
 Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugestão** é proposta da equipe e pode mudar. **Em aberto** ainda não tem resposta.
 
@@ -30,7 +30,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 1. A pessoa afina as quatro cordas no afinador do jogo.
 2. Escolhe a música.
-3. A partitura corre até uma linha fixa. Quando a nota chega na linha, é hora de tocar.
+3. As notas vêm pela esteira, cada uma na pista da corda dela, até uma linha fixa. Quando a nota chega na linha, é hora de tocar.
 4. O rastro da nota mostra até quando segurar o som.
 5. O jogo ouve e avisa na hora: acertou, agudo, grave, soltou cedo ou errou.
 6. Quem criou a música assiste de um trono e reage. A plateia chega mais perto a cada erro.
@@ -40,7 +40,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 **Decidido:** a tecla Esc pausa, e a pessoa escolhe continuar, começar de novo ou ir ao menu. Ao continuar, o jogo conta 3, 2, 1 e volta no começo da nota interrompida, que vale outra vez. O microfone que cai durante a pausa só é avisado depois de Continuar.
 
-**Decidido:** nota rápida errada fica cinza à esquerda da linha, com o símbolo do erro, longe da próxima nota.
+**Decidido:** nota rápida que falha fica cinza e entra no aviso, embaixo da linha, com o símbolo do que aconteceu. A próxima nota passa na frente.
 
 ## Acerto e pontos
 
@@ -79,7 +79,7 @@ Neste documento, **Decidido** é o que o dono do jogo disse ou aprovou. **Sugest
 
 | Nível de susto | Plateia | Quando perde |
 | --- | --- | --- |
-| Completo | Chega até bem perto | Quem está no trono engole a pessoa. A tela fica preta, com mancha de sangue e a porcentagem |
+| Completo | Chega até bem perto e levanta | Quem está no trono engole a pessoa. A tela fica preta, com mancha de sangue e a porcentagem |
 | Leve | Chega perto, sem encostar | O palco esvazia, a cortina fecha e aparece a porcentagem |
 | Sem susto | Fica sempre longe | Igual ao leve |
 
@@ -141,7 +141,7 @@ A primeira versão tem três músicas de iniciante, já escolhidas.
 **Sugestão**
 
 - O violino da melodia fica numa faixa separada, desligada enquanto a pessoa toca. Senão o jogo ouviria a si mesmo.
-- A dificuldade vem da música e da margem de acerto, sem mudar o jeito de ler a partitura.
+- A dificuldade vem da música e da margem de acerto, sem mudar o jeito de ler as notas.
 - Depois destas, viriam Na Gruta do Rei da Montanha, de Grieg (média), e a Primavera, de Vivaldi (difícil).
 
 **Decidido:** os efeitos sonoros do bote, da cortina, do acerto e do erro estão aprovados. O clique do menu também já está no jogo. Os que tocam durante a música não podem confundir o microfone.
@@ -150,13 +150,13 @@ As melodias estão em domínio público no Brasil. O acompanhamento foi feito pa
 
 ## Telas
 
-As 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computador. O desenho, as cores e as regras continuam valendo.
+As primeiras 43 telas foram aprovadas em 24/12/2026, antes de o jogo passar para o computador. O desenho, as cores e as regras continuam valendo, menos na tela de tocar, que mudou de desenho.
 
 **Decidido:** as telas de computador também foram aprovadas em 24/12/2026. São a escolha da música, Opções, a pausa, o bote, o fim da música, os avisos do afinador e o preparo do som.
 
 **Decidido:** a tela de escolher o microfone está aprovada e já está no jogo.
 
-**Decidido:** as notas da tela de tocar ficaram 26% menores, e a partitura continua do mesmo tamanho.
+**Decidido:** a tela de tocar foi trocada. A nova, com a esteira no teatro, foi aprovada em 28/12/2026 e já está no jogo. Ela está descrita no fim desta seção.
 
 **Decidido:** os avisos de microfone estão aprovados. Sem microfone, a música para e nada conta como erro. O aviso diz o motivo quando dá para saber: sem permissão, ocupado ou que não abriu. No Windows, o microfone fica aberto de uma tela para a outra até o jogo fechar, sem ninguém ouvir o som, porque fechado ele poderia prender o jogo.
 
@@ -174,17 +174,38 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 ![Principais telas aprovadas](imagens/telas.png)
 
-| O que muda | Nas telas de hoje | No computador |
-| --- | --- | --- |
-| Formato | 844 x 390, bem largo | 16:9. Numa tela de 1920 x 1080, sobram 193 pontos de altura, usados para aumentar a partitura e a plateia |
-| Controle | Toque | Mouse e teclado, com o botão escolhido em destaque |
-| Microfone | O do celular | A pessoa escolhe qual usar |
-| Fone | Opcional | Recomendado, porque a música não vaza para o microfone |
-| Animação | Pensada para celular simples | Medir num computador comum |
+A figura é de 24/12/2026 e ainda mostra telas antigas, como a de tocar e a do afinador.
+
+| Assunto | Como é no computador |
+| --- | --- |
+| Formato | 16:9, desenhado para 1920 x 1080. Em tela mais larga, o cenário passa para os lados |
+| Controle | Mouse e teclado, com o botão escolhido em destaque |
+| Microfone | A pessoa escolhe qual usar |
+| Fone | Recomendado, porque a música não vaza para o microfone |
+| Animação | Falta medir num computador comum |
 
 **Faltam desenhar**
 
 - Ouvir a música antes de tocar.
+
+### A tela de tocar
+
+**Decidido**
+
+- **Cenário:** o teatro do jogo. Quem criou a música fica no trono, no fundo, entre dois candelabros. A plateia senta dos dois lados.
+- **Esteira:** são quatro pistas, uma por corda: Sol, Ré, Lá e Mi, da esquerda para a direita. As notas vêm do fundo até uma linha fixa, na cor e na forma da corda. A pista da próxima nota fica acesa.
+- **Nota:** a bola traz o número do dedo ou o nome da nota. Quando traz o nome, a linha diz “corda Sol”, “corda Ré” e assim por diante, para a nota não se confundir com a corda.
+- **Rastro:** aparece em nota de 1 tempo ou mais e acaba um pouco antes da próxima.
+- **Avisos:** saem embaixo da linha, na pista da corda. A nota certa pega fogo e ganha um visto. Dos avisos, só “Errou” é vermelho.
+- **Partitura:** fica embaixo, com quatro compassos e o nome e o dedo de cada nota. Uma linha acompanha a música, e uma metade troca enquanto a pessoa lê a outra.
+- **Painéis:** multiplicador, pontos e sequência à esquerda, e a barra da plateia à direita.
+- **Plateia:** fica longe com a barra em 60 ou mais. Abaixo de 60, chega mais perto. Abaixo de 30, levanta e se inclina para a esteira. O nível de susto limita até onde ela vai. Ela nunca cobre a esteira, os painéis nem a partitura.
+- **Contagem e aquecimento:** o 1, 2, 3, 4 aparece ao lado da esteira. No aquecimento, o painel da esquerda diz o que fazer, no lugar dos pontos.
+- **Volta da pausa:** a nota interrompida espera na linha, e só o cenário escurece.
+
+As regras, os pontos e o jeito de ouvir o violino são os mesmos da tela antiga.
+
+**Em aberto:** se dá para ler o número da nota de longe, com o violino na mão. No teste da equipe, a 2 m, ele só se lê quando a nota já está perto da linha.
 
 ## Personagens e visual
 
@@ -192,8 +213,8 @@ Os três fins mostram a porcentagem, o botão de tocar de novo e o Menu.
 
 - **Violinista:** rosto branco, cartola e sobretudo. Aparece no menu e no fim do afinador.
 - **Fantasminha:** é o mascote. Aparece no afinador, no preparo do som, na tela do microfone e na música completa, nunca no menu.
-- **No trono:** Jane Taylor, Beethoven ou o frei Jacques, com três caras: ouvindo, gostou e não gostou.
-- **Plateia:** só cabeças de máscara, sem mãos.
+- **No trono:** Jane Taylor, Beethoven ou o frei Jacques, com quatro caras: ouvindo, gostou, não gostou e a do perigo, com os dentes à mostra.
+- **Plateia:** trinta pessoas de máscara, de corpo inteiro, sentadas em cadeiras, quinze de cada lado. Ninguém estica a mão para o jogador.
 - **Cores:** preto, cinza e marfim. Só têm cor as cordas, o vermelho do perigo e detalhes do violinista.
 - **Cordas:** cada uma tem cor e forma própria. Sol é quadrado, Ré é hexágono, Lá é círculo e Mi é losango.
 
@@ -240,7 +261,7 @@ O jogo já acertou a Estrelinha tocada com violino de verdade no Windows. As med
 | O reconhecimento da nota não funcionar tão bem no Godot | Acertou a Estrelinha com violino de verdade, mas ainda falha com violino gravado | Seguir testando com violino de verdade no Windows |
 | Terror num jogo que pode atrair crianças | O [guia de classificação de 2025](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/classind-audio-visual-2025-vs-10-nova-faixa.pdf) trata presença de sangue na faixa de 12 anos e medo leve na de 10. A [lei de proteção de crianças na internet](https://planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm) também alcança jogos que elas provavelmente acessem | Definir a idade do público e fazer a classificação antes de publicar. A mancha de sangue pode sair, se for preciso |
 | Luzes que piscam | A regra das telas é nada piscar, com no máximo 3 trocas por segundo | Conferir em cada animação |
-| Pouco tempo para ler a nota | A pessoa vê 3,3 segundos à frente na Estrelinha, 2,0 no Frère Jacques e 1,7 na Ode | Testar com iniciante |
-| Animação pesada | O desenho original tem peças demais para rodar direto | Usar imagens prontas e dar prioridade ao som |
+| Pouco tempo para ler a nota | A pessoa vê 3,1 segundos à frente na Estrelinha, 2,7 no Frère Jacques e 2,4 na Ode. De longe, o número só se lê perto da linha | Testar com iniciante, com o violino na mão |
+| Animação pesada | O desenho original tem peças demais para rodar direto, e a plateia agora tem trinta pessoas | Usar imagens prontas e dar prioridade ao som. Se pesar, as duas fileiras de trás viram imagem parada |
 
 Sobre a lei, isto é um alerta, não uma conclusão jurídica. Fontes consultadas em 24/12/2026.
