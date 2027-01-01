@@ -4,7 +4,7 @@ Jogo de computador feito em Godot. Você toca um violino de verdade e acerta as 
 
 **Situação:** em desenvolvimento, e já dá para jogar no Windows. Funcionam o menu, o Afinador das quatro cordas, as três músicas de iniciante (Estrelinha, Ode à Alegria e Frère Jacques), a pausa, a derrota nos três níveis de susto, a porcentagem no fim, a escolha do microfone e a medida do atraso, com fone ou com caixa de som. Falta acertar as margens de afinação e de tempo com um violino de verdade.
 
-![Principais telas do Violin Hero](docs/imagens/telas.png)
+![A tela de tocar do Violin Hero: a esteira das quatro cordas, a plateia dos dois lados e a partitura embaixo](docs/imagens/tela-de-tocar.png)
 
 ## Documentos
 
